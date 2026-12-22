@@ -26,13 +26,20 @@ after(async () => {
   }
 });
 
-for (const route of ['/', '/explore']) {
+for (const route of ['/', '/explore', '/?source=deep-link', '/explore?source=deep-link']) {
   test('Vercel SSR handler renders direct request to ' + route, async () => {
     const response = await fetch(baseUrl + route);
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /text\/html/);
     const html = await response.text();
     assert.match(html, /<html[\s>]/i);
+    const expectedHeading = route.startsWith('/explore') ? 'Mỗi hành trình, một lựa chọn.' : 'Đi đâu hôm nay?';
+    assert.ok(html.includes(expectedHeading), 'A direct link must render its destination screen');
+    assert.match(html, /role="main"/);
+    const activePath = new URL(route, baseUrl).pathname;
+    const activeLinks = [...html.matchAll(/<a\b[^>]*aria-current="page"[^>]*>/g)].map(match => match[0]);
+    assert.equal(activeLinks.length, 1, 'Exactly one navigation destination must be current');
+    assert.ok(activeLinks[0].includes('href="' + activePath + '"'), 'The current tab must match the requested route');
     assert.match(html, /<html[^>]*lang="vi"/);
     assert.match(html, /<a\b[^>]*href="\/"/);
     assert.match(html, /<a\b[^>]*href="\/explore"/);
@@ -47,10 +54,15 @@ for (const route of ['/', '/explore']) {
   });
 }
 
-test('Vercel SSR handler preserves an unknown-route 404', async () => {
-  const response = await fetch(baseUrl + '/__baseline_route_does_not_exist__');
-  assert.equal(response.status, 404);
-});
+for (const route of ['/__baseline_route_does_not_exist__', '/missing/nested?source=deep-link']) {
+  test('Vercel SSR handler preserves an unknown-route 404: ' + route, async () => {
+    const response = await fetch(baseUrl + route);
+    assert.equal(response.status, 404);
+    const html = await response.text();
+    assert.ok(html.includes('Không tìm thấy trang'));
+    assert.ok(html.includes('Về trang chủ'));
+  });
+}
 
 test('Vercel SSR handler supports HEAD without a response body', async () => {
   const response = await fetch(baseUrl + '/', { method: 'HEAD' });

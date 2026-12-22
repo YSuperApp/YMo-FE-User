@@ -68,3 +68,5 @@ These checks prove local behavior. Confirm the deployed dev commit, root/deep-li
 See [universal foundation and native verification plan](docs/FOUNDATION.md) for toolchain, test-runner scope, Web/iOS/Android checks and native build prerequisites.
 
 See [YMo design system](docs/DESIGN-SYSTEM.md) for brand tokens, shared states and responsive behavior.
+
+See [universal navigation and platform adapters](docs/NAVIGATION.md) for route contracts, linking checks and native verification handoff.

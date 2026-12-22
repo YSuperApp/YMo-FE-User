@@ -1,4 +1,5 @@
 import { Link } from 'expo-router';
+import { AppRoutes } from '@/navigation/routes';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Radius, Spacing, TypeSize } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -36,7 +37,7 @@ export function HomeScreen() {
               </View>)}
           </View>
         </View>
-        <Link href="/explore" asChild><ActionButton label="Xem dịch vụ" icon="arrow" variant="secondary" accessibilityRole="link" /></Link>
+        <Link href={AppRoutes.services.href} asChild><ActionButton label="Xem dịch vụ" icon="arrow" variant="secondary" accessibilityRole="link" /></Link>
       </View>
       <View style={[styles.map, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
         <View style={styles.mapHeading}><AppIcon name="map" color={theme.textSecondary} size={18} /><ThemedText type="small" themeColor="textSecondary">Không gian hành trình</ThemedText></View>

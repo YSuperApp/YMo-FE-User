@@ -29,7 +29,7 @@ Keep the existing ymouser URL scheme and typed routes. Confirm nested direct URL
 
 ## Test runner
 
-The existing Node built-in test runner executes tests/web-hosting.test.cjs without an additional test framework. It starts an ephemeral local HTTP listener using the actual api/index.ts Vercel adapter and exported SSR bundles. Four cases check root HTML + exported scripts, direct /explore HTML + scripts, unknown-route 404 and HEAD without body. There are no mocked booking/map/payment/Driver operations in these tests.
+The existing Node built-in test runner executes tests/web-hosting.test.cjs without an additional test framework. It starts an ephemeral local HTTP listener using the actual api/index.ts Vercel adapter and exported SSR bundles. Task 01-003 expands coverage to seven cases: root/services with and without queries, flat/nested unknown-route 404 and HEAD without body. Destination content, landmarks, navigation anchors and exported scripts are asserted. There are no mocked booking/map/payment/Driver operations in these tests.
 
 Run build:web before test:web. A missing export must fail rather than silently skip. Node 24 supports the TypeScript server-entry loading used by this runner. This is hosting coverage, not native UI coverage. Add focused domain/adapter tests as behavior is introduced. If React Native interaction tests become necessary, choose the SDK-compatible jest-expo/React Native test tools at that time; do not preinstall unused frameworks. Native device checks and Customer E2E remain separate.
 
