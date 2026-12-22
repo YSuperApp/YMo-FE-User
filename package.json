@@ -12,6 +12,7 @@
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.1.1",
+    "expo-server": "~58.1.2",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
@@ -28,7 +29,10 @@
     "react-native-worklets": "0.13.3"
   },
   "devDependencies": {
+    "@types/node": "24",
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -37,7 +41,10 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "typecheck": "tsc --noEmit",
+    "build:web": "expo export --platform web",
+    "test:web": "node --test tests/web-hosting.test.cjs"
   },
   "private": true
 }
