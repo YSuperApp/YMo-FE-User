@@ -70,3 +70,5 @@ See [universal foundation and native verification plan](docs/FOUNDATION.md) for 
 See [YMo design system](docs/DESIGN-SYSTEM.md) for brand tokens, shared states and responsive behavior.
 
 See [universal navigation and platform adapters](docs/NAVIGATION.md) for route contracts, linking checks and native verification handoff.
+
+See [API client and environment setup](docs/API-CLIENT.md) for request/error/retry/cache contracts and integration limits.

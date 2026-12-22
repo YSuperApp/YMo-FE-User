@@ -13,7 +13,8 @@
     "types": [
       "expo/types",
       "node"
-    ]
+    ],
+    "allowImportingTsExtensions": true
   },
   "include": [
     "**/*.ts",
