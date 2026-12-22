@@ -33,7 +33,7 @@ for (const route of ['/', '/explore', '/?source=deep-link', '/explore?source=dee
     assert.match(response.headers.get('content-type'), /text\/html/);
     const html = await response.text();
     assert.match(html, /<html[\s>]/i);
-    const expectedHeading = route.startsWith('/explore') ? 'Mỗi hành trình, một lựa chọn.' : 'Đi đâu hôm nay?';
+    const expectedHeading = route.startsWith('/explore') ? 'Mỗi hành trình, một lựa chọn.' : 'Đặt xe nhanh chóng';
     assert.ok(html.includes(expectedHeading), 'A direct link must render its destination screen');
     assert.match(html, /role="main"/);
     const activePath = new URL(route, baseUrl).pathname;

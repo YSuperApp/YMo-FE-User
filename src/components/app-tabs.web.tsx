@@ -2,55 +2,63 @@ import { Tabs, TabList, TabTrigger, TabSlot, type TabTriggerSlotProps } from 'ex
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { AppRoutes } from '@/navigation/routes';
+import { MaxContentWidth } from '@/constants/theme';
+import { AppRoutes, PrimaryNavigation } from '@/navigation/routes';
 import { useTheme } from '@/hooks/use-theme';
 import { ThemedText } from './themed-text';
-import { AppHeader, GuestLabel } from './brand/app-header';
+import { AppHeader, HeaderActions } from './brand/app-header';
 import { BrandMark } from './brand/brand-mark';
 import { AppIcon, type AppIconName } from './brand/app-icon';
 
-type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & Pick<ComponentProps<typeof Pressable>, 'ref'> & { icon: AppIconName };
-function TabButton({ children, isFocused, icon, ...props }: TabButtonProps) {
+type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & Pick<ComponentProps<typeof Pressable>, 'ref'> & {
+  icon: AppIconName; desktopLabel?: string; account?: boolean; hidden?: boolean;
+};
+function TabButton({ children, isFocused, icon, desktopLabel, account, hidden, ...props }: TabButtonProps) {
   const theme = useTheme();
-  return <Pressable {...props} aria-current={isFocused ? 'page' : undefined} style={({ pressed }) => [styles.tab, {
-    backgroundColor: isFocused ? theme.backgroundSelected : 'transparent', opacity: pressed ? 0.75 : 1,
-  }]}>
-    <AppIcon name={icon} color={isFocused ? theme.primary : theme.textSecondary} />
-    <ThemedText type="smallBold" style={{ color: isFocused ? theme.primary : theme.textSecondary }}>{children}</ThemedText>
+  return <Pressable {...props} aria-current={isFocused ? 'page' : undefined}
+    nativeID={account ? 'ymo-account-tab' : undefined}
+    style={({ pressed }) => [styles.tab, hidden && styles.hidden, { opacity: pressed ? 0.75 : 1 }]}>
+    <View testID="nav-icon"><AppIcon name={icon} size={27} color={isFocused ? theme.primary : theme.text} /></View>
+    <ThemedText testID="mobile-label" style={[styles.label, { color: isFocused ? theme.primary : theme.text }]}>{children}</ThemedText>
+    <ThemedText testID="desktop-label" style={[styles.label, { color: isFocused ? theme.primary : theme.text }]}>{desktopLabel ?? children}</ThemedText>
+    {isFocused && <View testID="active-underline" style={[styles.underline, { backgroundColor: theme.primary }]} />}
   </Pressable>;
 }
-// TabTrigger elements must be direct children of this slot component for Router discovery.
+// TabTrigger elements must remain direct children for Expo Router discovery.
 function NavigationBar({ children, style, ...props }: ViewProps) {
   const theme = useTheme();
-  return <SafeAreaView {...props} nativeID="ymo-navigation" edges={['top', 'left', 'right']}
+  return <SafeAreaView {...props} nativeID="ymo-navigation" edges={['left', 'right']}
     style={[style, styles.bar, { backgroundColor: theme.surface, borderColor: theme.border }]}>
     <View nativeID="ymo-navigation-inner" style={styles.inner}>
-      <View nativeID="ymo-navigation-brand" style={styles.side}><BrandMark /></View>
+      <View nativeID="ymo-navigation-brand" style={styles.brand}><BrandMark /></View>
       {children}
-      <View nativeID="ymo-navigation-guest" style={[styles.side, styles.guestSide]}><GuestLabel /></View>
+      <View nativeID="ymo-navigation-actions" style={styles.actions}><HeaderActions /></View>
     </View>
   </SafeAreaView>;
 }
 export default function AppTabs() {
   const theme = useTheme();
-  // Preserve each browser visit, including repeated tab visits, for Back/Forward.
   return <Tabs options={{ backBehavior: 'fullHistory' }} style={{ flex: 1, backgroundColor: theme.background }}>
     <View nativeID="ymo-mobile-header"><AppHeader /></View>
     <TabList asChild>
       <NavigationBar>
-        <TabTrigger name={AppRoutes.home.name} href={AppRoutes.home.href} asChild><TabButton icon="home">{AppRoutes.home.label}</TabButton></TabTrigger>
-        <TabTrigger name={AppRoutes.services.name} href={AppRoutes.services.href} asChild><TabButton icon="services">{AppRoutes.services.label}</TabButton></TabTrigger>
+        {PrimaryNavigation.map(({ route, icon, desktopLabel }) => <TabTrigger key={route.name} name={route.name} href={route.href} asChild>
+          <TabButton icon={icon} desktopLabel={desktopLabel}>{route.label}</TabButton>
+        </TabTrigger>)}
+        <TabTrigger name={AppRoutes.account.name} href={AppRoutes.account.href} asChild><TabButton icon="person" account>{AppRoutes.account.label}</TabButton></TabTrigger>
+        <TabTrigger name={AppRoutes.services.name} href={AppRoutes.services.href} asChild><TabButton icon="services" hidden>{AppRoutes.services.label}</TabButton></TabTrigger>
       </NavigationBar>
     </TabList>
     <TabSlot style={{ flex: 1 }} />
   </Tabs>;
 }
 const styles = StyleSheet.create({
-  bar: { borderBottomWidth: 1, zIndex: 10, alignItems: 'center', flexDirection: 'column' },
-  inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', minHeight: 80,
-    flexDirection: 'row', gap: Spacing.compact, alignItems: 'center', paddingHorizontal: Spacing.five, paddingVertical: Spacing.compact },
-  side: { flex: 1 }, guestSide: { alignItems: 'flex-end' },
-  tab: { minHeight: 48, flexDirection: 'row', gap: Spacing.two, alignItems: 'center', justifyContent: 'center',
-    paddingHorizontal: Spacing.four, borderRadius: Radius.control },
+  bar: { borderBottomWidth: 1, zIndex: 10 },
+  inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', minHeight: 88,
+    flexDirection: 'row', alignItems: 'center', paddingHorizontal: 32, gap: 16 },
+  brand: { flex: 1 }, actions: { flex: 1, alignItems: 'flex-end' },
+  tab: { minHeight: 60, position: 'relative', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 12 },
+  label: { fontSize: 14, fontWeight: '600', lineHeight: 22 },
+  underline: { position: 'absolute', left: 14, right: 14, bottom: 7, height: 3, borderRadius: 2 },
+  hidden: { display: 'none' },
 });

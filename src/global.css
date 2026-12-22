@@ -13,24 +13,41 @@ body { margin: 0; }
 /* Resolve web layout before hydration; native keeps the shared Dimensions adapter. */
 #ymo-mobile-header { display: flex; }
 #ymo-navigation { position: absolute; top: auto; bottom: 0; left: 0; right: 0; border-top-width: 1px; border-bottom-width: 0; padding-bottom: env(safe-area-inset-bottom); }
-#ymo-navigation-inner { min-height: 72px; justify-content: center; padding-left: 16px; padding-right: 16px; gap: 24px; }
-#ymo-navigation-brand, #ymo-navigation-guest { display: none; }
+#ymo-navigation-inner { min-height: 80px; justify-content: space-around; padding-left: 8px; padding-right: 8px; gap: 0; }
+#ymo-navigation-inner > a { flex: 1; padding-left: 2px; padding-right: 2px; }
+#ymo-navigation-inner [data-testid="desktop-label"], #ymo-navigation-inner [data-testid="active-underline"] { display: none; }
+#ymo-navigation-inner [data-testid="mobile-label"] { font-size: 12px; }
+#ymo-navigation-brand, #ymo-navigation-actions { display: none; }
 #ymo-page > div { padding: 24px 16px 112px !important; }
 #ymo-page-heading { font-size: 32px !important; }
 #ymo-home-workspace, #ymo-services-content { flex-direction: column !important; }
-#ymo-home-booking, #ymo-services-aside { width: auto !important; }
+#ymo-services-aside { width: auto !important; }
+#ymo-home-hero { height: 214px !important; }
+#ymo-hero-copy { padding: 28px 24px 0 !important; }
+#ymo-home-heading { font-size: 25px !important; line-height: 34px !important; }
+#ymo-hero-benefits, #ymo-home-benefits { display: none !important; }
+#ymo-home-booking { width: 100%; margin-top: -34px !important; padding: 14px !important; gap: 16px !important; }
+#ymo-promotions { margin-top: 28px !important; }
 @media (min-width: 768px) {
+  #ymo-home-hero { height: 440px !important; }
+  #ymo-hero-copy { padding: 48px 64px 0 !important; }
+  #ymo-home-heading { font-size: 42px !important; line-height: 50px !important; }
+  #ymo-hero-benefits, #ymo-home-benefits { display: flex !important; }
+  #ymo-home-booking { margin-top: -128px !important; padding: 28px !important; gap: 20px !important; }
+  #ymo-promotions { margin-top: 60px !important; }
   #ymo-page > div { padding: 48px 32px 112px !important; }
   #ymo-page-heading { font-size: 44px !important; }
 }
 @media (min-width: 1024px) {
   #ymo-mobile-header { display: none; }
   #ymo-navigation { position: relative; bottom: auto; border-top-width: 0; border-bottom-width: 1px; }
-  #ymo-navigation-inner { min-height: 80px; justify-content: flex-start; padding-left: 32px; padding-right: 32px; gap: 12px; }
-  #ymo-navigation-brand, #ymo-navigation-guest { display: flex; }
+  #ymo-navigation-inner { min-height: 88px; justify-content: flex-start; padding-left: 32px; padding-right: 32px; gap: 12px; }
+  #ymo-navigation-inner > a { flex: initial; padding-left: 14px; padding-right: 14px; }
+  #ymo-navigation-inner [data-testid="desktop-label"], #ymo-navigation-inner [data-testid="active-underline"] { display: flex; }
+  #ymo-navigation-inner [data-testid="mobile-label"], #ymo-navigation-inner [data-testid="nav-icon"], #ymo-account-tab { display: none; }
+  #ymo-navigation-brand, #ymo-navigation-actions { display: flex; }
   #ymo-page > div { padding-bottom: 48px !important; }
   #ymo-home-workspace, #ymo-services-content { flex-direction: row !important; }
   #ymo-services-content { align-items: flex-start; }
-  #ymo-home-booking { width: 368px !important; }
   #ymo-services-aside { width: 320px !important; }
 }

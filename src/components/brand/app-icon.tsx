@@ -11,6 +11,22 @@ const names = {
   car: { ios: 'car', android: 'directions_car', web: 'directions_car' },
   shield: { ios: 'checkmark.shield', android: 'verified_user', web: 'verified_user' },
   alert: { ios: 'exclamationmark.circle', android: 'error_outline', web: 'error_outline' },
+  pin: { ios: 'mappin.circle.fill', android: 'location_on', web: 'location_on' },
+  target: { ios: 'location.viewfinder', android: 'my_location', web: 'my_location' },
+  swap: { ios: 'arrow.up.arrow.down', android: 'swap_vert', web: 'swap_vert' },
+  forward: { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' },
+  close: { ios: 'xmark', android: 'close', web: 'close' },
+  bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
+  person: { ios: 'person.crop.circle.fill', android: 'account_circle', web: 'account_circle' },
+  calendar: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
+  wallet: { ios: 'wallet.bifold', android: 'account_balance_wallet', web: 'account_balance_wallet' },
+  history: { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' },
+  bolt: { ios: 'bolt.fill', android: 'bolt', web: 'bolt' },
+  coins: { ios: 'banknote', android: 'savings', web: 'savings' },
+  support: { ios: 'headphones', android: 'headset_mic', web: 'headset_mic' },
+  percent: { ios: 'percent', android: 'percent', web: 'percent' },
+  ticket: { ios: 'ticket', android: 'confirmation_number', web: 'confirmation_number' },
+  check: { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' },
 } satisfies Record<string, SymbolViewProps['name']>;
 
 export type AppIconName = keyof typeof names;

@@ -8,20 +8,20 @@ The supplied 1254×1254 logo is preserved byte-for-byte at assets/brand/ymo-logo
 
 | Token | Light | Dark |
 |---|---|---|
-| Primary / onPrimary | #1746D1 / #FFFFFF | #A9C1FF / #102349 |
+| Primary / onPrimary | #0055EB / #FFFFFF | #A9C1FF / #102349 |
 | Background / surface | #F4F7FB / #FFFFFF | #101A2B / #18243A |
 | Text / secondary | #142441 / #52627A | #F3F6FF / #B3C1D8 |
-| Accent / onAccent | #F59A10 / #4D2E05 | #FFB849 / #382300 |
+| Accent / onAccent | #FF9400 / #4D2E05 | #FFB849 / #382300 |
 
 These are the implemented baseline, open to owner visual review. Use semantic color pairs, system sans fonts, body 16, caption 12, title 24 and display 32–44. Reuse existing spacing steps plus compact 12 and section 48. Control radius 12, panel 24, maximum content width 1240. Tablet breakpoint 768; desktop 1024. Controls have minimum 48px height and visible focus.
 
 ## Layout and states
 
-Mobile uses a safe-area header, stacked content and bottom navigation. Desktop uses top navigation and adjacent panels. Home and service routes remain / and /explore. Web media queries resolve navigation and content geometry before hydration; useLayoutMode uses a stable server snapshot for shared components; full navigation/platform adapter work belongs to 01-003.
+Mobile uses a safe-area header, stacked content and five bottom destinations. Desktop uses top navigation. Home and service routes remain / and /explore, with /history, /schedule, /wallet and /account added for the reference navigation. Web media queries resolve navigation and content geometry before hydration; useLayoutMode uses a stable server snapshot for shared components. The homepage now follows the supplied blue/orange reference with a city hero, overlapping booking form, promotion banner and desktop benefit cards. See HOME-REDESIGN.md for assets and behavior.
 
 ActionButton handles pressed/focus/disabled/busy. FeedbackState handles loading skeleton, empty and error states with announcements; route and root error boundaries support recovery. PageShell owns scrolling and spacing. Loading fallback/error boundary are wired; forcing a production runtime crash is not part of verification.
 
-The map is explicitly unavailable and the destination control is disabled. Service descriptions are informational only, with nominal 4/7 seats. No invented drivers, route, ETA, quote, session or booking. Permission/reconnect-specific flows follow their actual integration phases.
+The homepage allows local address entry, swapping and vehicle selection, and opens a confirmation preview. The final booking action is disabled because booking, maps, geocoding, fare and payment integrations are unavailable. Service descriptions are informational only, with nominal 4/7 seats. No invented drivers, route, ETA, quote, wallet balance or booking. Permission/reconnect-specific flows follow their actual integration phases. The new transparent full logo is used by BrandMark; original square assets remain available for installed app icons.
 
 ## Verification
 

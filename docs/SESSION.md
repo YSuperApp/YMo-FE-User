@@ -1,6 +1,6 @@
 # Customer session foundation — 02-003
 
-One per-app/SSR-request store under src/features/session; no singleton, storage, refresh token, query-token or production login. Provider wraps existing tabs; Guest/DEV panel is inside the existing home booking panel, with no extra route. Header follows active state. Contracts, lifecycle, React binding and UI are separate modules.
+One per-app/SSR-request store under src/features/session; no singleton, storage, refresh token, query-token or production login. Provider wraps the tabs. The Guest/DEV panel lives on /account, accessible from the header avatar and mobile account tab. An orange indicator on the header avatar identifies an active test session. Contracts, lifecycle, React binding and UI are separate modules.
 
 Backend contract: POST /api/customer/dev-session with account/secret; GET /api/customer/identity; POST /api/customer/dev-session/logout. Login activates only after the server identity matches the returned grant. Subjects must be dev:-namespaced, expiry in the future and no more than15 minutes away. JWT is treated as an opaque bearer, not locally trusted identity. Snapshot contains identity/expiry, never the token/credential.
 

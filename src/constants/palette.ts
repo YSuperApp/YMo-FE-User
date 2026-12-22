@@ -2,7 +2,7 @@ export const Colors = {
   light: {
     text: '#142441', textSecondary: '#52627A', background: '#F4F7FB', surface: '#FFFFFF',
     backgroundElement: '#EAF0FA', backgroundSelected: '#DDE8FC', border: '#D8E1EF',
-    primary: '#1746D1', onPrimary: '#FFFFFF', accent: '#F59A10', onAccent: '#4D2E05',
+    primary: '#0055EB', onPrimary: '#FFFFFF', accent: '#FF9400', onAccent: '#4D2E05',
     disabled: '#E6EBF3', onDisabled: '#66768D', danger: '#B42A3C',
   },
   dark: {

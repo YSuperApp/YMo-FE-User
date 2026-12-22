@@ -69,7 +69,7 @@ async function cleanup() {
   });
   page.on('response', response => { if (response.url().startsWith(backend + '/api/customer/')) responses.push({ path: new URL(response.url()).pathname, status: response.status() }); });
   stage = 'Guest and empty form';
-  await page.goto(origin + '/?source=session-browser-uat', { waitUntil: 'networkidle', timeout: 60000 });
+  await page.goto(origin + '/account?source=session-browser-uat', { waitUntil: 'networkidle', timeout: 60000 });
   await page.getByRole('heading', { name: 'Bạn đang ở chế độ khách', exact: true }).waitFor();
   await openForm(); check('empty form disabled', await page.getByRole('button', { name: 'Kết nối phiên thử nghiệm', exact: true }).isDisabled());
   check('password input masked', await page.getByLabel('Mật khẩu thử nghiệm', { exact: true }).getAttribute('type') === 'password');
@@ -95,11 +95,12 @@ async function cleanup() {
   await page.getByText('Thông tin tài khoản thử nghiệm không hợp lệ.', { exact: true }).waitFor();
   check('secret cleared after submit', await page.getByLabel('Mật khẩu thử nghiệm', { exact: true }).inputValue() === '');
   stage = 'valid browser session'; await login();
-  const labels = await page.getByText('Thử nghiệm', { exact: true }).all();
+  const labels = await page.getByLabel('Phiên thử nghiệm đang hoạt động', { exact: true }).all();
   check('header follows active session', (await Promise.all(labels.map(label => label.isVisible()))).some(Boolean)); await capture('active-desktop');
-  await page.getByRole('link', { name: 'Dịch vụ', exact: true }).click();
+  await page.getByRole('link', { name: 'Khám phá dịch vụ', exact: true }).click();
   await page.getByRole('heading', { name: 'Mỗi hành trình, một lựa chọn.', exact: true }).waitFor();
   await page.getByRole('link', { name: 'Trang chủ', exact: true }).click();
+  await page.getByRole('link', { name: 'Tài khoản', exact: true }).click();
   await page.getByRole('heading', { name: 'Phiên thử nghiệm đang hoạt động', exact: true }).waitFor();
   check('session survives route navigation', true); await logout();
   stage = 'cold reload and re-login'; await login();

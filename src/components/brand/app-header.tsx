@@ -1,25 +1,45 @@
-import { useSession } from '@/features/session/session-provider';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Link } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth } from '@/constants/theme';
+import { AppRoutes } from '@/navigation/routes';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import { useSession } from '@/features/session/session-provider';
 import { BrandMark } from './brand-mark';
+import { AppIcon } from './app-icon';
+import { DetailModal } from './detail-modal';
 
-export function GuestLabel() {
+export function HeaderActions() {
   const theme = useTheme();
   const { state } = useSession();
-  return <View style={[styles.guest, { backgroundColor: theme.backgroundElement }]}><ThemedText type="small" themeColor="textSecondary">{state.status === 'active' ? 'Thử nghiệm' : 'Khách'}</ThemedText></View>;
+  const [notifications, setNotifications] = useState(false);
+  return <View style={styles.actions}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" onPress={() => setNotifications(true)}
+      style={[styles.action, { backgroundColor: theme.background }]}><AppIcon name="bell" size={26} /></Pressable>
+    <Link href={AppRoutes.account.href} asChild><Pressable accessibilityRole="link" accessibilityLabel="Tài khoản" style={styles.action}>
+      <AppIcon name="person" size={44} color="#0065F5" />
+      {state.status === 'active' && <View accessible accessibilityLabel="Phiên thử nghiệm đang hoạt động" style={styles.sessionIndicator} />}
+    </Pressable></Link>
+    <DetailModal visible={notifications} title="Thông báo" onClose={() => setNotifications(false)}>
+      <AppIcon name="bell" size={42} color={theme.primary} />
+      <ThemedText style={styles.emptyTitle}>Chưa có thông báo mới</ThemedText>
+      <ThemedText themeColor="textSecondary">Thông tin về chuyến đi và ưu đãi sẽ xuất hiện tại đây.</ThemedText>
+    </DetailModal>
+  </View>;
 }
 export function AppHeader() {
   const theme = useTheme();
   return <SafeAreaView edges={['top', 'left', 'right']} style={{ backgroundColor: theme.surface }}>
-    <View style={[styles.header, { borderBottomColor: theme.border }]}><BrandMark /><GuestLabel /></View>
+    <View style={styles.header}><BrandMark /><HeaderActions /></View>
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  header: { minHeight: 80, paddingHorizontal: Spacing.four, paddingVertical: Spacing.compact,
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1,
-    width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
-  guest: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: Radius.pill },
+  header: { minHeight: 88, paddingHorizontal: 22, paddingVertical: 4, flexDirection: 'row',
+    justifyContent: 'space-between', alignItems: 'center', width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  action: { width: 44, height: 44, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  sessionIndicator: { position: 'absolute', right: 1, bottom: 1, width: 12, height: 12, borderRadius: 6, backgroundColor: '#FF9400', borderWidth: 2, borderColor: '#FFFFFF' },
+  emptyTitle: { fontSize: 22, fontWeight: '700' },
 });
