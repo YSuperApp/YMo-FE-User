@@ -1,14 +1,20 @@
+import { unavailableSuperAppAdapter, type SuperAppSessionAdapter, type CustomerSessionLease } from '../../integrations/superapp/session-adapter.ts';
+import { withDeadline } from '../../services/api/deadline.ts';
 import { createApiClient, type ApiClientOptions, type ApiClient, type ApiRequest } from '../../services/api/client.ts';
 import { ApiError } from '../../services/api/errors.ts';
 import { decodeGrant, decodeIdentity, sameIdentity, type CustomerIdentity } from './contracts.ts';
 
 type Reason = 'none' | 'expired' | 'denied' | 'unavailable' | 'connection' | 'logged-out';
-export type SessionSnapshot = Readonly<{ status: 'guest' | 'signing-in' | 'validating' | 'active'; reason: Reason; identity?: CustomerIdentity; expiresAt?: number }>;
+export type SessionSnapshot = Readonly<{ status: 'guest' | 'signing-in' | 'validating' | 'active'; reason: Reason; identity?: CustomerIdentity; expiresAt?: number; mode?: 'dev' | 'superapp' }>;
 const guest: SessionSnapshot = Object.freeze({ status: 'guest', reason: 'none' });
 /** One store per mounted app/SSR request. Tokens never enter the public snapshot or persistence. */
 export function createSessionStore(options: Omit<ApiClientOptions, 'getAccessToken'>, now = Date.now) {
   let snapshot = guest, token: string | null = null, expiry = 0, epoch = 0;
   let scope = new AbortController(), timer: ReturnType<typeof setTimeout> | undefined;
+  let hostRevoke: CustomerSessionLease['revoke'] | null = null, detachHost: (() => void) | null = null;
+  let hostConnection: object | null = null;
+  let mode: 'dev' | 'superapp' = 'dev';
+  const timeout = options.timeoutMs ?? 12000;
   const listeners = new Set<() => void>();
   const publish = (next: SessionSnapshot) => { snapshot = Object.freeze(next); listeners.forEach(listener => listener()); };
   let publicApi: ApiClient | undefined, privateApi: ApiClient | undefined;
@@ -16,11 +22,13 @@ export function createSessionStore(options: Omit<ApiClientOptions, 'getAccessTok
   catch { /* Missing runtime config must leave the public Guest shell usable. */ }
   function reset(reason: Reason = 'none') {
     epoch++; scope.abort(); scope = new AbortController(); clearTimeout(timer); timer = undefined;
+    const detach = detachHost; detachHost = null; hostRevoke = null; hostConnection = null; mode = 'dev';
+    try { detach?.(); } catch { /* A broken host unsubscribe cannot retain authenticated state. */ }
     token = null; expiry = 0; publicApi?.clearCache(); privateApi?.clearCache(); publish({ status: 'guest', reason });
   }
   const live = () => { if (token && now() >= expiry) reset('expired'); return snapshot.status === 'active' && !!token; };
   function activate(identity: CustomerIdentity) {
-    publish({ status: 'active', reason: 'none', identity, expiresAt: expiry });
+    publish({ status: 'active', reason: 'none', identity, expiresAt: expiry, mode });
     clearTimeout(timer); timer = setTimeout(() => reset('expired'), Math.max(0, expiry - now()));
   }
   const clientFor = (bearer: string) => createApiClient({ ...options, retries: 0, getAccessToken: () => bearer });
@@ -52,9 +60,51 @@ export function createSessionStore(options: Omit<ApiClientOptions, 'getAccessTok
     }
   }
   async function logout() {
-    const previous = token; reset('logged-out'); const attempt = epoch;
-    if (previous) try { await revoke(previous); } catch (error) {
+    const previous = token, release = hostRevoke; reset('logged-out'); const attempt = epoch;
+    if (previous) try { if (release) await withDeadline(signal => release(signal), timeout); else await revoke(previous); } catch (error) {
       if (attempt === epoch && !(error instanceof ApiError && error.status === 401)) publish({ status: 'guest', reason: 'connection' });
+    }
+  }
+  async function connectSuperApp(adapter: SuperAppSessionAdapter = unavailableSuperAppAdapter): Promise<boolean> {
+    if (!adapter.available || snapshot.status === 'signing-in' || snapshot.status === 'validating') return false;
+    const previous = token, previousRelease = hostRevoke;
+    reset(); const attempt = epoch; publish({ status: 'signing-in', reason: 'none' });
+    let lease: CustomerSessionLease | undefined;
+    const release = async (value: CustomerSessionLease) => {
+      if (typeof value?.revoke === 'function') await withDeadline(signal => value.revoke(signal), timeout).catch(() => {});
+    };
+    try {
+      if (previous) {
+        if (previousRelease) await withDeadline(signal => previousRelease(signal), timeout);
+        else await revoke(previous);
+      }
+      if (attempt !== epoch) return false;
+      const connection = {}; hostConnection = connection;
+      const detach = adapter.onRevoked(() => {
+        if (hostConnection !== connection) return;
+        const releaseActive = hostRevoke; reset('expired');
+        if (releaseActive) void withDeadline(signal => releaseActive(signal), timeout).catch(() => {});
+      });
+      if (typeof detach !== 'function') throw new ApiError('configuration');
+      if (attempt !== epoch) { detach(); return false; }
+      detachHost = detach;
+      lease = await withDeadline(async signal => {
+        const value = await adapter.acquire(signal);
+        if (signal.aborted || attempt !== epoch) { await release(value); throw new ApiError('cancelled'); }
+        return value;
+      }, timeout, scope.signal);
+      const grant = decodeGrant(lease);
+      const end = Date.parse(grant.expiresAt);
+      if (typeof lease.revoke !== 'function' || end <= now() || end - now() > 900000) throw new ApiError('invalid-response');
+      const identity = await clientFor(grant.accessToken).request('/api/customer/identity', { decode: decodeIdentity, signal: scope.signal });
+      if (attempt !== epoch) { await release(lease); return false; }
+      if (!sameIdentity(identity, grant.identity) || end <= now()) throw new ApiError('invalid-response');
+      token = grant.accessToken; expiry = end; mode = 'superapp'; hostRevoke = lease.revoke.bind(lease);
+      activate(identity); return true;
+    } catch {
+      if (lease) await release(lease);
+      if (attempt === epoch) reset('connection');
+      return false;
     }
   }
   async function restore() {
@@ -89,6 +139,6 @@ export function createSessionStore(options: Omit<ApiClientOptions, 'getAccessTok
   }
   return { getSnapshot: () => snapshot, getServerSnapshot: () => guest,
     subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    login, logout, restore, request, dispose: () => { reset(); listeners.clear(); } };
+    login, logout, restore, connectSuperApp, request, dispose: () => { reset(); listeners.clear(); } };
 }
 export type SessionStore = ReturnType<typeof createSessionStore>;
