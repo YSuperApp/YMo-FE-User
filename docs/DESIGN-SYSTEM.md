@@ -4,6 +4,8 @@ One Expo repository supports Web, iOS and Android. Shared components live in src
 
 ## Brand and tokens
 
+The app intentionally uses the light palette on web, iOS and Android, including when the operating system prefers dark mode. The shared useTheme hook, router theme, Expo userInterfaceStyle and browser color-scheme follow this policy to match the supplied reference. Browser regressions assert white navigation, booking and vehicle-selection surfaces under both system appearances.
+
 The supplied 1254×1254 logo is preserved byte-for-byte at assets/brand/ymo-logo.webp. SHA-256: f6f372019e0f3699d94751659c26f564329d89b0ca2095ac0caccbe58844dab5. The PNG is a same-size format conversion for Expo favicon/icon/splash tooling; no crop, recoloring or redrawing. Native icon masking/splash appearance needs a real build/device in Phase 11.
 
 | Token | Light | Dark |

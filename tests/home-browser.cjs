@@ -23,8 +23,14 @@ const output = path.resolve('.expo/home-browser');
       const geometry = await page.evaluate(() => ({
         width: innerWidth, overflow: document.documentElement.scrollWidth > innerWidth,
         booking: document.querySelector('#ymo-home-booking').getBoundingClientRect().width,
+        bookingBackground: getComputedStyle(document.querySelector('#ymo-home-booking')).backgroundColor,
+        navigationBackground: getComputedStyle(document.querySelector('#ymo-navigation')).backgroundColor,
+        colorScheme: getComputedStyle(document.documentElement).colorScheme,
       }));
       assert.equal(geometry.overflow, false, name + ': horizontal overflow');
+      assert.equal(geometry.bookingBackground, 'rgb(255, 255, 255)', name + ': booking stays light');
+      assert.equal(geometry.navigationBackground, 'rgb(255, 255, 255)', name + ': navigation stays light');
+      assert.equal(geometry.colorScheme, 'light', name + ': browser controls stay light');
       assert.ok(geometry.booking <= width - 28, name + ': booking fits viewport');
       if (width >= 1024) assert.ok(geometry.booking >= 800, 'Desktop booking remains wide');
       const destinations = await page.locator('#ymo-navigation-inner > a:visible').evaluateAll(items => items.map(item => item.getAttribute('href')));

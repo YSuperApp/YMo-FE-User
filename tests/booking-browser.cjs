@@ -29,9 +29,11 @@ const output = path.resolve('.expo/booking-browser');
         map: document.querySelector('#ymo-booking-map').getBoundingClientRect().toJSON(),
         panel: document.querySelector('#ymo-booking-options').getBoundingClientRect().toJSON(),
         visibleNav: !!document.querySelector('#ymo-navigation').getClientRects().length,
+        panelBackground: getComputedStyle(document.querySelector('#ymo-booking-options')).backgroundColor,
         unloadedImages: [...document.images].filter(image => image.getClientRects().length && (!image.complete || !image.naturalWidth)).length,
       }));
       assert.equal(geometry.overflow, false, name + ': overflow');
+      assert.equal(geometry.panelBackground, 'rgb(255, 255, 255)', name + ': vehicle panel stays light');
       assert.equal(geometry.unloadedImages, 0, name + ': image loading');
       assert.equal(geometry.visibleNav, width >= 1024, name + ': navigation visibility');
       if (width >= 1024) assert.ok(geometry.panel.left > geometry.map.right, name + ': two columns');

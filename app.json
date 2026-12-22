@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/brand/ymo-logo.png",
     "scheme": "ymouser",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/brand/ymo-logo.png"
     },
