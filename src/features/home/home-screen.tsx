@@ -1,3 +1,4 @@
+import { SessionPanel } from '@/features/session/session-panel';
 import { Link } from 'expo-router';
 import { AppRoutes } from '@/navigation/routes';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -38,6 +39,7 @@ export function HomeScreen() {
           </View>
         </View>
         <Link href={AppRoutes.services.href} asChild><ActionButton label="Xem dịch vụ" icon="arrow" variant="secondary" accessibilityRole="link" /></Link>
+        <SessionPanel />
       </View>
       <View style={[styles.map, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
         <View style={styles.mapHeading}><AppIcon name="map" color={theme.textSecondary} size={18} /><ThemedText type="small" themeColor="textSecondary">Không gian hành trình</ThemedText></View>

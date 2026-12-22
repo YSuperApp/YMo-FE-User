@@ -15,7 +15,7 @@ export function ActionButton({ label, variant = 'primary', icon, busy = false, d
   const foreground = unavailable ? theme.onDisabled : variant === 'primary' ? theme.onPrimary : theme.primary;
   return (
     <Pressable {...props} disabled={unavailable} accessibilityRole={props.accessibilityRole ?? 'button'}
-      accessibilityState={{ disabled: !!unavailable, busy }} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+      accessibilityState={{ ...props.accessibilityState, disabled: !!unavailable, busy }} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
       style={({ pressed }) => [styles.button, {
         backgroundColor: unavailable ? theme.disabled : variant === 'primary' ? theme.primary : theme.backgroundElement,
         borderColor: focused ? theme.primary : 'transparent', opacity: pressed ? 0.85 : 1,

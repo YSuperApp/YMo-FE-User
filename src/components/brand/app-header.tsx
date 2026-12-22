@@ -1,3 +1,4 @@
+import { useSession } from '@/features/session/session-provider';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
@@ -7,7 +8,8 @@ import { BrandMark } from './brand-mark';
 
 export function GuestLabel() {
   const theme = useTheme();
-  return <View style={[styles.guest, { backgroundColor: theme.backgroundElement }]}><ThemedText type="small" themeColor="textSecondary">Khách</ThemedText></View>;
+  const { state } = useSession();
+  return <View style={[styles.guest, { backgroundColor: theme.backgroundElement }]}><ThemedText type="small" themeColor="textSecondary">{state.status === 'active' ? 'Thử nghiệm' : 'Khách'}</ThemedText></View>;
 }
 export function AppHeader() {
   const theme = useTheme();

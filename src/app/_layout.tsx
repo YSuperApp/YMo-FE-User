@@ -1,3 +1,4 @@
+import { SessionProvider } from '@/features/session/session-provider';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { holdSplashScreen, dismissSplashScreen } from '@/platform/splash';
 import { Suspense } from 'react';
@@ -19,7 +20,7 @@ export default function RootLayout() {
       <View style={{ flex: 1, backgroundColor: theme.background }} onLayout={() => {
         void dismissSplashScreen();
       }}>
-        <Suspense fallback={<FeedbackState kind="loading" title="Đang tải YMo" description="Vui lòng chờ trong giây lát." />}><AppTabs /></Suspense>
+        <Suspense fallback={<FeedbackState kind="loading" title="Đang tải YMo" description="Vui lòng chờ trong giây lát." />}><SessionProvider><AppTabs /></SessionProvider></Suspense>
       </View>
     </ThemeProvider>
   </SafeAreaProvider>;

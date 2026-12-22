@@ -46,7 +46,8 @@
     "build:web": "expo export --platform web",
     "test:web": "node --test tests/web-hosting.test.cjs",
     "test:design": "node --test tests/design-system.test.cjs",
-    "test:api": "node --test tests/api-client.test.cjs tests/api-http.test.cjs"
+    "test:api": "node --test tests/api-client.test.cjs tests/api-http.test.cjs",
+    "test:session": "node --test tests/session.test.cjs"
   },
   "private": true
 }
