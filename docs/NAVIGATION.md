@@ -26,8 +26,11 @@ Web media queries own pre-hydration geometry, top/desktop and bottom/mobile navi
 | Schedule | schedule | /schedule | ymouser://schedule |
 | Wallet | wallet | /wallet | ymouser://wallet |
 | Account | account | /account | ymouser://account |
+| Booking confirmation | booking | /booking | ymouser://booking |
 
 AppRoutes is consumed by both shells, internal links and 404 recovery. PrimaryNavigation defines the shared order: Home, Schedule, Wallet, History; Account remains the final mobile tab and a desktop header action. Keep route names/URLs stable; route authorization and data validation belong to the corresponding feature/backend. Shared navigation metadata does not grant access.
+
+Booking is a hidden navigation destination, reachable from the home form or directly. On mobile it uses its own back/title bar and hides the brand header and bottom tabs; desktop retains the main header. Entered addresses and vehicle selection are passed through the per-app BookingProvider in memory, never in URL parameters or storage. A fresh direct visit or refresh displays an explicitly labelled example journey. See BOOKING.md.
 
 Use Expo Router Link/router for in-app navigation. Expo Router owns incoming initial URLs and subsequent URL events; keep the configured ymouser scheme and typedRoutes. Do not add a second Linking listener or custom parser without an actual integration requirement. Query parameters currently have no business effect. No tokens or identity grants in deep-link examples. Unknown paths render the branded 404 and retain HTTP 404 on web; the return action replaces the invalid entry with home. Expo Router may retain inactive screens in the DOM: inspect visible elements, not the first matching heading.
 

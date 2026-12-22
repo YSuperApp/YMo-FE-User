@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router';
 import { Tabs, TabList, TabTrigger, TabSlot, type TabTriggerSlotProps } from 'expo-router/ui';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
@@ -38,7 +39,8 @@ function NavigationBar({ children, style, ...props }: ViewProps) {
 }
 export default function AppTabs() {
   const theme = useTheme();
-  return <Tabs options={{ backBehavior: 'fullHistory' }} style={{ flex: 1, backgroundColor: theme.background }}>
+  const isBooking = usePathname() === AppRoutes.booking.href;
+  return <Tabs nativeID={isBooking ? 'ymo-booking-shell' : undefined} options={{ backBehavior: 'fullHistory' }} style={{ flex: 1, backgroundColor: theme.background }}>
     <View nativeID="ymo-mobile-header"><AppHeader /></View>
     <TabList asChild>
       <NavigationBar>
@@ -46,6 +48,7 @@ export default function AppTabs() {
           <TabButton icon={icon} desktopLabel={desktopLabel}>{route.label}</TabButton>
         </TabTrigger>)}
         <TabTrigger name={AppRoutes.account.name} href={AppRoutes.account.href} asChild><TabButton icon="person" account>{AppRoutes.account.label}</TabButton></TabTrigger>
+        <TabTrigger name={AppRoutes.booking.name} href={AppRoutes.booking.href} asChild><TabButton icon="car" hidden>{AppRoutes.booking.label}</TabButton></TabTrigger>
         <TabTrigger name={AppRoutes.services.name} href={AppRoutes.services.href} asChild><TabButton icon="services" hidden>{AppRoutes.services.label}</TabButton></TabTrigger>
       </NavigationBar>
     </TabList>

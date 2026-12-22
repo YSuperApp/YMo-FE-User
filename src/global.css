@@ -51,3 +51,23 @@ body { margin: 0; }
   #ymo-services-content { align-items: flex-start; }
   #ymo-services-aside { width: 320px !important; }
 }
+
+/* Booking has its own mobile title bar and no bottom tabs. Resolve SSR geometry before hydration. */
+#ymo-booking-shell #ymo-mobile-header, #ymo-booking-shell #ymo-navigation { display: none; }
+#ymo-booking-titlebar { height: 64px !important; }
+#ymo-booking-heading { font-size: 23px !important; }
+#ymo-booking-workspace { flex-direction: column !important; margin-top: 0 !important; padding-left: 0 !important; padding-right: 0 !important; gap: 0 !important; }
+#ymo-booking-journey { flex: initial !important; padding: 0 !important; border-width: 0 !important; border-radius: 0 !important; }
+#ymo-booking-map { height: auto !important; aspect-ratio: 2.1; border-radius: 0 !important; }
+#ymo-booking-addresses { margin: -10px 12px 0 !important; }
+#ymo-booking-options { flex: initial !important; padding: 12px !important; border-width: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+@media (min-width: 1024px) {
+  #ymo-booking-shell #ymo-navigation { display: flex; }
+  #ymo-booking-titlebar { height: 190px !important; background-color: #0077f5 !important; }
+  #ymo-booking-heading { font-size: 34px !important; color: #fff !important; }
+  #ymo-booking-workspace { flex-direction: row !important; margin-top: -80px !important; padding-left: 32px !important; padding-right: 32px !important; gap: 16px !important; }
+  #ymo-booking-journey { flex: 1.2 !important; padding: 14px !important; border-width: 1px !important; border-radius: 28px !important; }
+  #ymo-booking-map { height: 410px !important; aspect-ratio: auto; border-radius: 24px !important; }
+  #ymo-booking-addresses { margin: 16px 4px 22px !important; }
+  #ymo-booking-options { flex: 1 !important; padding: 28px !important; border-width: 1px !important; border-radius: 28px !important; }
+}

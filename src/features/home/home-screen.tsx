@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Image } from 'expo-image';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { BottomTabInset, MaxContentWidth } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -8,13 +8,12 @@ import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { ThemedText } from '@/components/themed-text';
 import { AppIcon, type AppIconName } from '@/components/brand/app-icon';
 import { DetailModal } from '@/components/brand/detail-modal';
+import { RadioOption } from '@/components/brand/radio-option';
+import { useBooking } from '@/features/booking/booking-provider';
+import { validateJourney, VehicleOptions } from '@/features/booking/booking-model';
 import { AppRoutes } from '@/navigation/routes';
 
-const vehicles = [
-  { name: 'Xe máy', icon: 'bike', detail: '1 người' },
-  { name: 'Ô tô 4 chỗ', icon: 'car', detail: 'Tối đa 4 người' },
-  { name: 'Ô tô 7 chỗ', icon: 'car', detail: 'Tối đa 7 người' },
-] as const;
+const vehicles = VehicleOptions;
 const benefits: { title: string; detail: string; icon: AppIconName; color: string }[] = [
   { title: 'An toàn', detail: 'Tài xế được xác thực, chuyến đi được giám sát', icon: 'shield', color: '#0065F5' },
   { title: 'Tiết kiệm', detail: 'Giá cước rõ ràng, nhiều ưu đãi hấp dẫn', icon: 'coins', color: '#E88700' },
@@ -34,7 +33,7 @@ export function HomeScreen() {
   const [pickup, setPickup] = useState('');
   const [destination, setDestination] = useState('');
   const [message, setMessage] = useState('');
-  const [confirmation, setConfirmation] = useState(false);
+  const { setDraft } = useBooking();
   const [promotion, setPromotion] = useState(0);
   const [offer, setOffer] = useState(false);
   const pickupRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -42,16 +41,15 @@ export function HomeScreen() {
   const currentPromotion = promotions[promotion];
 
   function reviewBooking() {
-    if (!pickup.trim()) {
-      setMessage('Vui lòng nhập điểm đón.'); pickupRef.current?.focus(); return;
+    const error = validateJourney(pickup, destination);
+    if (error) {
+      setMessage(error.message);
+      (error.field === 'pickup' ? pickupRef : destinationRef).current?.focus();
+      return;
     }
-    if (!destination.trim()) {
-      setMessage('Vui lòng nhập điểm đến.'); destinationRef.current?.focus(); return;
-    }
-    if (pickup.trim().toLocaleLowerCase('vi') === destination.trim().toLocaleLowerCase('vi')) {
-      setMessage('Điểm đến cần khác điểm đón.'); destinationRef.current?.focus(); return;
-    }
-    setMessage(''); setConfirmation(true);
+    setMessage('');
+    setDraft({ pickup: pickup.trim(), destination: destination.trim(), vehicleId: vehicles[vehicle].id, isExample: false });
+    router.push(AppRoutes.booking.href);
   }
   return <ScrollView nativeID="ymo-home" role="main" style={{ flex: 1, backgroundColor: theme.background }}
     contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? (wide ? 48 : 112) : BottomTabInset + 32 }}
@@ -79,13 +77,13 @@ export function HomeScreen() {
       <View nativeID="ymo-home-booking" style={[styles.booking, compact && styles.bookingCompact,
         { backgroundColor: theme.surface, marginTop: compact ? -34 : -128 }]}>
         <View accessibilityRole="radiogroup" accessibilityLabel="Loại xe" style={styles.vehicleTabs}>
-          {vehicles.map((item, index) => <Pressable key={item.name} accessibilityRole="radio"
-            aria-checked={vehicle === index} onPress={() => setVehicle(index)}
+          {vehicles.map((item, index) => <RadioOption key={item.name}
+            checked={vehicle === index} onSelect={() => setVehicle(index)}
             style={({ pressed }) => [styles.vehicleTab, { minHeight: compact ? 49 : 58,
               backgroundColor: vehicle === index ? '#0055EB' : theme.backgroundElement, opacity: pressed ? 0.8 : 1 }]}>
             <AppIcon name={item.icon} color={vehicle === index ? '#FFFFFF' : theme.text} size={compact ? 24 : 30} />
             <ThemedText style={{ flexShrink: 1, fontSize: compact ? 13 : 18, fontWeight: '700', color: vehicle === index ? '#FFFFFF' : theme.text }}>{item.name}</ThemedText>
-          </Pressable>)}
+          </RadioOption>)}
         </View>
         <View style={styles.journey}>
           <View style={styles.timeline} accessible={false}>
@@ -142,10 +140,10 @@ export function HomeScreen() {
           </View>
         </Pressable>
         <View accessibilityRole="radiogroup" accessibilityLabel="Banner nổi bật" style={styles.dots}>
-          {promotions.map((item, index) => <Pressable key={item.title} accessibilityRole="radio" accessibilityLabel={item.title}
-            aria-checked={promotion === index} onPress={() => setPromotion(index)} style={styles.dotTarget}>
+          {promotions.map((item, index) => <RadioOption key={item.title} accessibilityLabel={item.title}
+            checked={promotion === index} onSelect={() => setPromotion(index)} style={styles.dotTarget}>
             <View style={[styles.dot, { backgroundColor: promotion === index ? '#0065F5' : '#C4D7EF' }]} />
-          </Pressable>)}
+          </RadioOption>)}
         </View>
       </View>
 
@@ -162,27 +160,6 @@ export function HomeScreen() {
       <Link href={AppRoutes.services.href} accessibilityRole="link" style={[styles.servicesLink, { color: theme.textSecondary }]}>Khám phá dịch vụ YMo →</Link>
     </View>
 
-    <DetailModal visible={confirmation} title="Xác nhận đặt xe" onClose={() => setConfirmation(false)}>
-      <View style={[styles.routeSummary, { borderColor: theme.border }]}>
-        <View style={styles.summaryRow}><AppIcon name="pin" color="#0070FF" /><View style={styles.summaryCopy}>
-          <ThemedText type="small" themeColor="textSecondary">Điểm đón</ThemedText><ThemedText style={styles.bold}>{pickup.trim()}</ThemedText>
-        </View></View>
-        <View style={styles.summaryRow}><AppIcon name="pin" color="#FF9400" /><View style={styles.summaryCopy}>
-          <ThemedText type="small" themeColor="textSecondary">Điểm đến</ThemedText><ThemedText style={styles.bold}>{destination.trim()}</ThemedText>
-        </View></View>
-      </View>
-      <ThemedText style={styles.modalHeading}>Chọn loại xe</ThemedText>
-      {vehicles.map((item, index) => <Pressable key={item.name} accessibilityRole="radio" aria-checked={vehicle === index}
-        onPress={() => setVehicle(index)} style={[styles.vehicleOption, { backgroundColor: vehicle === index ? theme.backgroundSelected : theme.surface,
-          borderColor: vehicle === index ? theme.primary : theme.border }]}>
-        <AppIcon name={item.icon} size={34} color={theme.primary} />
-        <View style={styles.summaryCopy}><ThemedText style={styles.bold}>{item.name}</ThemedText><ThemedText type="small">{item.detail}</ThemedText></View>
-        {vehicle === index && <AppIcon name="check" color={theme.primary} />}
-      </Pressable>)}
-      <ThemedText accessibilityLiveRegion="polite" themeColor="textSecondary">Dịch vụ đặt xe hiện chưa khả dụng. Giá cước và phương thức thanh toán sẽ hiển thị khi dịch vụ sẵn sàng.</ThemedText>
-      <Pressable disabled accessibilityRole="button" aria-disabled
-        style={[styles.bookButton, { backgroundColor: theme.disabled }]}><ThemedText style={[styles.bookLabel, { color: theme.onDisabled }]}>Đặt xe</ThemedText></Pressable>
-    </DetailModal>
     <DetailModal visible={offer} title={currentPromotion.title} onClose={() => setOffer(false)}>
       <AppIcon name="ticket" size={44} color="#E88700" />
       <ThemedText>Thông tin và điều kiện áp dụng ưu đãi sẽ được cập nhật khi dịch vụ đặt xe ra mắt.</ThemedText>
@@ -232,8 +209,4 @@ const styles = StyleSheet.create({
   benefit: { flex: 1, minWidth: 210, minHeight: 124, borderWidth: 1, borderRadius: 24, padding: 20, flexDirection: 'row', alignItems: 'flex-start', gap: 14, boxShadow: '0px 3px 9px rgba(18, 55, 111, 0.05)' },
   benefitCopy: { flex: 1, gap: 4 }, benefitTitle: { fontSize: 19, fontWeight: '700' },
   servicesLink: { fontSize: 13, marginTop: 28, alignSelf: 'center', paddingVertical: 12 },
-  routeSummary: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 20 },
-  summaryRow: { flexDirection: 'row', gap: 12, alignItems: 'center' }, summaryCopy: { flex: 1, minWidth: 0 },
-  bold: { fontWeight: '700' }, modalHeading: { fontSize: 22, fontWeight: '700' },
-  vehicleOption: { borderWidth: 1.5, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 20 },
 });

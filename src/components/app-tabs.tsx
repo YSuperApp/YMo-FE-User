@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+import { Tabs, usePathname } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/use-theme';
@@ -10,8 +10,9 @@ const destinations = [...PrimaryNavigation, { route: AppRoutes.account, icon: 'p
 export default function AppTabs() {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
+  const isBooking = usePathname() === AppRoutes.booking.href;
   return <View style={{ flex: 1, backgroundColor: colors.background }}>
-    <AppHeader />
+    {!isBooking && <AppHeader />}
     <Tabs backBehavior="history" screenOptions={{
       headerShown: false,
       tabBarActiveTintColor: colors.primary,
@@ -25,6 +26,7 @@ export default function AppTabs() {
       {destinations.map(({ route, icon }) => <Tabs.Screen key={route.name} name={route.name}
         options={{ title: route.label, tabBarIcon: ({ focused }) => <AppIcon name={icon} size={27} color={focused ? colors.primary : colors.text} /> }} />)}
       {/* Keep the existing services deep link navigable without adding a sixth tab. */}
+      <Tabs.Screen name={AppRoutes.booking.name} options={{ href: null, tabBarStyle: { display: 'none' } }} />
       <Tabs.Screen name={AppRoutes.services.name} options={{ href: null }} />
     </Tabs>
   </View>;

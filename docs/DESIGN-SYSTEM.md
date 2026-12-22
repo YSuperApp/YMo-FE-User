@@ -21,7 +21,7 @@ Mobile uses a safe-area header, stacked content and five bottom destinations. De
 
 ActionButton handles pressed/focus/disabled/busy. FeedbackState handles loading skeleton, empty and error states with announcements; route and root error boundaries support recovery. PageShell owns scrolling and spacing. Loading fallback/error boundary are wired; forcing a production runtime crash is not part of verification.
 
-The homepage allows local address entry, swapping and vehicle selection, and opens a confirmation preview. The final booking action is disabled because booking, maps, geocoding, fare and payment integrations are unavailable. Service descriptions are informational only, with nominal 4/7 seats. No invented drivers, route, ETA, quote, wallet balance or booking. Permission/reconnect-specific flows follow their actual integration phases. The new transparent full logo is used by BrandMark; original square assets remain available for installed app icons.
+The homepage allows address entry, swapping and vehicle selection, and opens /booking. Booking uses a labelled illustrative map and reference fares from the supplied design; its final action explains that service is unavailable. No actual trip, charge, route calculation, wallet balance or authoritative quote is created. Service descriptions are informational only, with nominal 4/7 seats. Permission/reconnect-specific flows follow their actual integration phases. The transparent full logo is used by BrandMark; original square assets remain available for installed app icons.
 
 ## Verification
 

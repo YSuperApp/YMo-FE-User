@@ -2,7 +2,7 @@
 
 The shared Expo homepage follows the supplied desktop/mobile references: blue city hero, vehicle selector, pickup/destination fields, swap action, booking preview, promotion carousel and desktop benefit cards. Header and native/web tabs use the same route metadata. Existing /explore remains directly reachable through the service link. History, scheduling and wallet show unavailable states; account hosts the existing session panel.
 
-No booking, geolocation, map, pricing or payment API was introduced. Entered addresses are local component state. Confirmation displays those addresses and the selected vehicle, with the final action disabled. Notification and promotion dialogs explain their current state without fabricated balances, trips, discounts or fares.
+No booking, geolocation, map, pricing or payment API was introduced. The home form now opens /booking, passing addresses and the vehicle through the in-memory BookingProvider. Confirmation displays reference fares from the supplied design and clearly labels them as non-binding; the final action explains service availability without submitting a booking. Notification and promotion dialogs explain their current state. See BOOKING.md.
 
 ## Assets
 

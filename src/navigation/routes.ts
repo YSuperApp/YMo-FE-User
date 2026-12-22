@@ -1,5 +1,6 @@
 /** Public URLs stay stable across the native and web navigation shells. */
 export const AppRoutes = {
+  booking: { name: 'booking', href: '/booking', label: 'Xác nhận đặt xe' },
   home: { name: 'index', href: '/', label: 'Trang chủ' },
   services: { name: 'explore', href: '/explore', label: 'Dịch vụ' },
   history: { name: 'history', href: '/history', label: 'Lịch sử' },
