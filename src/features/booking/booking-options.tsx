@@ -66,13 +66,13 @@ export function BookingOptions({ selected, onSelect, compact }: { selected: Vehi
 }
 const styles = StyleSheet.create({
   panel: { flex: 1, minWidth: 0, borderRadius: 28, borderWidth: 1, gap: 20, boxShadow: '0 3px 12px #1424410A' },
-  heading: { fontWeight: '800', lineHeight: 38, letterSpacing: -0.7 },
+  heading: { fontWeight: '700', lineHeight: 38, letterSpacing: -0.7 },
   preferences: { marginTop: 8, gap: 8 },
   preference: { borderWidth: 1, borderRadius: 18, minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, boxShadow: '0 3px 10px #14244109' },
   preferenceName: { flex: 1, minWidth: 0, fontWeight: '600', lineHeight: 22 },
   compactPreference: { minHeight: 48, paddingHorizontal: 10, paddingVertical: 6, gap: 8 },
   summary: { borderTopWidth: 1, marginTop: 12, paddingTop: 18, gap: 12 }, totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  totalLabel: { fontSize: 18 }, total: { fontSize: 27, lineHeight: 34, fontWeight: '800' }, note: { fontSize: 12, lineHeight: 18 },
+  totalLabel: { fontSize: 18 }, total: { fontSize: 27, lineHeight: 34, fontWeight: '700' }, note: { fontSize: 12, lineHeight: 18 },
   book: { minHeight: 64, backgroundColor: '#0055EB', borderRadius: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, marginTop: 6 },
   bookText: { color: '#FFFFFF', fontSize: 23, fontWeight: '700' }, dialogHeading: { fontSize: 23, fontWeight: '700', lineHeight: 32 },
   payment: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 14, borderWidth: 1, borderRadius: 16 }, paymentName: { flex: 1, fontWeight: '600' },

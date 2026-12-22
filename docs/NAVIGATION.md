@@ -9,7 +9,7 @@ Route files in src/app stay thin: index.tsx and explore.tsx re-export feature sc
 | Navigation shell | app-tabs.web.tsx, Expo Router headless tabs and real anchors | app-tabs.tsx, Expo Router JavaScript tabs styled to match the supplied design |
 | Startup splash | platform/splash.web.ts no-op; document loading state | platform/splash.ts delegates installed Expo splash API |
 | Theme | use-color-scheme.web.ts stable SSR snapshot then browser appearance | use-color-scheme.ts React Native appearance |
-| Icons | Existing AppIcon maps platform symbol names | Same shared component with native symbol names |
+| Icons | AppIcon uses bundled Material Design Icons | Same glyph family and font preload through Expo Font |
 | Content | Same feature screens, semantic tokens, layout mode | Same feature screens, semantic tokens, layout mode |
 
 The web tab router uses fullHistory so tab changes preserve browser Back/Forward entries; aria-current identifies the active destination. App tabs use history and safe-area insets. Expo Router JavaScript tabs keep five visible destinations while leaving /explore navigable with href: null; NativeTabs hidden routes would make the existing service link unavailable. No additional navigator dependency was added.

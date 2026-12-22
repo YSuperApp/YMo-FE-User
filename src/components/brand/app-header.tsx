@@ -19,7 +19,7 @@ export function HeaderActions() {
     <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" onPress={() => setNotifications(true)}
       style={[styles.action, { backgroundColor: theme.background }]}><AppIcon name="bell" size={26} /></Pressable>
     <Link href={AppRoutes.account.href} asChild><Pressable accessibilityRole="link" accessibilityLabel="Tài khoản" style={styles.action}>
-      <AppIcon name="person" size={44} color="#0065F5" />
+      <View style={styles.avatar}><AppIcon name="person" filled size={30} color="#FFFFFF" /></View>
       {state.status === 'active' && <View accessible accessibilityLabel="Phiên thử nghiệm đang hoạt động" style={styles.sessionIndicator} />}
     </Pressable></Link>
     <DetailModal visible={notifications} title="Thông báo" onClose={() => setNotifications(false)}>
@@ -38,7 +38,8 @@ export function AppHeader() {
 const styles = StyleSheet.create({
   header: { minHeight: 88, paddingHorizontal: 22, paddingVertical: 4, flexDirection: 'row',
     justifyContent: 'space-between', alignItems: 'center', width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  avatar: { width: 44, height: 44, borderRadius: 24, backgroundColor: '#0876F9', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0 -3px 8px #0038B224' },
   action: { width: 44, height: 44, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   sessionIndicator: { position: 'absolute', right: 1, bottom: 1, width: 12, height: 12, borderRadius: 6, backgroundColor: '#FF9400', borderWidth: 2, borderColor: '#FFFFFF' },
   emptyTitle: { fontSize: 22, fontWeight: '700' },

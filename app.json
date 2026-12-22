@@ -30,7 +30,8 @@
           "image": "./assets/brand/ymo-logo.png",
           "imageWidth": 128
         }
-      ]
+      ],
+      "@react-native-vector-icons/material-design-icons"
     ],
     "experiments": {
       "typedRoutes": true,

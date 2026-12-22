@@ -35,6 +35,6 @@ export function VehicleSelector({ selected, onSelect, compact }: { selected: Veh
 }
 const styles = StyleSheet.create({
   list: { gap: 12 }, option: { borderWidth: 1.5, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  copy: { flex: 1, minWidth: 0 }, name: { fontWeight: '700', lineHeight: 26 }, fare: { fontWeight: '800', flexShrink: 0 },
+  copy: { flex: 1, minWidth: 0 }, name: { fontWeight: '700', lineHeight: 26 }, fare: { fontWeight: '700', flexShrink: 0 },
   checked: { position: 'absolute', top: 5, right: 5, borderRadius: 12 },
 });

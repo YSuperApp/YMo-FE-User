@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/use-theme';
+import { useBrandFonts } from '@/hooks/use-brand-fonts';
 import AppTabs from '@/components/app-tabs';
 import { FeedbackState } from '@/components/brand/feedback-state';
 
@@ -14,6 +15,8 @@ void holdSplashScreen();
 
 export default function RootLayout() {
   const theme = useTheme();
+  const fontsReady = useBrandFonts();
+  if (!fontsReady) return null;
   return <SafeAreaProvider>
     <ThemeProvider value={DefaultTheme}>
       <View style={{ flex: 1, backgroundColor: theme.background }} onLayout={() => {

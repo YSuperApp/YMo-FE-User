@@ -8,6 +8,7 @@ import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { ThemedText } from '@/components/themed-text';
 import { AppIcon, type AppIconName } from '@/components/brand/app-icon';
 import { DetailModal } from '@/components/brand/detail-modal';
+import { TextField } from '@/components/brand/text-field';
 import { RadioOption } from '@/components/brand/radio-option';
 import { useBooking } from '@/features/booking/booking-provider';
 import { validateJourney, VehicleOptions } from '@/features/booking/booking-model';
@@ -33,6 +34,7 @@ export function HomeScreen() {
   const [pickup, setPickup] = useState('');
   const [destination, setDestination] = useState('');
   const [message, setMessage] = useState('');
+  const [messageKind, setMessageKind] = useState<'error' | 'info'>('error');
   const { setDraft } = useBooking();
   const [promotion, setPromotion] = useState(0);
   const [offer, setOffer] = useState(false);
@@ -43,6 +45,7 @@ export function HomeScreen() {
   function reviewBooking() {
     const error = validateJourney(pickup, destination);
     if (error) {
+      setMessageKind('error');
       setMessage(error.message);
       (error.field === 'pickup' ? pickupRef : destinationRef).current?.focus();
       return;
@@ -60,7 +63,7 @@ export function HomeScreen() {
       <View style={[styles.heroCurve, compact && styles.heroCurveCompact]} />
       <View nativeID="ymo-hero-copy" style={[styles.heroInner, { paddingHorizontal: compact ? 24 : 64, paddingTop: compact ? 28 : 48 }]}>
         <ThemedText nativeID="ymo-home-heading" accessibilityRole="header" aria-level={1}
-          style={[styles.heroTitle, { fontSize: compact ? 25 : 42, lineHeight: compact ? 34 : 50 }]}>
+          style={[styles.heroTitle, { fontSize: compact ? 25 : 40, lineHeight: compact ? 34 : 48 }]}>
           {'Đặt xe nhanh chóng\nDi chuyển an toàn\nMọi lúc, mọi nơi'}
         </ThemedText>
         <View nativeID="ymo-hero-benefits" style={[styles.heroBenefits, compact && styles.hidden]}>
@@ -82,7 +85,7 @@ export function HomeScreen() {
             style={({ pressed }) => [styles.vehicleTab, { minHeight: compact ? 49 : 58,
               backgroundColor: vehicle === index ? '#0055EB' : theme.backgroundElement, opacity: pressed ? 0.8 : 1 }]}>
             <AppIcon name={item.icon} color={vehicle === index ? '#FFFFFF' : theme.text} size={compact ? 24 : 30} />
-            <ThemedText style={{ flexShrink: 1, fontSize: compact ? 13 : 18, fontWeight: '700', color: vehicle === index ? '#FFFFFF' : theme.text }}>{item.name}</ThemedText>
+            <ThemedText style={{ flexShrink: 1, fontSize: compact ? 13 : 18, fontWeight: '600', color: vehicle === index ? '#FFFFFF' : theme.text }}>{item.name}</ThemedText>
           </RadioOption>)}
         </View>
         <View style={styles.journey}>
@@ -92,32 +95,24 @@ export function HomeScreen() {
             <AppIcon name="pin" size={29} color="#FF9400" />
           </View>
           <View style={styles.fields}>
-            <View style={[styles.field, { borderColor: theme.border, backgroundColor: theme.background }]}>
-              <View style={styles.fieldCopy}>
-                <ThemedText type="small" style={styles.fieldLabel}>Điểm đón</ThemedText>
-                <TextInput ref={pickupRef} accessibilityLabel="Điểm đón" placeholder={compact ? 'Vị trí hiện tại của bạn' : 'Nhập điểm đón'}
-                  placeholderTextColor={theme.textSecondary} value={pickup} onChangeText={value => { setPickup(value); setMessage(''); }}
-                  maxLength={200} returnKeyType="next" onSubmitEditing={() => destinationRef.current?.focus()}
-                  style={[styles.input, { color: theme.text }]} />
-              </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Nhập vị trí đón" onPress={() => {
+            <TextField label="Điểm đón" inputRef={pickupRef} floatingLabel={compact}
+              placeholder={compact ? 'Vị trí hiện tại của bạn' : 'Nhập điểm đón'}
+              value={pickup} onChangeText={value => { setPickup(value); setMessage(''); }}
+              maxLength={200} returnKeyType="next" onSubmitEditing={() => destinationRef.current?.focus()}
+              trailing={<Pressable accessibilityRole="button" accessibilityLabel="Nhập vị trí đón" onPress={() => {
+                setMessageKind('info');
                 setMessage('Bạn có thể nhập địa chỉ đón. Định vị tự động chưa khả dụng.'); pickupRef.current?.focus();
-              }} style={styles.locationButton}><AppIcon name="target" size={23} /></Pressable>
-            </View>
-            <View style={[styles.field, { borderColor: theme.border, backgroundColor: theme.background }]}>
-              <View style={styles.fieldCopy}>
-                <ThemedText type="small" style={styles.fieldLabel}>Điểm đến</ThemedText>
-                <TextInput ref={destinationRef} accessibilityLabel="Điểm đến" placeholder="Bạn muốn đi đâu?"
-                  placeholderTextColor={theme.textSecondary} value={destination} onChangeText={value => { setDestination(value); setMessage(''); }}
-                  maxLength={200} returnKeyType="done" onSubmitEditing={reviewBooking} style={[styles.input, { color: theme.text }]} />
-              </View>
-            </View>
+              }} style={styles.locationButton}><AppIcon name="target" size={23} /></Pressable>} />
+            <TextField label="Điểm đến" inputRef={destinationRef} floatingLabel={compact}
+              placeholder="Bạn muốn đi đâu?" value={destination}
+              onChangeText={value => { setDestination(value); setMessage(''); }}
+              maxLength={200} returnKeyType="done" onSubmitEditing={reviewBooking} />
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Đổi điểm đón và điểm đến" onPress={() => {
             setPickup(destination); setDestination(pickup); setMessage('');
           }} style={[styles.swap, { backgroundColor: theme.backgroundElement }]}><AppIcon name="swap" size={22} /></Pressable>
         </View>
-        {!!message && <ThemedText accessibilityLiveRegion="polite" type="small" style={{ color: theme.danger }}>{message}</ThemedText>}
+        {!!message && <ThemedText accessibilityLiveRegion="polite" type="small" style={{ color: messageKind === 'error' ? theme.danger : theme.textSecondary }}>{message}</ThemedText>}
         <Pressable accessibilityRole="button" onPress={reviewBooking} style={({ pressed }) => [styles.bookButton, { opacity: pressed ? 0.85 : 1 }]}>
           <AppIcon name="car" size={30} color="#FFFFFF" />
           <ThemedText style={styles.bookLabel}>Đặt xe ngay</ThemedText>
@@ -173,7 +168,7 @@ const styles = StyleSheet.create({
   heroCurve: { position: 'absolute', width: '76%', height: 880, left: -90, top: -490, borderBottomRightRadius: 900, backgroundColor: '#0059E5' },
   heroCurveAccent: { width: '79%', left: -70, top: -460, backgroundColor: '#009CFA' },
   heroCurveCompact: { width: '134%', height: 500, left: -115, top: -265 },
-  heroTitle: { color: '#FFFFFF', fontWeight: '800', letterSpacing: -0.7 },
+  heroTitle: { color: '#FFFFFF', fontWeight: '700', letterSpacing: -0.7 },
   heroBenefits: { flexDirection: 'row', flexWrap: 'wrap', gap: 28, marginTop: 28 },
   heroBenefit: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   heroBenefitIcon: { width: 36, height: 36, borderRadius: 20, backgroundColor: '#FFFFFF38', alignItems: 'center', justifyContent: 'center' },
@@ -187,24 +182,21 @@ const styles = StyleSheet.create({
   timeline: { width: 30, alignItems: 'center', paddingVertical: 6 },
   timelineLine: { width: 2, height: 34, marginVertical: 4 },
   fields: { flex: 1, gap: 12 },
-  field: { flexDirection: 'row', alignItems: 'center', minHeight: 60, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 5 },
-  fieldCopy: { flex: 1, minWidth: 0 }, fieldLabel: { fontSize: 12, lineHeight: 17, fontWeight: '600' },
-  input: { fontSize: 15, padding: 0, minHeight: 26, width: '100%' },
   locationButton: { width: 38, height: 44, alignItems: 'center', justifyContent: 'center' },
   swap: { width: 36, height: 40, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   bookButton: { minHeight: 58, borderRadius: 17, backgroundColor: '#0055EB', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 16 },
-  bookLabel: { color: '#FFFFFF', fontSize: 21, fontWeight: '700' },
+  bookLabel: { color: '#FFFFFF', fontSize: 21, fontWeight: '600' },
   promotionSection: { gap: 0 },
   promotion: { borderRadius: 26, overflow: 'hidden', backgroundColor: '#DDEFFF' },
   promotionCopy: { flex: 1, justifyContent: 'center', alignItems: 'flex-start', gap: 10 },
-  promotionTitle: { color: '#092388', fontWeight: '800', letterSpacing: -0.7 },
+  promotionTitle: { color: '#092388', fontWeight: '700', letterSpacing: -0.7 },
   promotionBottom: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   promotionBadge: { backgroundColor: '#FF9400', paddingVertical: 8, borderRadius: 30 },
-  promotionBadgeText: { color: '#FFFFFF', fontWeight: '800', lineHeight: 32 },
+  promotionBadgeText: { color: '#FFFFFF', fontWeight: '700', lineHeight: 32 },
   promotionDetail: { color: '#092388', fontSize: 14, maxWidth: 200 },
   dots: { flexDirection: 'row', justifyContent: 'center' },
   dotTarget: { width: 24, height: 32, justifyContent: 'center', alignItems: 'center' }, dot: { width: 10, height: 10, borderRadius: 5 },
-  benefitsSection: { marginTop: 42, gap: 20 }, sectionTitle: { fontSize: 28, lineHeight: 36, fontWeight: '800' },
+  benefitsSection: { marginTop: 42, gap: 20 }, sectionTitle: { fontSize: 28, lineHeight: 36, fontWeight: '700' },
   benefits: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   benefit: { flex: 1, minWidth: 210, minHeight: 124, borderWidth: 1, borderRadius: 24, padding: 20, flexDirection: 'row', alignItems: 'flex-start', gap: 14, boxShadow: '0px 3px 9px rgba(18, 55, 111, 0.05)' },
   benefitCopy: { flex: 1, gap: 4 }, benefitTitle: { fontSize: 19, fontWeight: '700' },

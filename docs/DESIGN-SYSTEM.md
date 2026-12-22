@@ -6,6 +6,10 @@ One Expo repository supports Web, iOS and Android. Shared components live in src
 
 The app intentionally uses the light palette on web, iOS and Android, including when the operating system prefers dark mode. The shared useTheme hook, router theme, Expo userInterfaceStyle and browser color-scheme follow this policy to match the supplied reference. Browser regressions assert white navigation, booking and vehicle-selection surfaces under both system appearances.
 
+Typography now uses bundled Nunito Sans with Vietnamese coverage, registered through Expo Font during SSR and native startup. Body text uses 400, labels/navigation 500-600 and headlines/prices at most 700. The variable font and its SIL Open Font License are in assets/fonts/. Inputs use the same font and explicit line height. AppIcon uses one Material Design Icons family, including a moped glyph for motorbike service. The logo asset and BrandMark remain unchanged.
+
+The shared TextField keeps its label and text in separate line boxes. Focus changes the outer rounded field border and adds a faint outside shadow; inputs do not receive the global rectangular focus outline. Keyboard focus remains visible on buttons, links and radios. Desktop navigation uses four equal grid cells inside an explicitly centered 1240 px container, preserving Home, Schedule, Wallet, History order. tests/visual-detail-browser.cjs checks actual loaded fonts, equal menu widths, viewport centering and label/input bounds under mouse and keyboard focus at 320-1920 px on both home and journey editing.
+
 The supplied 1254×1254 logo is preserved byte-for-byte at assets/brand/ymo-logo.webp. SHA-256: f6f372019e0f3699d94751659c26f564329d89b0ca2095ac0caccbe58844dab5. The PNG is a same-size format conversion for Expo favicon/icon/splash tooling; no crop, recoloring or redrawing. Native icon masking/splash appearance needs a real build/device in Phase 11.
 
 | Token | Light | Dark |
