@@ -33,6 +33,11 @@ for (const route of ['/', '/explore']) {
     assert.match(response.headers.get('content-type'), /text\/html/);
     const html = await response.text();
     assert.match(html, /<html[\s>]/i);
+    assert.match(html, /<html[^>]*lang="vi"/);
+    assert.match(html, /<a\b[^>]*href="\/"/);
+    assert.match(html, /<a\b[^>]*href="\/explore"/);
+    // Slot style arrays once rendered indexed CSS and crashed browser hydration.
+    assert.doesNotMatch(html, /style="[^"]*\[object Object\]/);
     const scriptPaths = [...html.matchAll(/src="([^"?]+\.js)(?:[^" ]*)"/g)].map((match) => match[1]);
     assert.ok(scriptPaths.length > 0, 'SSR must reference the exported JavaScript bundle');
     for (const source of scriptPaths) {

@@ -1,0 +1,28 @@
+# YMo design foundation — Task 01-002
+
+One Expo repository supports Web, iOS and Android. Shared components live in src/components/brand, screen composition in src/features, routes in src/app and semantic tokens in src/constants/palette.ts and theme.ts. No additional runtime dependency.
+
+## Brand and tokens
+
+The supplied 1254×1254 logo is preserved byte-for-byte at assets/brand/ymo-logo.webp. SHA-256: f6f372019e0f3699d94751659c26f564329d89b0ca2095ac0caccbe58844dab5. The PNG is a same-size format conversion for Expo favicon/icon/splash tooling; no crop, recoloring or redrawing. Native icon masking/splash appearance needs a real build/device in Phase 11.
+
+| Token | Light | Dark |
+|---|---|---|
+| Primary / onPrimary | #1746D1 / #FFFFFF | #A9C1FF / #102349 |
+| Background / surface | #F4F7FB / #FFFFFF | #101A2B / #18243A |
+| Text / secondary | #142441 / #52627A | #F3F6FF / #B3C1D8 |
+| Accent / onAccent | #F59A10 / #4D2E05 | #FFB849 / #382300 |
+
+These are the implemented baseline, open to owner visual review. Use semantic color pairs, system sans fonts, body 16, caption 12, title 24 and display 32–44. Reuse existing spacing steps plus compact 12 and section 48. Control radius 12, panel 24, maximum content width 1240. Tablet breakpoint 768; desktop 1024. Controls have minimum 48px height and visible focus.
+
+## Layout and states
+
+Mobile uses a safe-area header, stacked content and bottom navigation. Desktop uses top navigation and adjacent panels. Home and service routes remain / and /explore. Web media queries resolve navigation and content geometry before hydration; useLayoutMode uses a stable server snapshot for shared components; full navigation/platform adapter work belongs to 01-003.
+
+ActionButton handles pressed/focus/disabled/busy. FeedbackState handles loading skeleton, empty and error states with announcements; route and root error boundaries support recovery. PageShell owns scrolling and spacing. Loading fallback/error boundary are wired; forcing a production runtime crash is not part of verification.
+
+The map is explicitly unavailable and the destination control is disabled. Service descriptions are informational only, with nominal 4/7 seats. No invented drivers, route, ETA, quote, session or booking. Permission/reconnect-specific flows follow their actual integration phases.
+
+## Verification
+
+Run npm run lint, npm run typecheck, npm run test:design, npm run build:web, then npm run test:web. The design checks cover eight active text/color pairs per mode at WCAG AA and original-logo integrity; HTTP tests cover direct routes, 404, HEAD, linked assets and the TabList Slot hydration regression. Export Android/iOS bundles with Expo before native handoff. Browser checks must include narrow mobile, tablet, desktop, keyboard navigation, light/dark, route recovery and console errors. Exporting a Hermes bundle does not prove installation/device behavior.

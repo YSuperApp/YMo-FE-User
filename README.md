@@ -64,3 +64,7 @@ Run npm ci, npm run lint, npm run typecheck, npm run build:web, then npm run tes
 The app keeps Expo SDK 58 server rendering. vercel.json runs the web export, serves dist/client assets and packages dist/server with api/index.ts using the Expo Vercel adapter. This function hosts the frontend; business APIs remain in YMo-BE. Do not publish only client assets or change web.output to work around a hosting error.
 
 These checks prove local behavior. Confirm the deployed dev commit, root/deep-link refresh and FE-origin CORS separately before marking DEV verification complete.
+
+See [universal foundation and native verification plan](docs/FOUNDATION.md) for toolchain, test-runner scope, Web/iOS/Android checks and native build prerequisites.
+
+See [YMo design system](docs/DESIGN-SYSTEM.md) for brand tokens, shared states and responsive behavior.

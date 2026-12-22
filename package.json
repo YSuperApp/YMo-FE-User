@@ -44,7 +44,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "build:web": "expo export --platform web",
-    "test:web": "node --test tests/web-hosting.test.cjs"
+    "test:web": "node --test tests/web-hosting.test.cjs",
+    "test:design": "node --test tests/design-system.test.cjs"
   },
   "private": true
 }
