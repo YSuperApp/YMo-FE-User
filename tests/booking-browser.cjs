@@ -1,3 +1,5 @@
+// UI regression uses an intercepted map SDK; real provider smoke is explicitly separate.
+const mapSdkFixture = require('./fixtures/google-maps.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,6 +22,7 @@ const output = path.resolve('.expo/booking-browser');
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => { if (['error', 'warning'].includes(message.type())) errors.push(message.text()); });
       page.on('request', request => { if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method())) mutations.push(request.url()); });
+      await page.route('https://maps.googleapis.com/**', route => route.fulfill({ contentType: 'application/javascript', body: mapSdkFixture }));
       await page.goto(origin + '/booking', { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Xác nhận đặt xe', level: 1, exact: true }).waitFor();
       await page.getByText('Trường Sĩ quan Lục quân 2', { exact: true }).waitFor();
@@ -51,10 +54,8 @@ const output = path.resolve('.expo/booking-browser');
       assert.match(await page.getByTestId('booking-total').innerText(), /98\.000/);
       await page.keyboard.press('ArrowLeft');
       assert.match(await page.getByTestId('booking-total').innerText(), /28\.000/);
-      await page.getByRole('button', { name: 'Phóng to bản đồ minh họa', exact: true }).click();
-      assert.equal(await page.getByRole('button', { name: 'Thu nhỏ bản đồ minh họa', exact: true }).isDisabled(), false);
-      await page.getByRole('button', { name: 'Định vị lại bản đồ minh họa', exact: true }).click();
-      assert.equal(await page.getByRole('button', { name: 'Thu nhỏ bản đồ minh họa', exact: true }).isDisabled(), true);
+      await page.locator('#ymo-booking-map [data-map-fixture="true"]').waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Hiển thị vị trí của tôi', exact: true }).isEnabled(), true);
 
       if (name === 'mobile') {
         await page.getByRole('button', { name: 'Chỉnh sửa điểm đón và điểm đến', exact: true }).click();
