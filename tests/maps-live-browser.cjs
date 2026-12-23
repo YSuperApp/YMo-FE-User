@@ -31,6 +31,8 @@ const configuredWebKey = envLine?.slice(envLine.indexOf('=') + 1).trim().replace
     page.on('pageerror', () => result.errors.push('PageRuntimeError'));
     await page.goto((process.env.YMO_BROWSER_ORIGIN || 'http://localhost:8086') + '/booking', { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Xác nhận đặt xe', exact: true }).waitFor();
+    await page.locator('[data-ymo-map-mode]').first().waitFor();
+    if (await page.locator('[data-ymo-map-mode="embed"]').count()) throw new Error('SDK harness requires EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=sdk on the test server; use maps-embed-browser.cjs for Embed mode.');
     assert.equal(await page.evaluate(() => window.__ymoGeoCalls), 0);
     result.checks.push('no-location-request-before-click');
     await page.locator('#ymo-booking-map').waitFor({ state: 'visible' });

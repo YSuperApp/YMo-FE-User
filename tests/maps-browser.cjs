@@ -16,6 +16,8 @@ const sdk = require('./fixtures/google-maps.cjs');
    await context.route('https://maps.googleapis.com/**', route=>scenario==='network-failure'?route.abort():route.fulfill({contentType:'application/javascript',body:sdk}));
    await page.goto((process.env.YMO_BROWSER_ORIGIN || 'http://localhost:8086') + '/booking',{waitUntil:'domcontentloaded'});
    await page.locator('#ymo-booking-map').waitFor();
+    await page.locator('[data-ymo-map-mode]').first().waitFor();
+    if (await page.locator('[data-ymo-map-mode="embed"]').count()) throw new Error('SDK harness requires EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=sdk on the test server; use maps-embed-browser.cjs for Embed mode.');
    await page.waitForFunction(()=>{const el=document.querySelector('#ymo-booking-map');return !!el&&!el.textContent.includes('Đang tải bản đồ');});
    assert.equal(await page.evaluate(()=>window.__fixtureGeoCalls),0);
    if(scenario==='network-failure')await page.getByText('Chưa tải được bản đồ. Bạn vẫn có thể nhập địa chỉ.',{exact:true}).waitFor();

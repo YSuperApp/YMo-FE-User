@@ -4,6 +4,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { InitialMapPoint, isMapPoint, type MapCanvasProps } from './map-model';
 
+export const MapSupportsPointSelection = true;
 export function MapCanvas({ point, onSelect, onStatus }: MapCanvasProps) {
   const map = useRef<MapView>(null);
   const watchdog = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

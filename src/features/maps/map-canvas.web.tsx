@@ -1,46 +1,29 @@
-import { useEffect, useRef, useState } from 'react';
-import { InitialMapPoint, isMapPoint, type MapCanvasProps } from './map-model';
-import { loadGoogleMaps, onGoogleMapsFailure, type GoogleMap, type GoogleMapsLibrary } from './google-maps-loader.web';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import type { MapCanvasProps } from './map-model';
+import { GoogleMapEmbedUrl } from './google-map-embed';
+import { GoogleSdkCanvas } from './map-canvas-sdk.web';
 
-export function MapCanvas({ point, onSelect, onStatus }: MapCanvasProps) {
-  const container = useRef<HTMLDivElement>(null);
-  const [loaded, setLoaded] = useState<{ map: GoogleMap; maps: GoogleMapsLibrary } | null>(null);
+// Embed gives Web a real Google map view; API point selection stays in SDK mode.
+export const MapSupportsPointSelection = process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE === 'sdk';
+export function MapCanvas(props: MapCanvasProps) {
+  return MapSupportsPointSelection ? <GoogleSdkCanvas {...props} /> : <GoogleEmbedCanvas onStatus={props.onStatus} />;
+}
+const subscribeToClient = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
+function GoogleEmbedCanvas({ onStatus }: Pick<MapCanvasProps, 'onStatus'>) {
+  const mounted = useSyncExternalStore(subscribeToClient, clientSnapshot, serverSnapshot);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
-    let active = true;
-    let failed = false;
-    const listeners: { remove: () => void }[] = [];
-    const fail = () => { failed = true; if (active) onStatus('error'); };
-    const unsubscribe = onGoogleMapsFailure(fail);
-    const timer = setTimeout(fail, 25000);
+    if (!mounted) return;
     onStatus('loading');
-    void loadGoogleMaps(process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY).then(maps => {
-      if (!active || !container.current) return;
-      const map = new maps.Map(container.current, {
-        center: { lat: InitialMapPoint.latitude, lng: InitialMapPoint.longitude }, zoom: 13,
-        mapTypeControl: false, streetViewControl: false, fullscreenControl: false,
-        gestureHandling: 'cooperative', clickableIcons: false,
-      });
-      listeners.push(map.addListener('tilesloaded', () => {
-        clearTimeout(timer); if (active && !failed) onStatus('ready');
-      }));
-      listeners.push(map.addListener('click', event => {
-        if (!active || !event.latLng) return;
-        const next = { latitude: event.latLng.lat(), longitude: event.latLng.lng() };
-        if (isMapPoint(next)) onSelect(next);
-      }));
-      setLoaded({ map, maps });
-    }).catch(fail);
-    return () => { active = false; clearTimeout(timer); unsubscribe(); listeners.forEach(l => l.remove()); };
-  }, [onSelect, onStatus]);
-  useEffect(() => {
-    if (!loaded || !point) return;
-    const center = { lat: point.latitude, lng: point.longitude };
-    loaded.map.panTo(center); loaded.map.setZoom(16);
-    const marker = new loaded.maps.Circle({
-      map: loaded.map, center, radius: 16, strokeColor: '#FFFFFF', strokeWeight: 3,
-      fillColor: '#0077F5', fillOpacity: 1, clickable: false,
-    });
-    return () => marker.setMap(null);
-  }, [loaded, point]);
-  return <div ref={container} role="region" aria-label="Bản đồ Google Maps" style={{ width: '100%', height: '100%' }} />;
+    timer.current = setTimeout(() => onStatus('error'), 25000);
+    return () => clearTimeout(timer.current);
+  }, [mounted, onStatus]);
+  if (!mounted) return <div aria-label="Đang tải bản đồ Google Maps" />;
+  return <iframe data-ymo-map-mode="embed" title="Bản đồ Google Maps" src={GoogleMapEmbedUrl}
+    style={{ border: 0, width: '100%', height: '100%' }} allowFullScreen
+    referrerPolicy="no-referrer-when-downgrade"
+    onLoad={() => { clearTimeout(timer.current); onStatus('ready'); }}
+    onError={() => { clearTimeout(timer.current); onStatus('error'); }} />;
 }

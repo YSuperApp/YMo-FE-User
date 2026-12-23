@@ -23,6 +23,7 @@ const output = path.resolve('.expo/booking-browser');
       page.on('console', message => { if (['error', 'warning'].includes(message.type())) errors.push(message.text()); });
       page.on('request', request => { if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method())) mutations.push(request.url()); });
       await page.route('https://maps.googleapis.com/**', route => route.fulfill({ contentType: 'application/javascript', body: mapSdkFixture }));
+      await page.route('https://www.google.com/maps/embed?*', route => route.fulfill({ contentType: 'text/html', body: '<html><body><p>Google embed UI fixture</p></body></html>' }));
       await page.goto(origin + '/booking', { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Xác nhận đặt xe', level: 1, exact: true }).waitFor();
       await page.getByText('Trường Sĩ quan Lục quân 2', { exact: true }).waitFor();
@@ -54,8 +55,12 @@ const output = path.resolve('.expo/booking-browser');
       assert.match(await page.getByTestId('booking-total').innerText(), /98\.000/);
       await page.keyboard.press('ArrowLeft');
       assert.match(await page.getByTestId('booking-total').innerText(), /28\.000/);
-      await page.locator('#ymo-booking-map [data-map-fixture="true"]').waitFor();
-      assert.equal(await page.getByRole('button', { name: 'Hiển thị vị trí của tôi', exact: true }).isEnabled(), true);
+      if (await page.locator('iframe[title="Bản đồ Google Maps"]').count()) {
+        assert.equal(await page.getByRole('button', { name: 'Hiển thị vị trí của tôi', exact: true }).count(), 0);
+      } else {
+        await page.locator('#ymo-booking-map [data-map-fixture="true"]').waitFor();
+        assert.equal(await page.getByRole('button', { name: 'Hiển thị vị trí của tôi', exact: true }).isEnabled(), true);
+      }
 
       if (name === 'mobile') {
         await page.getByRole('button', { name: 'Chỉnh sửa điểm đón và điểm đến', exact: true }).click();

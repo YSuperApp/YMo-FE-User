@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppIcon } from '@/components/brand/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
-import { MapCanvas } from '@/features/maps/map-canvas';
+import { MapCanvas, MapSupportsPointSelection } from '@/features/maps/map-canvas';
 import type { MapPoint, MapStatus } from '@/features/maps/map-model';
 import { useMapLocation } from '@/features/maps/use-map-location';
 
@@ -16,13 +16,13 @@ export function BookingMap({ compact }: { compact: boolean }) {
     : status === 'error' ? 'Chưa tải được bản đồ. Bạn vẫn có thể nhập địa chỉ.' : '';
   const hint = [statusMessage, message || (point ? 'Điểm trên bản đồ chưa phải điểm đón.' : '')].filter(Boolean).join(' ');
   return <View nativeID="ymo-booking-map" style={[styles.map,
-    compact ? { aspectRatio: 2.1, minHeight: 220 } : { height: 410 }, { backgroundColor: theme.background }]}>
+    compact ? { aspectRatio: 2.1, minHeight: 220, marginBottom: 12 } : { height: 410 }, { backgroundColor: theme.background }]}>
     <View style={StyleSheet.absoluteFill}><MapCanvas point={point} onSelect={setPoint} onStatus={setStatus} /></View>
-    <Pressable accessibilityRole="button" accessibilityLabel="Hiển thị vị trí của tôi" disabled={locating}
+    {MapSupportsPointSelection && <Pressable accessibilityRole="button" accessibilityLabel="Hiển thị vị trí của tôi" disabled={locating}
       accessibilityState={{ disabled: locating, busy: locating }} onPress={() => { void locate(); }}
       style={[styles.locate, { backgroundColor: theme.surface, opacity: locating ? 0.6 : 1 }]}>
       <AppIcon name="history" size={20} /><ThemedText type="smallBold">{locating ? 'Đang định vị…' : 'Vị trí của tôi'}</ThemedText>
-    </Pressable>
+    </Pressable>}
     {!!hint && <View pointerEvents="none" style={[styles.message, { backgroundColor: theme.surface }]}>
       <ThemedText type="small" accessibilityLiveRegion="polite">{hint}</ThemedText>
     </View>}

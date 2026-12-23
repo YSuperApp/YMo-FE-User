@@ -1,3 +1,15 @@
+# Current Web renderer — official Google Share/Embed
+
+Web defaults to EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=embed to show an actual Google map immediately. The public iframe URL was copied from Google Maps → Share or embed map → Embed a map for the initial city viewport. No user-provided key is used by the app in this mode. Google manages scripts inside its own iframe. Existing client keys are retained; Android/iOS keep their native Google SDK.
+
+Embedding is a view-only integration for YMo: users can explore Google Maps, but the app cannot read clicks across the Google iframe, set an authoritative pickup, or draw a server route there. API-only position/selection controls are hidden in Embed mode. Manual address editing still works. EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=sdk selects the retained SDK renderer; run SDK-specific harnesses only against a server started in that mode. These modes must not be confused in acceptance evidence.
+
+Local real Embed browser proof: Google map DOM/tiles displayed, Google/Terms attribution present, five widths320–1440, manual address editing PASS, no app SDK-key request or runtime error. Native bundle export is not native device UAT; full03-002 remains open for SDK/GPS/point selection acceptance.
+
+Source: [Google Maps official sharing/embedding instructions](https://support.google.com/maps/answer/7101463?co=GENIE.Platform%3DDesktop&hl=en).
+
+---
+
 # Google Maps configuration
 
 User uses Google Cloud platform keys (not the earlier Demo Key prototype). Local values belong in .env.local (ignored by Git). .env.example is a blank, shareable template. Do not put a backend key in FE, app.json, EXPO_PUBLIC variables or Expo extra.
