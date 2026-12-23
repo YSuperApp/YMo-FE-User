@@ -47,3 +47,20 @@ Real Google attempt: SDK scripts HTTP200, then Permission Denied. Read-only Clou
 Location is one foreground request on explicit button press; it is not stored, sent to BE or used as the pickup. Background permissions/services are disabled. A15-second UI timeout falls back to manual entry; the provider native request has no cancellation API and is not a background location subscription. iOS Expo Go is deliberately not used as proof of custom Google Maps support; test a development binary in later native gates.
 
 Run npm run test:maps and node --test tests/maps.test.cjs tests/booking.test.cjs tests/web-hosting.test.cjs after export. Browser harnesses use YMO_PLAYWRIGHT_MODULE if Playwright is external and YMO_BROWSER_ORIGIN (default localhost8086). tests/maps-browser.cjs uses intercepted SDK/GPS, no live Google calls. tests/booking-browser.cjs also intercepts Maps. tests/maps-live-browser.cjs refuses to run without --live, and needs actual Google project readiness. Keep generated results/screenshots under .expo, not version control.
+
+## 2026-12-23 — owner-owned DEV keys and rotation
+
+The active YMo User DEV configuration uses keys from Google Cloud project `YMo-Development`. Never commit actual key values, including in screenshots, logs, or handoff documents. The same environment variable names are preserved when moving to another (e.g. enterprise-owned) project.
+
+| Deployment | Existing variable | Key to provision in new project |
+|---|---|---|
+| Render / YMo-BE-DevT | `Dispatch__GoogleRoutesApiKey` | Backend key permitting Places API (New), Geocoding API and Routes API |
+| Vercel / ymo-fe-user (Production environment tracks dev) | `EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY` | Website-restricted Web key; Maps Embed API for default embed mode, Maps JavaScript + Routes APIs for SDK mode |
+| Vercel and native build environment | `GOOGLE_MAPS_ANDROID_API_KEY` | Android key, Maps SDK for Android, package `com.ymo.user` and actual signing certificate SHA-1 |
+| Vercel and native build environment | `GOOGLE_MAPS_IOS_API_KEY` | iOS key, Maps SDK for iOS, bundle `com.ymo.user` |
+
+All four DEV values were replaced using `YMo-Backend-Dev`, `YMo-Web-Dev`, `YMo-Android-Dev` and `YMo-IOS-Dev`. On Render the temporary override `CustomerPlaces__ApiKey` was removed intentionally: the BE Places helper falls back to `Dispatch__GoogleRoutesApiKey`, so only one backend value needs rotation. Keep that variable **name** (shared contract with dispatch); it does not mean the value still belongs to Driver. Do not change another developer's environment or their key. Render reports successful deployment.
+
+To rotate: (1) enable the required APIs, link an eligible Maps billing account, restrict keys to intended APIs/platforms; (2) replace each relevant value in Render / Vercel / Expo EAS (or Git-ignored .env.local for local builds); (3) Save and deploy Render, redeploy Vercel with the new environment, rebuild Android/iOS binary; (4) verify real autocomplete/details, GPS, route preview and native map before revoking the previous key. Do not rely on rotating only the Vercel native variables to update an already-installed native app. Restrict Web referrers to the precise deployment origins and required localhost ports; add new domain/referrer explicitly when changing hosts.
+
+Current limitation: Maps Embed activation in the owner's existing project returned Google's separate Maps billing-account setup dialog for India. No payment configuration was changed. The key is configured on Vercel, but default embedded route rendering still requires Maps Embed API enabled and allowed by the key; an iframe load is not live route proof. Native keys have not been validated in signed device builds, and the Android application restriction needs the actual signing certificate SHA-1. No server key is exposed to frontend variables.

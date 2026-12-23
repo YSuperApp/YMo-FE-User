@@ -1,9 +1,10 @@
 import { Link } from 'expo-router';
-import { Platform, ScrollView, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
+import { AnchoredOverlayHost, AnchoredOverlayScrollView } from '@/components/brand/anchored-overlay';
 import { AppRoutes } from '@/navigation/routes';
 import { HomeHero } from './home-hero';
 import { HomeBookingCard } from './home-booking-card';
@@ -15,7 +16,7 @@ export function HomeScreen() {
   const { compact, wide } = useLayoutMode();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView
+    <AnchoredOverlayHost><AnchoredOverlayScrollView
       nativeID="ymo-home"
       role="main"
       style={{ flex: 1, backgroundColor: theme.background }}
@@ -46,6 +47,6 @@ export function HomeScreen() {
           {'Khám phá dịch vụ YMo →'}
         </Link>
       </View>
-    </ScrollView>
+    </AnchoredOverlayScrollView></AnchoredOverlayHost>
   );
 }

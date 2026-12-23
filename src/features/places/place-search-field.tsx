@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type ComponentProps, type PropsWithChildren } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
+import { Platform, Pressable, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
+import { useAnchoredOverlay } from '@/components/brand/anchored-overlay';
 import { TextField } from '@/components/brand/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { AppIcon } from '@/components/brand/app-icon';
@@ -13,12 +14,15 @@ import { createPlacesClient } from './places-client';
 import { usePlaceSearch } from './use-place-search';
 import { currentLocationSelection, type PlaceSelection, type PlaceSuggestion } from './places-model';
 import { PlaceMapPicker } from './place-map-picker';
+import { PlaceSearchPopup } from './place-search-popup';
 
 type Props = Omit<ComponentProps<typeof TextField>, 'trailing'> & {
   onPlaceSelected: (place: PlaceSelection) => void;
 };
 export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, onFocus, onBlur, ...props }: Props) {
   const theme = useTheme();
+  const overlay = useAnchoredOverlay();
+  const anchor = useRef<ComponentRef<typeof View>>(null);
   const [client] = useState(() => createPlacesClient(createAppApiClient));
   const [sessionToken, setSessionToken] = useState(() => randomUUID());
   const [focused, setFocused] = useState(false), [mapOpen, setMapOpen] = useState(false);
@@ -33,6 +37,7 @@ export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, 
   const listId = 'place-options-' + useId().replace(/:/g, '');
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; request.current?.abort(); clearTimeout(blurTimer.current); }; }, []);
   function change(text: string) {
+    overlay.claim(listId);
     generation.current++; choosing.current = false; request.current?.abort(); setError(''); setBusy(false); setActiveIndex(0); setCoordinateFallback(null); setFocused(true);
     onChangeText(text);
   }
@@ -69,11 +74,20 @@ export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, 
   }, '');
   const suggestions = search.suggestions;
   const safeIndex = Math.max(0, Math.min(activeIndex, suggestions.length - 1));
+  const popupStatus = busy || gps.locating ? 'loading' : focused ? search.status : 'idle';
+  useLayoutEffect(() => {
+    if (popupStatus === 'idle') overlay.hide(listId);
+    else overlay.show({ id: listId, anchor, render: maxHeight => <PlaceSearchPopup
+      id={listId} label={'Gợi ý ' + label.toLocaleLowerCase('vi')} status={popupStatus}
+      suggestions={suggestions} activeIndex={safeIndex} loadingLabel={gps.locating ? 'Đang lấy vị trí…' : 'Đang tìm địa điểm…'}
+      maxHeight={maxHeight} onChoose={item => { void choose(item); }} /> });
+  });
+  useEffect(() => () => overlay.hide(listId), [overlay, listId]);
   return <View style={{ gap: 6 }}>
-    <TextField {...props} label={label} value={value} onChangeText={change}
+    <View ref={anchor} collapsable={false} onLayout={overlay.refresh}><TextField {...props} label={label} value={value} onChangeText={change}
       role="combobox" aria-expanded={focused && suggestions.length > 0} aria-controls={listId}
       aria-activedescendant={suggestions.length && focused ? listId + '-' + safeIndex : undefined}
-      onFocus={event => { clearTimeout(blurTimer.current); setFocused(true); onFocus?.(event); }}
+      onFocus={event => { clearTimeout(blurTimer.current); overlay.claim(listId); setFocused(true); onFocus?.(event); }}
       onBlur={event => { blurTimer.current = setTimeout(() => setFocused(false), 160); onBlur?.(event); }}
       onKeyPress={event => {
         if (event.nativeEvent.key === 'ArrowDown') { setActiveIndex(index => Math.min(index + 1, suggestions.length - 1)); event.preventDefault(); }
@@ -84,34 +98,14 @@ export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, 
       onSubmitEditing={event => { if (focused && suggestions[safeIndex]) void choose(suggestions[safeIndex]); else props.onSubmitEditing?.(event); }}
       trailing={<Pressable accessibilityRole="button" accessibilityLabel={'Dùng vị trí hiện tại cho ' + label.toLocaleLowerCase('vi')}
         disabled={gps.locating || busy} accessibilityState={{ disabled: gps.locating || busy }}
-        onPress={() => { gpsGeneration.current = ++generation.current; request.current?.abort(); setFocused(false); setError(''); setCoordinateFallback(null); void gps.locate(); }}
-        style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><AppIcon name="target" size={22} /></Pressable>} />
-    {(busy || gps.locating || search.status === 'loading') && <ThemedText type="small" accessibilityLiveRegion="polite">{gps.locating ? 'Đang lấy vị trí…' : 'Đang tìm địa điểm…'}</ThemedText>}
-    {(!!error || search.status === 'error') && <ThemedText type="small" accessibilityLiveRegion="polite" style={{ color: theme.danger }}>{error || 'Chưa kết nối được dịch vụ gợi ý. Bạn vẫn có thể nhập địa chỉ.'}</ThemedText>}
+        onPress={() => { overlay.claim(listId); gpsGeneration.current = ++generation.current; request.current?.abort(); setFocused(false); setError(''); setCoordinateFallback(null); void gps.locate(); }}
+        style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><AppIcon name="target" size={22} /></Pressable>} /></View>
+    {!!error && <ThemedText type="small" accessibilityLiveRegion="polite" style={{ color: theme.danger }}>{error}</ThemedText>}
     {!busy && !error && !!gps.message && <ThemedText type="small" accessibilityLiveRegion="polite">{gps.message}</ThemedText>}
-    {search.status === 'ready' && focused && !suggestions.length && <ThemedText type="small">Không tìm thấy địa điểm phù hợp. Bạn có thể nhập địa chỉ khác.</ThemedText>}
-    {focused && suggestions.length > 0 && <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: theme.surface }}>
-      <PlaceOptions id={listId} label={'Gợi ý ' + label.toLocaleLowerCase('vi')}>
-        {suggestions.map((item, index) => <Pressable key={item.placeId} nativeID={listId + '-' + index} role="option"
-          accessibilityLabel={item.label} accessibilityState={{ selected: index === safeIndex }} onPress={() => { void choose(item); }}
-          style={{ minHeight: 48, justifyContent: 'center', padding: 12, backgroundColor: index === safeIndex ? theme.background : theme.surface }}>
-          <ThemedText type="small">{item.label}</ThemedText>
-        </Pressable>)}
-      </PlaceOptions>
-      <View style={{ padding: 10, alignItems: 'flex-end' }}>{Platform.OS === 'web'
-        ? <span translate="no" style={{ fontSize: 12, color: '#5E5E5E', fontWeight: 400 }}>Google Maps</span>
-        : <ThemedText style={{ fontSize: 12, color: '#5E5E5E', fontWeight: '400' }}>Google Maps</ThemedText>}</View>
-    </View>}
     {coordinateFallback && <Pressable accessibilityRole="button" onPress={() => accept({ ...coordinateFallback,
       placeId: null, address: null, label: label + ' trên bản đồ', source: 'map' })}
       style={{ padding: 10, minHeight: 44, justifyContent: 'center' }}><ThemedText type="linkPrimary">Dùng tọa độ vị trí đã chọn</ThemedText></Pressable>}
-    {MapSupportsPointSelection && <Pressable accessibilityRole="button" onPress={() => setMapOpen(true)} style={{ minHeight: 44, justifyContent: 'center' }}><ThemedText type="linkPrimary">Chọn {label.toLocaleLowerCase('vi')} trên bản đồ</ThemedText></Pressable>}
+    {MapSupportsPointSelection && <Pressable accessibilityRole="button" onPress={() => { overlay.claim(listId); setFocused(false); setMapOpen(true); }} style={{ minHeight: 44, justifyContent: 'center' }}><ThemedText type="linkPrimary">Chọn {label.toLocaleLowerCase('vi')} trên bản đồ</ThemedText></Pressable>}
     {mapOpen && <PlaceMapPicker title={'Chọn ' + label.toLocaleLowerCase('vi')} onClose={() => setMapOpen(false)} onPick={point => { void chooseMapCoordinate(point); }} />}
   </View>;
-}
-
-function PlaceOptions({ id, label, children }: PropsWithChildren<{ id: string; label: string }>) {
-  return Platform.OS === 'web'
-    ? <div id={id} role="listbox" aria-label={label} style={{ maxHeight: 220, overflowY: 'auto' }}>{children}</div>
-    : <ScrollView nativeID={id} accessibilityRole="list" accessibilityLabel={label} keyboardShouldPersistTaps="handled" nestedScrollEnabled style={{ maxHeight: 220 }}>{children}</ScrollView>;
 }
