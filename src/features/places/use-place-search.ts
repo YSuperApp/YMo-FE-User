@@ -12,9 +12,9 @@ export function usePlaceSearch(client: PlacesClient, query: string, sessionToken
       void client.search(text, sessionToken, controller.signal).then(items => {
         if (current) setResult({ query: text, status: 'ready', items });
       }).catch(() => { if (current && !controller.signal.aborted) setResult({ query: text, status: 'error', items: [] }); });
-    }, 350);
+    }, 300);
     return () => { current = false; clearTimeout(timer); controller.abort(); };
   }, [active, client, sessionToken, text]);
   const visible = active && text.length >= 2 && result.query === text;
-  return { suggestions: visible ? result.items : [], status: visible ? result.status : 'idle' as const };
+  return { suggestions: visible ? result.items : [], status: visible ? result.status : active && text.length >= 2 && text.length <= 200 ? 'loading' as const : 'idle' as const };
 }

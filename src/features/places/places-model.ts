@@ -24,3 +24,9 @@ export function decodeReverse(value: unknown): PlaceLocation | null {
 export function selectionMatches(text: string, place?: PlaceSelection): place is PlaceSelection {
   return !!place && isMapPoint(place) && place.label === text.trim();
 }
+
+/** Accept device coordinates immediately; a human-readable address is optional. */
+export function currentLocationSelection(point: MapPoint): PlaceSelection {
+  return { latitude: point.latitude, longitude: point.longitude,
+    placeId: null, address: null, label: 'Vị trí hiện tại', source: 'gps' };
+}

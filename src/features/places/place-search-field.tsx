@@ -11,7 +11,7 @@ import { useMapLocation } from '@/features/maps/use-map-location';
 import type { MapPoint } from '@/features/maps/map-model';
 import { createPlacesClient } from './places-client';
 import { usePlaceSearch } from './use-place-search';
-import type { PlaceSelection, PlaceSuggestion } from './places-model';
+import { currentLocationSelection, type PlaceSelection, type PlaceSuggestion } from './places-model';
 import { PlaceMapPicker } from './place-map-picker';
 
 type Props = Omit<ComponentProps<typeof TextField>, 'trailing'> & {
@@ -24,7 +24,7 @@ export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, 
   const [focused, setFocused] = useState(false), [mapOpen, setMapOpen] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
-  const [coordinateFallback, setCoordinateFallback] = useState<{ point: MapPoint; source: 'gps' | 'map' } | null>(null);
+  const [coordinateFallback, setCoordinateFallback] = useState<MapPoint | null>(null);
   const gpsGeneration = useRef(-1);
   const generation = useRef(0), mounted = useRef(false), request = useRef<AbortController | null>(null);
   const choosing = useRef(false);
@@ -33,7 +33,7 @@ export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, 
   const listId = 'place-options-' + useId().replace(/:/g, '');
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; request.current?.abort(); clearTimeout(blurTimer.current); }; }, []);
   function change(text: string) {
-    generation.current++; choosing.current = false; request.current?.abort(); setError(''); setBusy(false); setActiveIndex(0); setCoordinateFallback(null);
+    generation.current++; choosing.current = false; request.current?.abort(); setError(''); setBusy(false); setActiveIndex(0); setCoordinateFallback(null); setFocused(true);
     onChangeText(text);
   }
   function accept(place: PlaceSelection) {
@@ -50,18 +50,23 @@ export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, 
     } catch { if (mounted.current && epoch === generation.current) setError('Chưa lấy được vị trí địa điểm. Vui lòng thử lại hoặc nhập địa chỉ.'); }
     finally { if (mounted.current && epoch === generation.current) { choosing.current = false; setBusy(false); } }
   }
-  async function chooseCoordinate(point: MapPoint, source: 'gps' | 'map') {
+  async function chooseMapCoordinate(point: MapPoint) {
     const epoch = ++generation.current; request.current?.abort(); const controller = new AbortController(); request.current = controller;
     setMapOpen(false); setFocused(false); setBusy(true); setError(''); setCoordinateFallback(null);
     try {
       const place = await client.reverse(point, controller.signal);
       if (!mounted.current || epoch !== generation.current) return;
-      if (place) accept({ ...place, ...point, label: place.address.slice(0, 200), source });
-      else { setError('Chưa tìm được tên địa chỉ cho vị trí này.'); setCoordinateFallback({ point, source }); }
-    } catch { if (mounted.current && epoch === generation.current) { setError('Đã lấy tọa độ nhưng chưa tra được tên địa chỉ.'); setCoordinateFallback({ point, source }); } }
+      if (place) accept({ ...place, ...point, label: place.address.slice(0, 200), source: 'map' });
+      else { setError('Chưa tìm được tên địa chỉ cho vị trí này.'); setCoordinateFallback(point); }
+    } catch { if (mounted.current && epoch === generation.current) { setError('Đã lấy tọa độ nhưng chưa tra được tên địa chỉ.'); setCoordinateFallback(point); } }
     finally { if (mounted.current && epoch === generation.current) setBusy(false); }
   }
-  const gps = useMapLocation(point => { if (mounted.current && gpsGeneration.current === generation.current) void chooseCoordinate(point, 'gps'); }, 'Đã lấy được vị trí.');
+  // GPS has already provided a valid coordinate. Selecting it must not depend on Places/Geocoding.
+  const gps = useMapLocation(point => {
+    if (mounted.current && gpsGeneration.current === generation.current) {
+      accept(currentLocationSelection(point));
+    }
+  }, '');
   const suggestions = search.suggestions;
   const safeIndex = Math.max(0, Math.min(activeIndex, suggestions.length - 1));
   return <View style={{ gap: 6 }}>
@@ -97,11 +102,11 @@ export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, 
         ? <span translate="no" style={{ fontSize: 12, color: '#5E5E5E', fontWeight: 400 }}>Google Maps</span>
         : <ThemedText style={{ fontSize: 12, color: '#5E5E5E', fontWeight: '400' }}>Google Maps</ThemedText>}</View>
     </View>}
-    {coordinateFallback && <Pressable accessibilityRole="button" onPress={() => accept({ ...coordinateFallback.point,
-      placeId: null, address: null, label: coordinateFallback.source === 'gps' ? 'Vị trí hiện tại' : label + ' trên bản đồ', source: coordinateFallback.source })}
+    {coordinateFallback && <Pressable accessibilityRole="button" onPress={() => accept({ ...coordinateFallback,
+      placeId: null, address: null, label: label + ' trên bản đồ', source: 'map' })}
       style={{ padding: 10, minHeight: 44, justifyContent: 'center' }}><ThemedText type="linkPrimary">Dùng tọa độ vị trí đã chọn</ThemedText></Pressable>}
     {MapSupportsPointSelection && <Pressable accessibilityRole="button" onPress={() => setMapOpen(true)} style={{ minHeight: 44, justifyContent: 'center' }}><ThemedText type="linkPrimary">Chọn {label.toLocaleLowerCase('vi')} trên bản đồ</ThemedText></Pressable>}
-    {mapOpen && <PlaceMapPicker title={'Chọn ' + label.toLocaleLowerCase('vi')} onClose={() => setMapOpen(false)} onPick={point => { void chooseCoordinate(point, 'map'); }} />}
+    {mapOpen && <PlaceMapPicker title={'Chọn ' + label.toLocaleLowerCase('vi')} onClose={() => setMapOpen(false)} onPick={point => { void chooseMapCoordinate(point); }} />}
   </View>;
 }
 

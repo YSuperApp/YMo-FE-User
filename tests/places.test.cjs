@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { decodeSuggestions, decodeLocation, decodeReverse, selectionMatches } = require('../src/features/places/places-model.ts');
-const { journeyMapPoints, ExampleJourney } = require('../src/features/booking/booking-model.ts');
+const { decodeSuggestions, decodeLocation, decodeReverse, selectionMatches, currentLocationSelection } = require('../src/features/places/places-model.ts');
+const { journeyMapPoints, journeyMapRoute, ExampleJourney } = require('../src/features/booking/booking-model.ts');
 const { createPlacesClient } = require('../src/features/places/places-client.ts');
 const { createApiClient } = require('../src/services/api/client.ts');
 const point = { placeId: 'fixture', address: 'Public landmark', label: 'Public landmark', source: 'search', latitude: 10, longitude: 106 };
@@ -25,7 +25,11 @@ test('manual edits invalidate old points and example labels never create coordin
   assert.deepEqual(journeyMapPoints(null),{pickupPoint:undefined,destinationPoint:undefined});
 });
 test('selected GPS coordinates survive absent reverse address without an invented place ID',()=>{
-  const gps={...point,label:'Current location',placeId:null,address:null,source:'gps'};
+  const gps=currentLocationSelection(point);
+  assert.deepEqual(gps,{latitude:10,longitude:106,placeId:null,address:null,label:'Vị trí hiện tại',source:'gps'});
+  const draft={pickup:gps.label,destination:'Other',vehicleId:'motorbike',isExample:false,pickupPlace:gps};
+  assert.equal(journeyMapRoute(draft).origin,gps);
+  assert.equal(journeyMapRoute({...draft,pickup:'Changed'}).origin,'Changed');
   assert.equal(selectionMatches(gps.label,gps),true);
   assert.equal(selectionMatches('Changed',gps),false);
 });
