@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require(process.env.YMO_PLAYWRIGHT_MODULE || 'playwright');
 const origin = process.env.YMO_BROWSER_ORIGIN || 'http://127.0.0.1:8082';
-const output = path.resolve('.expo/home-redesign');
-const sizes = [[320,740],[360,800],[390,844],[430,932],[600,960],[820,1180],
+const output = path.resolve(process.env.YMO_SCREENSHOT_DIR || '.expo/ui-final-polish/responsive');
+const sizes = [[320,740],[360,800],[375,812],[390,844],[412,915],[430,932],[480,854],[600,960],[768,1024],[820,1180],
   [1024,768],[1280,800],[1366,768],[1440,900],[1600,900],[1920,1080],[2560,1440],[844,390],[1024,600],[390,420]];
 
 (async () => {
@@ -23,6 +23,9 @@ const sizes = [[320,740],[360,800],[390,844],[430,932],[600,960],[820,1180],
       page.on('response', r => { if(r.status() >= 400) failures.push(r.status() + ' ' + r.url()); });
       await page.goto(origin, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() => [...document.images].filter(i => i.getBoundingClientRect().width > 0).every(i => i.complete && i.naturalWidth > 0));
+      // expo-image fades decoded images into view; let the first painted frame settle.
+      await page.waitForTimeout(250);
       const geometry = await page.evaluate(() => {
         const rect = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
         const nav = [...document.querySelectorAll('#ymo-navigation-inner > a')].filter(a => a.getClientRects().length);
@@ -36,6 +39,13 @@ const sizes = [[320,740],[360,800],[390,844],[430,932],[600,960],[820,1180],
           pills: [...document.querySelectorAll('#ymo-vehicle-tabs [role=radio]')].map(a=>({
             ...a.getBoundingClientRect().toJSON(), overflow: a.scrollWidth > a.clientWidth + 1,
           })),
+          promotion: rect('#ymo-promotions'),
+          mobileHeader: rect('#ymo-mobile-header'),
+          controls: [...document.querySelectorAll('#ymo-vehicle-tabs [role=radio]')].map(e => {
+            const p=e.getBoundingClientRect(),c=e.querySelector('[data-testid=vehicle-choice-content]'),b=c.getBoundingClientRect();
+            return {centerX:b.x+b.width/2-p.x-p.width/2,centerY:b.y+b.height/2-p.y-p.height/2,direction:getComputedStyle(c).flexDirection,
+              childrenFit:[...c.children].every(el=>el.getBoundingClientRect().left>=p.left-1&&el.getBoundingClientRect().right<=p.right+1)};
+          }),
           fonts: [...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),
         };
       });
@@ -45,8 +55,14 @@ const sizes = [[320,740],[360,800],[390,844],[430,932],[600,960],[820,1180],
       assert.ok(geometry.booking.top < geometry.hero.bottom, width + ': card overlaps hero');
       assert.ok(geometry.heroBenefitRects.every(a=>a.bottom <= geometry.booking.top), width + ': hero benefits clear of booking card');
       assert.ok(geometry.pills.every(p=>!p.overflow && p.height>=44), width + ': readable touch targets');
-      assert.ok(geometry.fonts.some(f=>f.includes('Nunito Sans')), width + ': font actually loaded');
+      assert.ok(geometry.fonts.some(f=>f.includes('Be Vietnam Pro')), width + ': font actually loaded');
+      assert.ok(geometry.controls.every(c=>Math.abs(c.centerX)<=2&&Math.abs(c.centerY)<=2&&c.childrenFit),width+': icon/label truly centered and contained');
+      assert.equal(new Set(geometry.controls.map(c=>c.direction)).size,1,width+': all three selectors use the same direction');
+      assert.ok(Math.abs(geometry.promotion.top-geometry.booking.bottom-20)<=1,width+': promotion gap is 20px');
+      if(width<1024) assert.equal(geometry.mobileHeader.height,72,width+': mobile header height');
       if(width>=1024) {
+        assert.ok(geometry.booking.height>=280&&geometry.booking.height<=300,width+': compact booking card');
+        assert.ok(geometry.hero.height>=360&&geometry.hero.height<=390,width+': compact hero');
         assert.ok(geometry.booking.width>=850 && geometry.booking.width<=920, width + ': booking proportions');
         assert.ok(geometry.links.every(a=>Math.abs(a.width-geometry.links[0].width)<1), width + ': equal nav spacing');
         assert.ok(Math.abs(geometry.header.left-(width-geometry.header.width)/2)<1, width + ': centered header');
@@ -54,7 +70,7 @@ const sizes = [[320,740],[360,800],[390,844],[430,932],[600,960],[820,1180],
       await page.screenshot({ path:path.join(output,`${width}x${height}-top.png`) });
       await page.locator('#ymo-home-benefits').scrollIntoViewIfNeeded();
       await page.screenshot({ path:path.join(output,`${width}x${height}-benefits.png`) });
-      const input = page.getByRole('textbox').first();
+      const input = page.getByRole('combobox').first();
       await input.fill('123 Nguyen Van Troi, Bien Hoa');
       await input.scrollIntoViewIfNeeded();
       const field = await input.evaluate(el=>{
@@ -67,7 +83,7 @@ const sizes = [[320,740],[360,800],[390,844],[430,932],[600,960],[820,1180],
       assert.ok(field.input.bottom<=field.field.bottom-3,width+': input fits frame');
       assert.deepEqual(errors,[],width+': console clean');
       assert.deepEqual(failures,[],width+': network assets load');
-      report.push({width,height,status:'passed'});
+      report.push({width,height,automated:'passed',visual:'requires-review',geometry});
       await page.close();
     }
     // Effective CSS widths corresponding to 125% and 150% desktop zoom.

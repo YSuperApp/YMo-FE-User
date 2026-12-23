@@ -36,7 +36,7 @@ export function AppHeader() {
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  header: { minHeight: 88, paddingHorizontal: 22, paddingVertical: 4, flexDirection: 'row',
+  header: { minHeight: 72, paddingHorizontal: 16, paddingVertical: 2, flexDirection: 'row',
     justifyContent: 'space-between', alignItems: 'center', width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   avatar: { width: 44, height: 44, borderRadius: 24, backgroundColor: '#0876F9', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0 -3px 8px #0038B224' },

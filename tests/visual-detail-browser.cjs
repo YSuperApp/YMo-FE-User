@@ -6,7 +6,7 @@ const origin = process.env.YMO_BROWSER_ORIGIN || 'http://127.0.0.1:8082';
 const output = path.resolve('.expo/visual-detail-browser');
 
 async function fieldGeometry(page, name) {
-  return page.getByRole('textbox', { name, exact: true }).evaluate(input => {
+  return page.getByRole('combobox', { name, exact: true }).evaluate(input => {
     const field = input.closest('[data-testid="text-field"]');
     const label = field.querySelector('[dir="auto"]');
     return { input: input.getBoundingClientRect().toJSON(), field: field.getBoundingClientRect().toJSON(),
@@ -15,7 +15,7 @@ async function fieldGeometry(page, name) {
   });
 }
 function checkField(geometry, name) {
-  assert.match(geometry.family, /Nunito Sans/, name + ': bundled input font');
+  assert.match(geometry.family, /Be Vietnam Pro/, name + ': bundled input font');
   assert.equal(geometry.outline, 'none', name + ': no inner rectangular focus ring');
   assert.equal(geometry.border, 'rgb(0, 85, 235)', name + ': focus remains visible on field');
   assert.ok(geometry.label.bottom <= geometry.input.top + 1, name + ': label does not cover text');
@@ -43,28 +43,28 @@ function checkField(geometry, name) {
         links: [...document.querySelectorAll('#ymo-navigation-inner > a')].filter(link => link.getClientRects().length).map(link => link.getBoundingClientRect().toJSON()),
       }));
       assert.equal(geometry.overflow, false, width + ': no page overflow');
-      assert.ok(geometry.fonts.some(font => font.includes('Nunito Sans')), width + ': actual brand font loaded');
+      assert.ok(geometry.fonts.some(font => font.includes('Be Vietnam Pro')), width + ': actual brand font loaded');
       assert.ok(geometry.fonts.some(font => font.includes('MaterialDesignIcons')), width + ': actual icon font loaded');
-      assert.match(geometry.family, /Nunito Sans/);
-      assert.equal(geometry.weight, '700');
+      assert.match(geometry.family, /Be Vietnam Pro/);
+      assert.equal(geometry.weight, '800');
       if (width >= 1024) {
         assert.ok(Math.abs(geometry.navigation.left - (width - geometry.navigation.width) / 2) <= 1, width + ': header centered in viewport');
         assert.equal(geometry.links.length, 4);
         assert.ok(geometry.links.every(link => Math.abs(link.width - geometry.links[0].width) <= 1), width + ': menu cells evenly spaced');
       }
-      await page.getByRole('textbox', { name: 'Điểm đón', exact: true }).fill('Trường Sĩ quan Lục quân 2');
+      await page.getByRole('combobox', { name: 'Điểm đón', exact: true }).fill('Trường Sĩ quan Lục quân 2');
       checkField(await fieldGeometry(page, 'Điểm đón'), width + ': pointer focus');
       await page.getByRole('radio', { name: 'Xe máy', exact: true }).focus();
       await page.keyboard.press('Tab');
-      assert.equal(await page.getByRole('textbox', { name: 'Điểm đón', exact: true }).evaluate(input => input === document.activeElement), true);
+      assert.equal(await page.getByRole('combobox', { name: 'Điểm đón', exact: true }).evaluate(input => input === document.activeElement), true);
       checkField(await fieldGeometry(page, 'Điểm đón'), width + ': keyboard focus');
       await page.keyboard.press('Shift+Tab');
       assert.equal(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), 'solid', width + ': keyboard ring on controls retained');
-      await page.getByRole('textbox', { name: 'Điểm đón', exact: true }).click();
+      await page.getByRole('combobox', { name: 'Điểm đón', exact: true }).click();
       await page.screenshot({ path: path.join(output, 'home-focus-' + width + '.png') });
       await page.goto(origin + '/booking', { waitUntil: 'networkidle' });
       await page.getByRole('button', { name: 'Chỉnh sửa điểm đón và điểm đến', exact: true }).click();
-      await page.getByRole('textbox', { name: 'Điểm đón mới', exact: true }).click();
+      await page.getByRole('combobox', { name: 'Điểm đón mới', exact: true }).click();
       checkField(await fieldGeometry(page, 'Điểm đón mới'), width + ': edit journey focus');
       await page.screenshot({ path: path.join(output, 'booking-edit-' + width + '.png') });
       await page.keyboard.press('Escape');

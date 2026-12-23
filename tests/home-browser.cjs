@@ -40,11 +40,11 @@ const output = path.resolve('.expo/home-browser');
       if (name === 'mobile') {
         await page.getByRole('button', { name: 'Đặt xe ngay', exact: true }).click();
         await page.getByText('Vui lòng nhập điểm đón.', { exact: true }).waitFor();
-        await page.getByRole('textbox', { name: 'Điểm đón', exact: true }).fill('Trường Sĩ quan Lục quân 2');
-        await page.getByRole('textbox', { name: 'Điểm đến', exact: true }).fill('Ga Biên Hòa');
+        await page.getByRole('combobox', { name: 'Điểm đón', exact: true }).fill('Trường Sĩ quan Lục quân 2');
+        await page.getByRole('combobox', { name: 'Điểm đến', exact: true }).fill('Ga Biên Hòa');
         await page.getByRole('button', { name: 'Đổi điểm đón và điểm đến' }).click();
-        assert.equal(await page.getByRole('textbox', { name: 'Điểm đón', exact: true }).inputValue(), 'Ga Biên Hòa');
-        assert.equal(await page.getByRole('textbox', { name: 'Điểm đến', exact: true }).inputValue(), 'Trường Sĩ quan Lục quân 2');
+        assert.equal(await page.getByRole('combobox', { name: 'Điểm đón', exact: true }).inputValue(), 'Ga Biên Hòa');
+        assert.equal(await page.getByRole('combobox', { name: 'Điểm đến', exact: true }).inputValue(), 'Trường Sĩ quan Lục quân 2');
         await page.getByRole('radio', { name: 'Ô tô 4 chỗ', exact: true }).click();
         assert.equal(await page.getByRole('radio', { name: 'Ô tô 4 chỗ', exact: true }).getAttribute('aria-checked'), 'true');
         await page.getByRole('button', { name: 'Đặt xe ngay', exact: true }).click();

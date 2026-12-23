@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: 32, gap: 16 },
   brand: { flex: 1 }, actions: { flex: 1, alignItems: 'flex-end' },
   tab: { minHeight: 60, position: 'relative', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 12 },
-  label: { fontSize: 16, fontWeight: '600', lineHeight: 24 },
+  label: { fontSize: 16, fontWeight: '700', lineHeight: 24 },
   underline: { position: 'absolute', left: 14, right: 14, bottom: 7, height: 3, borderRadius: 2 },
   hidden: { display: 'none' },
 });
