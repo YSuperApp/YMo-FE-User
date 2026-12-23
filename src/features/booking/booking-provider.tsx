@@ -1,17 +1,17 @@
-import { createContext, useContext, useState, type Dispatch, type PropsWithChildren, type SetStateAction } from 'react';
-import type { JourneyDraft } from './booking-model';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
+import { createBookingStore } from './booking-draft-storage';
 
-const BookingContext = createContext<{
-  draft: JourneyDraft | null; setDraft: Dispatch<SetStateAction<JourneyDraft | null>>;
-} | null>(null);
+const BookingContext = createContext<ReturnType<typeof createBookingStore> | null>(null);
 
-/** Addresses stay in memory; never put them in URLs, logs or browser storage. */
+/** Preserve a short-lived draft in this browser tab; never put addresses in page URLs or logs. */
 export function BookingProvider({ children }: PropsWithChildren) {
-  const [draft, setDraft] = useState<JourneyDraft | null>(null);
-  return <BookingContext value={{ draft, setDraft }}>{children}</BookingContext>;
+  const [store] = useState(() => createBookingStore());
+  useEffect(() => { store.restore(); }, [store]);
+  return <BookingContext value={store}>{children}</BookingContext>;
 }
 export function useBooking() {
-  const context = useContext(BookingContext);
-  if (!context) throw new Error('BookingProvider is required');
-  return context;
+  const store = useContext(BookingContext);
+  if (!store) throw new Error('BookingProvider is required');
+  const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+  return {...state, setDraft:store.setDraft};
 }

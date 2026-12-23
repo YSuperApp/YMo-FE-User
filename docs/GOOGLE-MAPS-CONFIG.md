@@ -1,8 +1,10 @@
 # Current Web renderer — official Google Share/Embed
 
-Web defaults to EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=embed to show an actual Google map immediately. The public iframe URL was copied from Google Maps → Share or embed map → Embed a map for the initial city viewport. No user-provided key is used by the app in this mode. Google manages scripts inside its own iframe. Existing client keys are retained; Android/iOS keep their native Google SDK.
+Web defaults to EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=embed. Without a real booking, the public iframe shows the initial city viewport. With a real booking, it uses the official Maps Embed API `directions` mode with both selected coordinates or manually entered addresses. This requires EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY and Maps Embed API enabled/allowed for that browser key. Google manages the scripts and route rendering inside the iframe. Android/iOS keep their native Google SDK.
 
-Embedding is a view-only integration for YMo: users can explore Google Maps, but the app cannot read clicks across the Google iframe, set an authoritative pickup, or draw a server route there. API-only position/selection controls are hidden in Embed mode. Manual address editing still works. EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=sdk selects the retained SDK renderer; run SDK-specific harnesses only against a server started in that mode. These modes must not be confused in acceptance evidence.
+YMo cannot read clicks or provider errors inside the cross-origin iframe or set an authoritative pickup from iframe clicks. API-only position/selection controls stay hidden in Embed mode. EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=sdk selects the SDK renderer, which now requests a real road path via the Google Routes JavaScript library and draws/cleans up polylines. SDK routing needs Maps JavaScript API and Routes API allowed for the browser key. Stale responses after address edits are ignored. Do not put Dispatch__GoogleRoutesApiKey in frontend configuration. These web route previews are not a backend fare calculation; native route drawing is separate.
+
+Live check (2026-12-23): entering FPT HCM and Tôn Đức Thắng HCM and clicking Đặt xe ngay reaches `/booking` and sends both addresses to `/maps/embed/v1/directions`. Google currently rejects the configured browser key as unauthorized for this API. Enable Maps Embed API in APIs & Services → Library, allow it in the web key's API restrictions, retain website/referrer restrictions, then reload and verify the route. No Cloud configuration or billing settings were changed. Iframe `load` does not prove that Google accepted the request; browser inspection is required.
 
 Local real Embed browser proof: Google map DOM/tiles displayed, Google/Terms attribution present, five widths320–1440, manual address editing PASS, no app SDK-key request or runtime error. Native bundle export is not native device UAT; full03-002 remains open for SDK/GPS/point selection acceptance.
 
@@ -16,7 +18,7 @@ User uses Google Cloud platform keys (not the earlier Demo Key prototype). Local
 
 | Platform | FE .env.local variable | Google Cloud restrictions |
 |---|---|---|
-| Web | EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY | Websites / exact allowed HTTP referrers; Maps JavaScript API. Enable other browser libraries only when actually used. |
+| Web | EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY | Websites / exact allowed HTTP referrers; Maps Embed API for embedded directions, Maps JavaScript API + Routes API for SDK routing. |
 | Android | GOOGLE_MAPS_ANDROID_API_KEY | Android apps: com.ymo.user + SHA-1 of the certificate signing the actual development/release binary; Maps SDK for Android. |
 | iOS | GOOGLE_MAPS_IOS_API_KEY | iOS apps: bundle identifier com.ymo.user; Maps SDK for iOS. |
 
@@ -24,7 +26,7 @@ Current package/bundle IDs were supplied by the owner in app.json; this change p
 
 Web EXPO_PUBLIC values are embedded in client JavaScript. Native SDK keys are also extractable from the binary; absence of EXPO_PUBLIC is not a secrecy guarantee. Restrict keys by API and platform. Do not reuse a key across server/browser/mobile boundaries.
 
-MapCanvas.web reads the Web variable in03-002; native MapCanvas explicitly selects PROVIDER_GOOGLE on both Android and iOS. Existing BookingMap now renders these adapters instead of a route illustration. No route is inferred from address text; marker selection/current location does not change the journey draft. Key changes require rebuilding the native binary, not merely refreshing JS or OTA updating. No native project, emulator/device map or signed build was created in this config checkpoint.
+MapCanvas.web reads the Web variable in03-002; native MapCanvas explicitly selects PROVIDER_GOOGLE on both Android and iOS. Existing BookingMap now renders these adapters instead of a route illustration. Google resolves the actual journey endpoints for the web route preview; no app-side straight line or estimated distance is fabricated. Marker selection/current location does not change the journey draft. Key changes require rebuilding the native binary, not merely refreshing JS or OTA updating. No native project, emulator/device map or signed build was created in this config checkpoint.
 
 For deployment, set the Web variable in Vercel's environment that tracks dev and rebuild. Set native variables in the intended Expo/EAS build environment; .env.local is Git-ignored and should not be assumed uploaded to cloud builders. Do not print expo config output with real key values in logs or reports.
 

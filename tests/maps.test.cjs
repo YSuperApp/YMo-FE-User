@@ -4,6 +4,67 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const { isMapPoint } = require('../src/features/maps/map-model.ts');
+const { googleMapEmbedUrl, GoogleMapEmbedUrl } = require('../src/features/maps/google-map-embed.ts');
+const { journeyMapRoute } = require('../src/features/booking/booking-model.ts');
+const { drawGoogleRoute } = require('../src/features/maps/google-map-route.ts');
+
+const flush = () => new Promise(resolve => setImmediate(resolve));
+function routeFixture(computeRoutes) {
+  const bounds = [], drawn = [], statuses = [], requests = [];
+  const map = {fitBounds(value) {bounds.push(value);}};
+  const maps = {Circle:class {setMap() {}}, importLibrary:async () => ({Route:{computeRoutes:request => {requests.push(request); return computeRoutes();}}})};
+  const result = {path:[{lat:10,lng:106},{lat:12,lng:105},{lat:11,lng:107}], createPolylines:() => [{setMap:map => drawn.push(map)}]};
+  return {map, maps, result, bounds, drawn, statuses, requests};
+}
+
+test('SDK draws the road path, fits its bends and removes it when the journey changes', async () => {
+  const f = routeFixture(async () => ({routes:[f.result]}));
+  const stop = drawGoogleRoute(f.maps, f.map, {origin:'FPT HCM',destination:{latitude:10.7,longitude:106.7}}, s => f.statuses.push(s));
+  await flush();
+  assert.equal(f.requests[0].origin, 'FPT HCM');
+  assert.deepEqual(f.requests[0].destination, {lat:10.7,lng:106.7});
+  assert.deepEqual(f.statuses, ['loading','ready']); assert.equal(f.drawn[0], f.map);
+  assert.deepEqual(f.bounds, [{north:12,south:10,east:107,west:105}]);
+  stop(); assert.equal(f.drawn.at(-1), null);
+});
+
+test('late SDK route results are ignored after the addresses change', async () => {
+  let reply; const f = routeFixture(() => new Promise(resolve => {reply = resolve;}));
+  const stop = drawGoogleRoute(f.maps, f.map, {origin:'Old pickup',destination:'Old destination'}, s => f.statuses.push(s));
+  await flush(); stop(); reply({routes:[f.result]}); await flush();
+  assert.deepEqual(f.drawn, []); assert.deepEqual(f.bounds, []); assert.deepEqual(f.statuses, ['loading']);
+});
+
+test('no route or a denied provider reports a route error without drawing a fake line', async () => {
+  for (const compute of [async () => ({routes:[]}), async () => {throw new Error('provider detail');}]) {
+    const f = routeFixture(compute);
+    const stop = drawGoogleRoute(f.maps, f.map, {origin:'Pickup',destination:'Destination'}, s => f.statuses.push(s));
+    await flush(); assert.deepEqual(f.statuses, ['loading','error']); assert.deepEqual(f.drawn, []); stop();
+  }
+});
+
+test('a real booking requests directions for both addresses instead of the fixed city map', () => {
+  const route = journeyMapRoute({pickup:'Đại học FPT HCM', destination:'Đại học Tôn Đức Thắng Hồ Chí Minh', isExample:false});
+  const url = new URL(googleMapEmbedUrl('fixture-key', route));
+  assert.equal(url.pathname, '/maps/embed/v1/directions');
+  assert.equal(url.searchParams.get('origin'), 'Đại học FPT HCM');
+  assert.equal(url.searchParams.get('destination'), 'Đại học Tôn Đức Thắng Hồ Chí Minh');
+  assert.equal(url.searchParams.get('mode'), 'driving');
+  assert.equal(url.searchParams.get('language'), 'vi');
+  assert.notEqual(url.href, GoogleMapEmbedUrl);
+});
+
+test('route prefers selected coordinates, invalidates edited ones and never routes example data', () => {
+  const pickupPlace = {latitude:10.84, longitude:106.81, label:'FPT'};
+  const draft = {pickup:'FPT', destination:'Tôn Đức Thắng', isExample:false, pickupPlace};
+  assert.equal(new URL(googleMapEmbedUrl('fixture', journeyMapRoute(draft))).searchParams.get('origin'), '10.84,106.81');
+  assert.equal(journeyMapRoute({...draft,pickup:'New address'}).origin, 'New address');
+  assert.equal(journeyMapRoute({...draft,isExample:true}), undefined);
+  assert.equal(journeyMapRoute(null), undefined);
+  assert.equal(journeyMapRoute({...draft,destination:' '}), undefined);
+  assert.equal(googleMapEmbedUrl(undefined), GoogleMapEmbedUrl);
+  assert.equal(googleMapEmbedUrl(undefined, journeyMapRoute(draft)), null);
+});
 function loader(browser = true) {
   const scripts = [], timers = [], context = { exports: {}, URL, Promise, Set,
     setTimeout(fn) { timers.push(fn); return timers.length; }, clearTimeout() {} };

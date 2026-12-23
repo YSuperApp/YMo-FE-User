@@ -21,11 +21,18 @@ const output = path.resolve('.expo/booking-browser');
       const errors = [], mutations = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => { if (['error', 'warning'].includes(message.type())) errors.push(message.text()); });
-      page.on('request', request => { if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method())) mutations.push(request.url()); });
+      page.on('request', request => { if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && !new URL(request.url()).pathname.startsWith('/api/customer/places/')) mutations.push(request.url()); });
+      await page.route('**/api/customer/places/**', route => route.fulfill({contentType:'application/json',body:'{"suggestions":[]}'}));
       await page.route('https://maps.googleapis.com/**', route => route.fulfill({ contentType: 'application/javascript', body: mapSdkFixture }));
-      await page.route('https://www.google.com/maps/embed?*', route => route.fulfill({ contentType: 'text/html', body: '<html><body><p>Google embed UI fixture</p></body></html>' }));
+      await page.route('https://www.google.com/maps/embed**', route => route.fulfill({ contentType: 'text/html', body: '<html><body><p>Google embed UI fixture</p></body></html>' }));
       await page.goto(origin + '/booking', { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Xác nhận đặt xe', level: 1, exact: true }).waitFor();
+      await page.getByRole('heading', {name:'Chưa có hành trình',exact:true}).waitFor();
+      assert.equal(await page.locator('#ymo-booking-map').count(), 0, 'No sample city map without a real journey');
+      await page.getByRole('button', {name:'Chọn điểm đón và điểm đến',exact:true}).click();
+      await page.getByRole('combobox', {name:'Điểm đón',exact:true}).fill('Trường Sĩ quan Lục quân 2');
+      await page.getByRole('combobox', {name:'Điểm đến',exact:true}).fill('Ga Biên Hòa');
+      await page.getByRole('button', {name:'Đặt xe ngay',exact:true}).click();
       await page.getByText('Trường Sĩ quan Lục quân 2', { exact: true }).waitFor();
       assert.match(await page.getByTestId('booking-total').innerText(), /28\.000/);
       const geometry = await page.evaluate(() => ({
@@ -55,7 +62,7 @@ const output = path.resolve('.expo/booking-browser');
       assert.match(await page.getByTestId('booking-total').innerText(), /98\.000/);
       await page.keyboard.press('ArrowLeft');
       assert.match(await page.getByTestId('booking-total').innerText(), /28\.000/);
-      if (await page.locator('iframe[title="Bản đồ Google Maps"]').count()) {
+      if (await page.locator('iframe[data-ymo-map-mode="embed"]').count()) {
         assert.equal(await page.getByRole('button', { name: 'Hiển thị vị trí của tôi', exact: true }).count(), 0);
       } else {
         await page.locator('#ymo-booking-map [data-map-fixture="true"]').waitFor();
@@ -83,8 +90,16 @@ const output = path.resolve('.expo/booking-browser');
         await page.getByText('Dịch vụ đặt xe sắp ra mắt', { exact: true }).waitFor();
         await page.getByRole('button', { name: 'Đã hiểu', exact: true }).click();
         await page.reload({ waitUntil: 'networkidle' });
-        await page.getByText('Trường Sĩ quan Lục quân 2', { exact: true }).waitFor();
-        await page.getByText('Hành trình mẫu. Bạn có thể chỉnh sửa điểm đón và điểm đến.', { exact: true }).waitFor();
+        await page.getByText('Bến xe Miền Đông', { exact: true }).waitFor();
+        await page.getByText('Sân bay Tân Sơn Nhất', { exact: true }).waitFor();
+        assert.equal(await page.locator('#ymo-booking-example').count(), 0, 'Refresh must not replace a real journey with sample data');
+        const frame = page.locator('iframe[data-ymo-map-mode="embed"]');
+        if (await frame.count()) {
+          const route = new URL(await frame.getAttribute('src'));
+          assert.equal(route.pathname, '/maps/embed/v1/directions');
+          assert.equal(route.searchParams.get('origin'), 'Bến xe Miền Đông');
+          assert.equal(route.searchParams.get('destination'), 'Sân bay Tân Sơn Nhất');
+        }
         await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
         await page.getByRole('heading', { level: 1, name: /Đặt xe nhanh chóng/ }).waitFor();
       }

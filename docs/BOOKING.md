@@ -6,9 +6,9 @@ The shared PrimaryNavigation order is Home, Schedule, Wallet, History, with Acco
 
 ## Behavior and integration boundary
 
-- Home validates addresses and opens /booking with an in-memory draft. No addresses in query parameters, browser storage or logs. A direct visit/refresh displays the labelled sample journey.
+- Home validates addresses and opens /booking with the selected journey. Web keeps a validated draft in tab-scoped sessionStorage for up to 30 minutes after the last edit, preserving addresses, selected coordinates and vehicle across refreshes. No addresses in app page URLs or logs. An empty/expired/invalid draft shows a choose-addresses prompt; sample addresses are never silently substituted.
 - Vehicle changes update the selection, accessible checked state and subtotal immediately. Reference amounts from the design are 28,000 / 98,000 / 138,000 VND; these are UI examples, not computed estimates or binding quotes.
-- The route image is explicitly labelled illustrative. Zoom/recenter operate on this image and request no device location or external map service.
+- Web uses the real Google route preview described in GOOGLE-MAPS-CONFIG.md. Restoring the tab draft also restores the same route endpoints. Geolocation only runs on an explicit location action.
 - Journey editing validates missing, equivalent and overlong addresses. Changes preserve the selected vehicle. The three reference fares do not pretend to recalculate for an edited route.
 - Payment defaults to a cash preference. Wallet shows its unavailable state without a balance. Offers display their unavailable state. The booking button opens a service-availability explanation and sends no booking/payment request.
 - RadioOption uses platform-specific keyboard handling on web: Space, arrow keys, Home and End, with one tab stop per group. App screens keep React Native press/accessibility behavior.

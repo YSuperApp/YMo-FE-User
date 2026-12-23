@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { useTheme } from '@/hooks/use-theme';
 import { AppRoutes } from '@/navigation/routes';
-import { ExampleJourney } from './booking-model';
+import { FeedbackState } from '@/components/brand/feedback-state';
 import { useBooking } from './booking-provider';
 import { BookingMap } from './booking-map';
 import { BookingOptions } from './booking-options';
@@ -17,9 +17,9 @@ import { JourneyCard } from './journey-card';
 export function BookingScreen() {
   const theme = useTheme();
   const { wide } = useLayoutMode();
-  const { draft, setDraft } = useBooking();
+  const { draft, hydrated, setDraft } = useBooking();
   const [editing, setEditing] = useState(false);
-  const journey = draft ?? ExampleJourney;
+  const journey = draft && !draft.isExample ? draft : null;
   function goBack() {
     if (router.canGoBack()) router.back(); else router.replace(AppRoutes.home.href);
   }
@@ -36,7 +36,10 @@ export function BookingScreen() {
             style={[styles.heading, { fontSize: wide ? 34 : 23, color: wide ? '#FFFFFF' : theme.text }]}>Xác nhận đặt xe</ThemedText>
         </View>
       </View>
-      <View nativeID="ymo-booking-workspace" style={[styles.workspace, { flexDirection: wide ? 'row' : 'column',
+      {!hydrated ? <FeedbackState kind="loading" title="Đang tải hành trình" description="Vui lòng chờ trong giây lát." />
+        : !journey ? <FeedbackState kind="empty" title="Chưa có hành trình" description="Vui lòng chọn điểm đón và điểm đến để xem đường đi."
+          actionLabel="Chọn điểm đón và điểm đến" onAction={() => router.replace(AppRoutes.home.href)} />
+        : <View nativeID="ymo-booking-workspace" style={[styles.workspace, { flexDirection: wide ? 'row' : 'column',
         marginTop: wide ? -80 : 0, paddingHorizontal: wide ? 32 : 0, gap: wide ? 16 : 0 }]}>
         <View nativeID="ymo-booking-journey" style={[styles.journey, { padding: wide ? 14 : 0, backgroundColor: wide ? theme.surface : 'transparent', borderColor: theme.border, borderWidth: wide ? 1 : 0 }]}>
           <BookingMap compact={!wide} />
@@ -45,12 +48,9 @@ export function BookingScreen() {
           </View>
         </View>
         <BookingOptions selected={journey.vehicleId} compact={!wide} onSelect={vehicleId => setDraft({ ...journey, vehicleId })} />
-      </View>
-      {journey.isExample && <ThemedText nativeID="ymo-booking-example" type="small" themeColor="textSecondary" style={styles.example}>
-        Hành trình mẫu. Bạn có thể chỉnh sửa điểm đón và điểm đến.
-      </ThemedText>}
+      </View>}
     </ScrollView>
-    {editing && <EditJourneyModal visible journey={journey} onSave={setDraft} onClose={() => setEditing(false)} />}
+    {editing && journey && <EditJourneyModal visible journey={journey} onSave={setDraft} onClose={() => setEditing(false)} />}
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
@@ -59,5 +59,4 @@ const styles = StyleSheet.create({
   wave: { position: 'absolute', backgroundColor: '#FFFFFF24', width: '115%', height: 220, top: 80, left: '20%', borderTopLeftRadius: 1000, transform: [{ rotate: '-8deg' }] },
   workspace: { width: '100%', maxWidth: 1460, alignSelf: 'center', alignItems: 'stretch' },
   journey: { flex: 1.2, minWidth: 0, borderRadius: 28, boxShadow: '0 3px 12px #14244109' },
-  example: { textAlign: 'center', marginHorizontal: 20, marginTop: 18, fontSize: 12 },
 });

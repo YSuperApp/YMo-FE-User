@@ -1,4 +1,5 @@
 import { selectionMatches, type PlaceSelection } from '../places/places-model.ts';
+import type { MapRoute } from '../maps/map-model.ts';
 
 /** Reference UI amounts, never an authoritative quote or a booking price. */
 export const VehicleOptions = [
@@ -32,4 +33,11 @@ export function journeyMapPoints(journey: JourneyDraft | null) {
     pickupPoint: journey && !journey.isExample && selectionMatches(journey.pickup, journey.pickupPlace) ? journey.pickupPlace : undefined,
     destinationPoint: journey && !journey.isExample && selectionMatches(journey.destination, journey.destinationPlace) ? journey.destinationPlace : undefined,
   };
+}
+
+/** Selected coordinates take priority; Google can resolve manually entered addresses. */
+export function journeyMapRoute(journey: JourneyDraft | null): MapRoute | undefined {
+  if (!journey || journey.isExample || !journey.pickup.trim() || !journey.destination.trim()) return undefined;
+  const { pickupPoint, destinationPoint } = journeyMapPoints(journey);
+  return { origin: pickupPoint ?? journey.pickup.trim(), destination: destinationPoint ?? journey.destination.trim() };
 }

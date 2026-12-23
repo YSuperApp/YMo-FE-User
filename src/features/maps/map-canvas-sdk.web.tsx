@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { InitialMapPoint, isMapPoint, type MapCanvasProps } from './map-model';
 import { loadGoogleMaps, onGoogleMapsFailure, type GoogleMap, type GoogleMapsLibrary } from './google-maps-loader.web';
+import { drawGoogleRoute } from './google-map-route';
 
-export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, onSelect, onStatus }: MapCanvasProps) {
+export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, route, onRouteStatus, onSelect, onStatus }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<{ map: GoogleMap; maps: GoogleMapsLibrary } | null>(null);
   useEffect(() => {
@@ -56,5 +57,9 @@ export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, onSelect
     else if (points[0]) { loaded.map.panTo({ lat: points[0].latitude, lng: points[0].longitude }); loaded.map.setZoom(16); }
     return () => markers.forEach(marker => marker.setMap(null));
   }, [loaded, pickupPoint, destinationPoint]);
+  useEffect(() => {
+    if (!loaded || !route) return;
+    return drawGoogleRoute(loaded.maps, loaded.map, route, onRouteStatus);
+  }, [loaded, route, onRouteStatus]);
   return <div ref={container} data-ymo-map-mode="sdk" role="region" aria-label="Bản đồ Google Maps" style={{ width: '100%', height: '100%' }} />;
 }
