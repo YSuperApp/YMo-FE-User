@@ -15,11 +15,13 @@ const names = {
 } satisfies Record<string, ComponentProps<typeof MaterialDesignIcons>['name']>;
 
 export type AppIconName = keyof typeof names;
-export function AppIcon({ name, size = 22, color, filled = false }: {
-  name: AppIconName; size?: number; color?: string; filled?: boolean;
+export function AppIcon({ name, size = 22, color, filled = false, outline = false }: {
+  name: AppIconName; size?: number; color?: string; filled?: boolean; outline?: boolean;
 }) {
   const theme = useTheme();
-  const glyph = filled && name === 'home' ? 'home' : filled && name === 'person' ? 'account' : names[name];
+  const outlineGlyph = name === 'shield' ? 'shield-check-outline' : name === 'bolt' ? 'lightning-bolt-outline'
+    : name === 'coins' ? 'database-outline' : names[name];
+  const glyph = filled && name === 'home' ? 'home' : filled && name === 'person' ? 'account' : outline ? outlineGlyph : names[name];
   return <MaterialDesignIcons name={glyph} size={size} color={color ?? theme.text}
     accessible={false} style={{ lineHeight: size, width: size, height: size, textAlign: 'center' }} />;
 }
