@@ -3,6 +3,9 @@ if (!process.argv.includes('--live')) { console.error('Pass --live only after pr
 const { chromium } = require(process.env.YMO_PLAYWRIGHT_MODULE || 'playwright');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
+// Compare only in memory; never print or persist the key or request query.
+const envLine = fs.readFileSync('.env.local', 'utf8').split(/\r?\n/).find(line => line.trim().startsWith('EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY='));
+const configuredWebKey = envLine?.slice(envLine.indexOf('=') + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const result = { mode: 'real-google-js', mapScriptRequests: 0, locationFixture: 'public-landmark-synthetic', errors: [], checks: [] };
@@ -10,14 +13,14 @@ const assert = require('node:assert/strict');
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, permissions: ['geolocation'], geolocation: { latitude: 10.7769, longitude: 106.7009 } });
     const page = await context.newPage(); page.setDefaultTimeout(35000);
     result.network = [];
-    page.on('response', response => { const url = new URL(response.url()); if (/googleapis.com$/.test(url.hostname)) result.network.push({host:url.hostname,path:url.pathname,status:response.status()}); });
+    page.on('response', response => { const url = new URL(response.url()); if (/googleapis.com$/.test(url.hostname) || (url.hostname === 'localhost' && response.status() >= 400)) result.network.push({host:url.hostname,path:url.pathname,status:response.status()}); });
     page.on('requestfailed', request => { const url = new URL(request.url()); if (/googleapis.com$/.test(url.hostname)) result.network.push({host:url.hostname,path:url.pathname,failed:true}); });
     await page.addInitScript(() => {
       window.__ymoGeoCalls = 0;
       const original = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
       navigator.geolocation.getCurrentPosition = (...args) => { window.__ymoGeoCalls++; return original(...args); };
     });
-    page.on('request', request => { if (request.url().startsWith('https://maps.googleapis.com/maps/api/js?')) result.mapScriptRequests++; });
+    page.on('request', request => { if (request.url().startsWith('https://maps.googleapis.com/maps/api/js?')) { result.mapScriptRequests++; result.webKeyMatchesFile = new URL(request.url()).searchParams.get('key') === configuredWebKey; } });
     page.on('console', message => {
       if (!['error', 'warning'].includes(message.type())) return;
       const text = message.text();
