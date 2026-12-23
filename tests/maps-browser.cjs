@@ -28,7 +28,7 @@ const sdk = require('./fixtures/google-maps.cjs');
    }
    await page.getByRole('button',{name:'Hiển thị vị trí của tôi',exact:true}).click();
    if(scenario==='granted'){
-    await page.getByText('Đã hiển thị vị trí. Điểm đón chưa thay đổi.',{exact:true}).waitFor();assert(await page.evaluate(()=>window.__circleCount>0));
+    await page.getByText('Đã lấy được vị trí. Điểm đón chưa thay đổi.',{exact:true}).waitFor();assert(await page.evaluate(()=>window.__circleCount>0));
    } else if(['timeout','unavailable'].includes(scenario)){
     await page.getByText('Chưa lấy được vị trí. Bạn có thể thử lại hoặc nhập địa chỉ.',{exact:true}).waitFor();
     assert.equal(await page.getByRole('button',{name:'Hiển thị vị trí của tôi',exact:true}).isDisabled(),false);
@@ -36,7 +36,7 @@ const sdk = require('./fixtures/google-maps.cjs');
    await page.getByText('Trường Sĩ quan Lục quân 2',{exact:true}).waitFor();
    result.checks.push(scenario+'-fallback-and-draft-unchanged');
    await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();
-   await page.getByRole('textbox',{name:'Điểm đón mới',exact:true}).fill('Bến xe Miền Đông');
+   await page.getByRole('combobox',{name:'Điểm đón mới',exact:true}).fill('Bến xe Miền Đông');
    await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();
    await page.getByText('Bến xe Miền Đông',{exact:true}).waitFor();result.checks.push(scenario+'-manual-address-edit');
    for(const width of [320,768,1024,1440]){await page.setViewportSize({width,height:1000});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}

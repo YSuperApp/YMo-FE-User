@@ -1,3 +1,5 @@
+import { selectionMatches, type PlaceSelection } from '../places/places-model.ts';
+
 /** Reference UI amounts, never an authoritative quote or a booking price. */
 export const VehicleOptions = [
   { id: 'motorbike', name: 'Xe máy', icon: 'bike', detail: '1 người', referenceFare: 28000 },
@@ -8,6 +10,7 @@ export type VehicleId = typeof VehicleOptions[number]['id'];
 export type JourneyDraft = {
   pickup: string; destination: string; vehicleId: VehicleId; isExample: boolean;
   pickupDetail?: string; destinationDetail?: string;
+  pickupPlace?: PlaceSelection; destinationPlace?: PlaceSelection;
 };
 export const ExampleJourney: JourneyDraft = {
   pickup: 'Trường Sĩ quan Lục quân 2', destination: 'Ga Biên Hòa', vehicleId: 'motorbike', isExample: true,
@@ -21,4 +24,12 @@ export function validateJourney(pickup: string, destination: string) {
   const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
   if (normalize(pickup) === normalize(destination)) return { field: 'destination', message: 'Điểm đến cần khác điểm đón.' } as const;
   return null;
+}
+
+/** Text edits invalidate old coordinates; example addresses never imply a location. */
+export function journeyMapPoints(journey: JourneyDraft | null) {
+  return {
+    pickupPoint: journey && !journey.isExample && selectionMatches(journey.pickup, journey.pickupPlace) ? journey.pickupPlace : undefined,
+    destinationPoint: journey && !journey.isExample && selectionMatches(journey.destination, journey.destinationPlace) ? journey.destinationPlace : undefined,
+  };
 }

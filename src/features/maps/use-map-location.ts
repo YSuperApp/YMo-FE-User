@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
 import { isMapPoint, type MapPoint } from './map-model';
 
-export function useMapLocation(onLocated: (point: MapPoint) => void) {
+export function useMapLocation(onLocated: (point: MapPoint) => void, successMessage = 'Đã lấy được vị trí. Điểm đón chưa thay đổi.') {
   const [locating, setLocating] = useState(false);
   const [message, setMessage] = useState('');
   const active = useRef(false);
@@ -25,7 +25,7 @@ export function useMapLocation(onLocated: (point: MapPoint) => void) {
       if (!active.current) return;
       if (!isMapPoint(result.coords)) throw new Error('LOCATION_INVALID');
       onLocated({ latitude: result.coords.latitude, longitude: result.coords.longitude });
-      setMessage('Đã hiển thị vị trí. Điểm đón chưa thay đổi.');
+      setMessage(successMessage);
     } catch {
       if (active.current) setMessage('Chưa lấy được vị trí. Bạn có thể thử lại hoặc nhập địa chỉ.');
     } finally {

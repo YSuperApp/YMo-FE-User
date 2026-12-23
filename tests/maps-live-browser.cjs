@@ -52,7 +52,7 @@ const configuredWebKey = envLine?.slice(envLine.indexOf('=') + 1).trim().replace
       result.checks.push('responsive-' + width);
     }
     await page.getByRole('button', { name: 'Hiển thị vị trí của tôi', exact: true }).click();
-    await page.getByText('Đã hiển thị vị trí. Điểm đón chưa thay đổi.', { exact: true }).waitFor();
+    await page.getByText('Đã lấy được vị trí. Điểm đón chưa thay đổi.', { exact: true }).waitFor();
     result.checks.push('granted-location-fixture');
     await page.getByText('Trường Sĩ quan Lục quân 2', { exact: true }).waitFor();
     result.checks.push('location-does-not-rewrite-journey');

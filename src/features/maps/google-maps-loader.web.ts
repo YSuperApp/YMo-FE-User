@@ -2,6 +2,7 @@ export type GooglePoint = { lat: number; lng: number };
 type Listener = { remove: () => void };
 export type GoogleMap = {
   panTo: (point: GooglePoint) => void;
+  fitBounds: (bounds: { north: number; south: number; east: number; west: number }, padding: number) => void;
   setZoom: (zoom: number) => void;
   addListener: (event: string, callback: (event: { latLng?: { lat: () => number; lng: () => number } }) => void) => Listener;
 };

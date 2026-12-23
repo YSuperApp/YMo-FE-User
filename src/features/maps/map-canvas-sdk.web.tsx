@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { InitialMapPoint, isMapPoint, type MapCanvasProps } from './map-model';
 import { loadGoogleMaps, onGoogleMapsFailure, type GoogleMap, type GoogleMapsLibrary } from './google-maps-loader.web';
 
-export function GoogleSdkCanvas({ point, onSelect, onStatus }: MapCanvasProps) {
+export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, onSelect, onStatus }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<{ map: GoogleMap; maps: GoogleMapsLibrary } | null>(null);
   useEffect(() => {
@@ -42,5 +42,19 @@ export function GoogleSdkCanvas({ point, onSelect, onStatus }: MapCanvasProps) {
     });
     return () => marker.setMap(null);
   }, [loaded, point]);
+  useEffect(() => {
+    if (!loaded) return;
+    const points = [pickupPoint, destinationPoint].filter(isMapPoint);
+    const markers = [pickupPoint, destinationPoint].flatMap((stop, index) => stop ? [new loaded.maps.Circle({
+      map: loaded.map, center: { lat: stop.latitude, lng: stop.longitude }, radius: 20,
+      strokeColor: '#FFFFFF', strokeWeight: 3, fillColor: index === 0 ? '#0077F5' : '#FF9400', fillOpacity: 1, clickable: false,
+    })] : []);
+    if (points.length === 2) loaded.map.fitBounds({
+      north: Math.max(...points.map(p => p.latitude)), south: Math.min(...points.map(p => p.latitude)),
+      east: Math.max(...points.map(p => p.longitude)), west: Math.min(...points.map(p => p.longitude)),
+    }, 48);
+    else if (points[0]) { loaded.map.panTo({ lat: points[0].latitude, lng: points[0].longitude }); loaded.map.setZoom(16); }
+    return () => markers.forEach(marker => marker.setMap(null));
+  }, [loaded, pickupPoint, destinationPoint]);
   return <div ref={container} data-ymo-map-mode="sdk" role="region" aria-label="Bản đồ Google Maps" style={{ width: '100%', height: '100%' }} />;
 }

@@ -64,11 +64,11 @@ const output = path.resolve('.expo/booking-browser');
 
       if (name === 'mobile') {
         await page.getByRole('button', { name: 'Chỉnh sửa điểm đón và điểm đến', exact: true }).click();
-        await page.getByRole('textbox', { name: 'Điểm đón mới', exact: true }).fill('');
+        await page.getByRole('combobox', { name: 'Điểm đón mới', exact: true }).fill('');
         await page.getByRole('button', { name: 'Lưu hành trình', exact: true }).click();
         await page.getByText('Vui lòng nhập điểm đón.', { exact: true }).waitFor();
-        await page.getByRole('textbox', { name: 'Điểm đón mới', exact: true }).fill('Bến xe Miền Đông');
-        await page.getByRole('textbox', { name: 'Điểm đến mới', exact: true }).fill('Sân bay Tân Sơn Nhất');
+        await page.getByRole('combobox', { name: 'Điểm đón mới', exact: true }).fill('Bến xe Miền Đông');
+        await page.getByRole('combobox', { name: 'Điểm đến mới', exact: true }).fill('Sân bay Tân Sơn Nhất');
         await page.getByRole('button', { name: 'Lưu hành trình', exact: true }).click();
         await page.getByText('Bến xe Miền Đông', { exact: true }).waitFor();
         assert.equal(page.url(), origin + '/booking', 'Addresses never enter the URL');

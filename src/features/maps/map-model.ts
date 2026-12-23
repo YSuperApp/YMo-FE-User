@@ -10,6 +10,8 @@ export function isMapPoint(value: unknown): value is MapPoint {
 }
 export type MapCanvasProps = {
   point: MapPoint | null;
+  pickupPoint?: MapPoint;
+  destinationPoint?: MapPoint;
   onSelect: (point: MapPoint) => void;
   onStatus: (status: MapStatus) => void;
 };
