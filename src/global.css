@@ -1,9 +1,181 @@
 :root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+  /* YMo uses its existing Vietnamese-capable Be Vietnam Pro family. */
+  --font-display: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-rounded: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: Georgia, serif;
+  color-scheme: light;
+}
+html, body, #root { min-height: 100%; }
+body { margin: 0; }
+body { font-family: var(--font-display); -webkit-font-smoothing: antialiased; }
+*:focus-visible:not(input):not(textarea) { outline: 2px solid #0055eb; outline-offset: 3px; }
+input:focus, textarea:focus { outline: none; }
+[data-testid="text-field"]:focus-within { border-color: #0055eb; box-shadow: 0 0 0 3px #0065f512; }
+input, textarea { font-family: var(--font-display); }
+
+/* Resolve web layout before hydration; native keeps the shared Dimensions adapter. */
+#ymo-mobile-header { display: flex; }
+#ymo-navigation { position: absolute; top: auto; bottom: 0; left: 0; right: 0; border-top-width: 1px; border-bottom-width: 0; padding-bottom: env(safe-area-inset-bottom); }
+#ymo-navigation-inner { min-height: 80px; justify-content: space-around; padding-left: 8px; padding-right: 8px; gap: 0; margin-inline: auto; }
+#ymo-navigation-inner > a { flex: 1; padding-left: 2px; padding-right: 2px; }
+#ymo-navigation-inner [data-testid="desktop-label"], #ymo-navigation-inner [data-testid="active-underline"] { display: none; }
+#ymo-navigation-inner [data-testid="mobile-label"] { font-size: 12px; line-height:16px; min-height:32px; text-align:center; font-weight:600; }
+#ymo-navigation-brand, #ymo-navigation-actions { display: none; }
+#ymo-page > div { padding: 24px 16px 112px !important; }
+#ymo-page-heading { font-size: 32px !important; }
+#ymo-home-workspace, #ymo-services-content { flex-direction: column !important; }
+#ymo-services-aside { width: auto !important; }
+@media (min-width: 768px) {
+  #ymo-page > div { padding: 48px 32px 112px !important; }
+  #ymo-page-heading { font-size: 44px !important; }
+}
+@media (min-width: 1024px) {
+  #ymo-mobile-header { display: none; }
+  #ymo-navigation { position: relative; bottom: auto; border-top-width: 0; border-bottom-width: 1px; }
+  #ymo-navigation-inner { display: grid; grid-template-columns: 190px repeat(4, minmax(0, 1fr)) 108px; min-height: 80px; padding: 0 32px; column-gap: 12px; width: 100%; max-width: 1360px; margin-inline: auto; align-items: center; }
+  #ymo-navigation-inner > a { flex: initial; min-width: 0; padding-left: 4px; padding-right: 4px; }
+  #ymo-navigation-inner [data-testid="desktop-label"] { white-space: nowrap; }
+  #ymo-navigation-inner [data-testid="active-underline"] { left: 50%; right: auto; width: 64px; transform: translateX(-50%); }
+  #ymo-navigation-inner [data-testid="desktop-label"], #ymo-navigation-inner [data-testid="active-underline"] { display: flex; }
+  #ymo-navigation-inner [data-testid="mobile-label"], #ymo-navigation-inner [data-testid="nav-icon"], #ymo-account-tab { display: none; }
+  #ymo-navigation-brand, #ymo-navigation-actions { display: flex; }
+  #ymo-page > div { padding-bottom: 48px !important; }
+  #ymo-home-workspace, #ymo-services-content { flex-direction: row !important; }
+  #ymo-services-content { align-items: flex-start; }
+  #ymo-services-aside { width: 320px !important; }
+}
+
+/* Booking has its own mobile title bar and no bottom tabs. Resolve SSR geometry before hydration. */
+#ymo-booking-shell #ymo-mobile-header, #ymo-booking-shell #ymo-navigation { display: none; }
+#ymo-booking-titlebar { height: 64px !important; }
+#ymo-booking-heading { font-size: 23px !important; }
+#ymo-booking-workspace { flex-direction: column !important; margin-top: 0 !important; padding-left: 0 !important; padding-right: 0 !important; gap: 0 !important; }
+#ymo-booking-journey { flex: initial !important; padding: 0 !important; border-width: 0 !important; border-radius: 0 !important; }
+#ymo-booking-map { height: auto !important; aspect-ratio: 2.1; border-radius: 0 !important; }
+#ymo-booking-addresses { margin: -10px 12px 0 !important; }
+#ymo-booking-options { flex: initial !important; padding: 12px !important; border-width: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+@media (min-width: 1024px) {
+  #ymo-booking-shell #ymo-navigation { display: flex; }
+  #ymo-booking-titlebar { height: 190px !important; background-color: #0077f5 !important; }
+  #ymo-booking-heading { font-size: 34px !important; color: #fff !important; }
+  #ymo-booking-workspace { flex-direction: row !important; margin-top: -80px !important; padding-left: 32px !important; padding-right: 32px !important; gap: 16px !important; }
+  #ymo-booking-journey { flex: 1.2 !important; padding: 14px !important; border-width: 1px !important; border-radius: 28px !important; }
+  #ymo-booking-map { height: 410px !important; aspect-ratio: auto; border-radius: 24px !important; }
+  #ymo-booking-addresses { margin: 16px 4px 22px !important; }
+  #ymo-booking-options { flex: 1 !important; padding: 28px !important; border-width: 1px !important; border-radius: 28px !important; }
+}
+
+/* Homepage geometry is shared with native; web rules resolve it before hydration. */
+#ymo-home { background: #F5F8FC; scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom)); scroll-padding-top:12px; }
+#ymo-home > div { padding-bottom: calc(108px + env(safe-area-inset-bottom)) !important; }
+#ymo-home-body { max-width:1360px; padding-inline:16px !important; }
+#ymo-home-hero { height:auto !important; min-height:300px; padding-bottom:76px; }
+#ymo-hero-wave-desktop { display:none !important; }
+#ymo-hero-wave-mobile { display:flex !important; }
+#ymo-hero-copy { padding:26px 24px 0 !important; }
+#ymo-home-heading { font-size:clamp(25px,6.8vw,32px) !important; line-height:1.3 !important; font-weight:800 !important; letter-spacing:-.7px; }
+#ymo-hero-benefits { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:22px; max-width:510px; }
+#ymo-hero-benefits > div { min-width:0; gap:6px; align-items:center; }
+#ymo-hero-benefits > div > div:first-child { width:30px; height:30px; flex-shrink:0; }
+#ymo-hero-benefits > div > div:last-child { font-size:12px; line-height:18px; font-weight:600; }
+#ymo-home-booking { max-width:900px; margin-top:-38px !important; padding:14px !important; gap:14px !important; border-radius:26px; box-shadow:0 8px 26px #163E7514; }
+#ymo-vehicle-tabs { gap:6px; }
+#ymo-vehicle-tabs > [role=radio] { min-width:0; min-height:52px !important; flex-wrap:nowrap; align-items:center; justify-content:center; padding:0 3px; }
+#ymo-vehicle-tabs [data-testid=vehicle-choice-content] { flex-direction:row !important; flex-wrap:nowrap; align-items:center; justify-content:center; gap:4px; max-width:100%; }
+#ymo-vehicle-tabs [data-testid=vehicle-choice-content] > :first-child { font-size:19px !important; width:20px !important; height:20px !important; line-height:20px !important; flex-shrink:0; }
+#ymo-vehicle-tabs [data-testid=vehicle-choice-content] > :last-child { font-size:13px !important; line-height:20px; font-weight:700 !important; white-space:nowrap; flex-shrink:0; }
+#ymo-home-journey { gap:6px; }
+#ymo-home-journey > div:first-child { width:24px; }
+#ymo-home-journey > div:nth-child(2) { min-width:0; }
+#ymo-home [data-testid=text-field] { min-height:54px; padding:4px 10px; border-color:#DFE8F5; background:#FDFEFF; border-radius:18px; }
+#ymo-home [data-testid=text-field]:focus-within { border-color:#0055eb; box-shadow:0 0 0 3px #0879ED14; }
+#ymo-home [data-testid=text-field] input { min-width:0; font-size:16px; line-height:22px; min-height:22px; text-overflow:ellipsis; }
+#ymo-home-journey > [role=button] { width:44px; height:44px; flex-shrink:0; background:#EAF2FC !important; }
+#ymo-home-submit { min-height:56px; border-radius:26px; gap:12px; background-image:linear-gradient(110deg,#0065F5,#0755D9); }
+#ymo-home-submit > div:nth-child(2) { font-size:20px; line-height:28px; font-weight:800; }
+#ymo-promotions { margin-top:20px !important; }
+#ymo-promotions > [role=button] { height:auto !important; min-height:180px; background:linear-gradient(115deg,#DDEFFF,#EAF6FF 60%,#C2E7FF); border-radius:24px; }
+#ymo-promotion-art { width:55% !important; height:98px !important; right:6px !important; bottom:0 !important; }
+#ymo-promotion-copy { padding:16px !important; padding-bottom:95px !important; gap:8px; justify-content:flex-start; }
+#ymo-promotion-copy > :first-child { font-size:18px !important; line-height:26px !important; font-weight:800; letter-spacing:-.4px; }
+#ymo-promotion-copy > div:nth-child(2) { max-width:100%; }
+#ymo-promotion-copy > div:nth-child(2) > div:first-child { padding:6px 12px; }
+#ymo-promotion-copy > div:nth-child(2) > div:first-child > div { font-size:16px !important; line-height:24px; }
+#ymo-promotion-copy > div:nth-child(2) > div:nth-child(2) { display:none; }
+#ymo-promotions [role=radiogroup] > [role=radio] { width:44px; height:44px; }
+#ymo-home-benefits { margin-top:24px; gap:16px; }
+#ymo-home-benefits > :first-child { font-size:26px; line-height:36px; font-weight:800; }
+#ymo-benefit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+#ymo-benefit-grid > div { width:auto !important; min-width:0 !important; min-height:0; padding:14px; gap:10px; flex-direction:column; border:0; border-radius:22px; box-shadow:0 4px 16px #163E750A; }
+#ymo-benefit-grid > div > div:first-child { flex-shrink:0; }
+#ymo-benefit-grid > div > div:last-child { gap:5px; }
+#ymo-benefit-grid > div > div:last-child > div:first-child { font-size:17px; line-height:25px; font-weight:800; }
+#ymo-benefit-grid > div > div:last-child > div:last-child { font-size:14px; line-height:21px; color:#52617A; }
+@media(max-width:359px) {
+ #ymo-hero-copy { padding-inline:18px !important; }
+ #ymo-hero-benefits > div { flex-direction:column; align-items:flex-start; }
+ #ymo-home-body { padding-inline:14px !important; }
+ #ymo-vehicle-tabs [data-testid=vehicle-choice-content] { flex-direction:column !important; }
+ #ymo-vehicle-tabs > [role=radio] { min-height:72px !important; }
+ #ymo-home-submit { gap:8px; }
+ #ymo-home-submit > div:nth-child(2) { font-size:18px; }
+}
+@media(min-width:480px) {
+ #ymo-home-body { padding-inline:24px !important; }
+ #ymo-home-booking { padding:20px !important; }
+ #ymo-vehicle-tabs { gap:10px; }
+ #ymo-vehicle-tabs [data-testid=vehicle-choice-content] { gap:6px; }
+ #ymo-vehicle-tabs [data-testid=vehicle-choice-content] > :last-child { font-size:15px !important; }
+ #ymo-promotion-art { width:42% !important; height:120px !important; }
+ #ymo-promotion-copy { padding:22px !important; padding-bottom:105px !important; }
+ #ymo-promotion-copy > :first-child { font-size:22px !important; line-height:30px !important; }
+ #ymo-benefit-grid > div { flex-direction:row; }
+}
+@media(min-width:768px) {
+ #ymo-home-hero { min-height:380px; padding-bottom:100px; }
+ #ymo-hero-wave-desktop { display:flex !important; }
+ #ymo-hero-wave-mobile { display:none !important; }
+ #ymo-hero-copy { padding:32px 32px 0 !important; }
+ #ymo-home-heading { font-size:38px !important; line-height:48px !important; }
+ #ymo-hero-benefits { max-width:470px; margin-top:20px; }
+ #ymo-hero-benefits > div > div:last-child { font-size:14px; line-height:20px; }
+ #ymo-home-body { padding-inline:32px !important; }
+ #ymo-home-booking { margin-top:-80px !important; padding:20px !important; gap:12px !important; }
+ #ymo-vehicle-tabs > [role=radio] { min-height:58px !important; }
+ #ymo-vehicle-tabs [data-testid=vehicle-choice-content] { gap:8px; }
+ #ymo-vehicle-tabs [data-testid=vehicle-choice-content] > :first-child { font-size:28px !important; width:30px !important; height:30px !important; line-height:30px !important; }
+ #ymo-vehicle-tabs [data-testid=vehicle-choice-content] > :last-child { font-size:18px !important; line-height:26px; }
+ #ymo-home-journey { gap:12px; }
+ #ymo-promotion-copy { padding:24px 28px !important; max-width:59%; min-height:164px; justify-content:center; }
+ #ymo-promotion-copy > :first-child { font-size:26px !important; line-height:36px !important; }
+ #ymo-promotion-art { width:39% !important; height:100% !important; right:20px !important; }
+ #ymo-promotions > [role=button] { min-height:164px; }
+}
+@media(min-width:1024px) {
+ #ymo-home > div { padding-bottom:40px !important; }
+ #ymo-hero-copy { padding-top:32px !important; }
+ #ymo-home-heading { font-size:40px !important; line-height:50px !important; }
+ #ymo-hero-benefits { max-width:510px; }
+ #ymo-benefit-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+ #ymo-benefit-grid > div { padding:18px 14px; }
+ #ymo-promotion-copy > div:nth-child(2) { flex-wrap:wrap; gap:12px; }
+ #ymo-promotion-copy > div:nth-child(2) > div:nth-child(2) { display:flex; }
+}
+@media(min-width:768px) and (max-width:1100px) {
+ #ymo-hero-wave-desktop { width:110% !important; }
+ #ymo-hero-benefits { max-width:440px; }
+}
+@media(hover:hover) {
+ #ymo-home [role=button],#ymo-home [role=radio],#ymo-navigation a { transition:box-shadow 160ms,filter 160ms,background-color 160ms,opacity 160ms; }
+ #ymo-home-submit:hover { filter:brightness(1.05); box-shadow:0 5px 16px #0755D92B; }
+ #ymo-vehicle-tabs > [role=radio]:hover { filter:brightness(.98); }
+}
+@media(prefers-reduced-motion:reduce) {
+ #ymo-home [role=button],#ymo-home [role=radio],#ymo-navigation a { transition:none; }
+}
+
+/* Keep tablet benefit copy inside the blue side of the artwork. */
+@media(min-width:768px) and (max-width:1023px) {
+ #ymo-hero-benefits { max-width:380px; }
 }

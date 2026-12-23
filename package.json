@@ -4,14 +4,18 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.2.0",
+    "@react-native-vector-icons/material-design-icons": "^14.0.2",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
     "expo-device": "~58.0.5",
     "expo-font": "~58.0.12",
     "expo-glass-effect": "~58.0.6",
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
+    "expo-location": "~58.0.24",
     "expo-router": "~58.1.1",
+    "expo-server": "~58.1.2",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
@@ -21,6 +25,7 @@
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
     "react-native-gesture-handler": "~3.3.0",
+    "react-native-maps": "1.29.11",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
@@ -28,7 +33,10 @@
     "react-native-worklets": "0.13.3"
   },
   "devDependencies": {
+    "@types/node": "24",
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -37,7 +45,15 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "typecheck": "tsc --noEmit",
+    "build:web": "expo export --platform web",
+    "test:web": "node --test tests/web-hosting.test.cjs",
+    "test:design": "node --test tests/design-system.test.cjs",
+    "test:booking": "node --test tests/booking.test.cjs",
+    "test:api": "node --test tests/api-client.test.cjs tests/api-http.test.cjs",
+    "test:session": "node --test tests/session.test.cjs",
+    "test:maps": "node --test tests/maps.test.cjs"
   },
   "private": true
 }

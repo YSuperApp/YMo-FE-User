@@ -54,3 +54,21 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+## Verified web baseline and Vercel hosting
+
+Use Node.js 24 or newer. On Windows PowerShell, use npm.cmd/npx.cmd if execution policy blocks npm.ps1.
+
+Run npm ci, npm run lint, npm run typecheck, npm run build:web, then npm run test:web. The hosting smoke tests require the exported dist directory and exercise the actual Vercel SSR handler on a temporary local port.
+
+The app keeps Expo SDK 58 server rendering. vercel.json runs the web export, serves dist/client assets and packages dist/server with api/index.ts using the Expo Vercel adapter. This function hosts the frontend; business APIs remain in YMo-BE. Do not publish only client assets or change web.output to work around a hosting error.
+
+These checks prove local behavior. Confirm the deployed dev commit, root/deep-link refresh and FE-origin CORS separately before marking DEV verification complete.
+
+See [universal foundation and native verification plan](docs/FOUNDATION.md) for toolchain, test-runner scope, Web/iOS/Android checks and native build prerequisites.
+
+See [YMo design system](docs/DESIGN-SYSTEM.md) for brand tokens, shared states and responsive behavior.
+
+See [universal navigation and platform adapters](docs/NAVIGATION.md) for route contracts, linking checks and native verification handoff.
+
+See [API client and environment setup](docs/API-CLIENT.md) for request/error/retry/cache contracts and integration limits.

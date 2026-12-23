@@ -1,18 +1,29 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
-
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { SessionProvider } from '@/features/session/session-provider';
+import { BookingProvider } from '@/features/booking/booking-provider';
+import { DefaultTheme, ThemeProvider } from 'expo-router';
+import { holdSplashScreen, dismissSplashScreen } from '@/platform/splash';
+import { Suspense } from 'react';
+import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useTheme } from '@/hooks/use-theme';
+import { useBrandFonts } from '@/hooks/use-brand-fonts';
 import AppTabs from '@/components/app-tabs';
+import { FeedbackState } from '@/components/brand/feedback-state';
 
-SplashScreen.preventAutoHideAsync();
+export { AppError as ErrorBoundary } from '@/components/brand/app-error';
+void holdSplashScreen();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
-  return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+export default function RootLayout() {
+  const theme = useTheme();
+  const fontsReady = useBrandFonts();
+  if (!fontsReady) return null;
+  return <SafeAreaProvider>
+    <ThemeProvider value={DefaultTheme}>
+      <View style={{ flex: 1, backgroundColor: theme.background }} onLayout={() => {
+        void dismissSplashScreen();
+      }}>
+        <Suspense fallback={<FeedbackState kind="loading" title="Đang tải YMo" description="Vui lòng chờ trong giây lát." />}><SessionProvider><BookingProvider><AppTabs /></BookingProvider></SessionProvider></Suspense>
+      </View>
     </ThemeProvider>
-  );
+  </SafeAreaProvider>;
 }
