@@ -4,12 +4,13 @@ const {decodeQuotePreview,liveQuotes}=require('../src/features/quotes/quote-mode
 const {createQuoteClient}=require('../src/features/quotes/quote-client.ts');
 const {createApiClient}=require('../src/services/api/client.ts');
 const {preview}=require('./fixtures/quotes.cjs');
-test('typed server quote for selected mode, identical car prices, no route/no fare',()=>{
+test('typed server quote for selected mode, distinct car prices, no route/no fare',()=>{
  const car=decodeQuotePreview(preview('DRIVE',6000),'DRIVE');
- assert.deepEqual(car.quotes.map(q=>[q.serviceId,q.amount]),[['car4',75000],['car7',75000]]);
+ assert.deepEqual(car.quotes.map(q=>[q.serviceId,q.amount]),[['car4',82000],['car7',94000]]);
  assert.notEqual(car.quotes[0].quoteId,car.quotes[1].quoteId);
  const bike=decodeQuotePreview(preview('TWO_WHEELER',6000),'TWO_WHEELER');
- assert.equal(bike.quotes[0].amount,35000);
+ assert.equal(bike.quotes[0].amount,35500);
+ assert.equal(decodeQuotePreview(preview('TWO_WHEELER',500),'TWO_WHEELER').quotes[0].amount,12000);
  assert.equal(decodeQuotePreview(preview('DRIVE',6000,800,'no-route'),'DRIVE').route,null);
  assert.equal(decodeQuotePreview(preview('DRIVE',6000,800,'fare-unavailable'),'DRIVE').quotes.length,0);
 });
@@ -19,7 +20,8 @@ test('tampered, malformed or wrong-mode quotes fail closed, never accept client 
   assert.throws(()=>decodeQuotePreview({...car,quotes:[{...car.quotes[0],...change},car.quotes[1]]},'DRIVE'));
  }
  assert.throws(()=>decodeQuotePreview({...car,quotes:[car.quotes[0],car.quotes[0]]},'DRIVE'));
- assert.throws(()=>decodeQuotePreview({...car,quotes:[car.quotes[0],{...car.quotes[1],amount:1}]},'DRIVE'));
+ assert.throws(()=>decodeQuotePreview({...car,minimumBillableDistanceMeters:-1},'DRIVE'));
+ assert.equal(decodeQuotePreview({...car,minimumBillableDistanceMeters:2000},'DRIVE').minimumBillableDistanceMeters,2000);
  assert.throws(()=>decodeQuotePreview({...car,route:null},'DRIVE'));
  assert.throws(()=>decodeQuotePreview(car,'TWO_WHEELER'));
 });
@@ -36,5 +38,5 @@ test('quote preview uses one POST with only journey/mode, no client amount dista
    return new Response(JSON.stringify(preview('DRIVE')),{status:200});
  }});
  const result=await createQuoteClient(api).preview(input);
- assert.equal(result.quotes[0].amount,75000);assert.equal(calls,1);
+ assert.equal(result.quotes[0].amount,82000);assert.equal(calls,1);
 });

@@ -35,7 +35,7 @@ await page.route('**/api/customer/places/**', route => route.fulfill({contentTyp
       await page.getByRole('combobox', {name:'Điểm đến',exact:true}).fill('Ga Biên Hòa');
       await page.getByRole('button', {name:'Đặt xe ngay',exact:true}).click();
       await page.getByText('Trường Sĩ quan Lục quân 2', { exact: true }).waitFor();
-      await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='35.000 đ');
+      await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='35.500 đ');
       const geometry = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth > innerWidth,
         map: document.querySelector('#ymo-booking-map').getBoundingClientRect().toJSON(),
@@ -53,16 +53,16 @@ await page.route('**/api/customer/places/**', route => route.fulfill({contentTyp
       await page.screenshot({ path: path.join(output, name + '.png') });
 
       await page.getByRole('radio', { name: /^Ô tô 4 chỗ,/ }).click();
-      await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='75.000 đ');
+      await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='82.000 đ');
       await page.getByRole('radio', { name: /^Ô tô 7 chỗ,/ }).click();
-      await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='75.000 đ');
+      await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='94.000 đ');
       await page.getByRole('radio', { name: /^Xe máy,/ }).focus();
       await page.keyboard.press('Space');
-      await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='35.000 đ');
+      await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='35.500 đ');
       await page.keyboard.press('ArrowRight');
-      await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='75.000 đ');
+      await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='82.000 đ');
       await page.keyboard.press('ArrowLeft');
-      await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='35.000 đ');
+      await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='35.500 đ');
       if (await page.locator('iframe[data-ymo-map-mode="embed"]').count()) {
         assert.equal(await page.getByRole('button', { name: 'Hiển thị vị trí của tôi', exact: true }).count(), 0);
       } else {

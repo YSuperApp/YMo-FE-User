@@ -7,7 +7,7 @@ import { routeRequest, type JourneyRoute, type RouteRequest } from './route-mode
 
 export type RouteState =
   | { kind:'idle'|'loading'|'no-route'|'limited'|'unavailable' }
-  | { kind:'ready'; route:JourneyRoute; quotes:FareQuote[]; fareStatus:FareStatus };
+  | { kind:'ready'; route:JourneyRoute; quotes:FareQuote[]; fareStatus:FareStatus; minimumBillableDistanceMeters?:number };
 
 export function useJourneyRoute(draft: JourneyDraft | null, enabled = true) {
   const request = routeRequest(draft);
@@ -27,7 +27,7 @@ export function useJourneyRoute(draft: JourneyDraft | null, enabled = true) {
     // Coalesce rapid mode/address edits and avoid duplicate requests from development remounts.
     const timer = setTimeout(() => {
       void Promise.resolve().then(() => client.preview(JSON.parse(key) as RouteRequest, abort.signal)).then(
-        preview => finish(preview.route ? {kind:'ready', route:preview.route, quotes:liveQuotes(preview.quotes), fareStatus:preview.fareStatus==='available' && !liveQuotes(preview.quotes).length?'expired':preview.fareStatus} : {kind:'no-route'}),
+        preview => finish(preview.route ? {kind:'ready', route:preview.route, quotes:liveQuotes(preview.quotes), minimumBillableDistanceMeters:preview.minimumBillableDistanceMeters, fareStatus:preview.fareStatus==='available' && !liveQuotes(preview.quotes).length?'expired':preview.fareStatus} : {kind:'no-route'}),
         error => finish({kind:error instanceof ApiError && error.status === 429 ? 'limited' : 'unavailable'}),
       );
     }, 300);

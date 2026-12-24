@@ -6,10 +6,12 @@ function preview(mode,meters=6000,seconds=800, outcome='success', expiresIn=3000
  const route={travelMode:mode,distanceMeters:meters,durationSeconds:seconds,encodedPolyline:encoded};
  if(outcome==='no-route')return {route:null,quotes:[],fareStatus:'no-route',fareSource:'none'};
  if(outcome==='fare-unavailable')return {route,quotes:[],fareStatus:'unavailable',fareSource:'tariff-mismatch'};
- const amount=mode==='DRIVE'?Math.min(meters,5000)*12+Math.max(0,Math.min(meters,15000)-5000)*15+Math.max(0,meters-15000)*13:Math.min(meters,5000)*5+Math.max(0,meters-5000)*10;
+ const distance=Math.max(2000,meters);
+ const rates={motorbike:[6,5.5,5],car4:[14,12,10],car7:[16,14,12]};
+ const fare=serviceId=>{const r=rates[serviceId];return Math.round(Math.min(distance,5000)*r[0]+Math.max(0,Math.min(distance,15000)-5000)*r[1]+Math.max(0,distance-15000)*r[2]);};
  const expiresAt=new Date(Date.now()+expiresIn).toISOString();
- const quotes=(mode==='DRIVE'?['car4','car7']:['motorbike']).map(serviceId=>({quoteId:'test-only-quote-token-'+ (++counter), serviceId, amount,currency:'VND',expiresAt}));
- return {route,quotes,fareStatus:'available',fareSource:'database'};
+ const quotes=(mode==='DRIVE'?['car4','car7']:['motorbike']).map(serviceId=>({quoteId:'test-only-quote-token-'+ (++counter), serviceId, amount:fare(serviceId),currency:'VND',expiresAt}));
+ return {route,quotes,fareStatus:'available',fareSource:'database',minimumBillableDistanceMeters:2000};
 }
 function fulfill(route, outcome='success') {
  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});

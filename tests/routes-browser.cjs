@@ -35,19 +35,19 @@ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':
    await page.getByRole('button',{name:'Đặt xe ngay',exact:true}).click();
    await page.getByText('12,3 km',{exact:true}).waitFor();
    assert.equal(await page.getByTestId('route-duration').innerText(),'26 phút');
-   assert.equal(await page.getByTestId('booking-total').innerText(),'98.450 đ');
+   assert.equal(await page.getByTestId('booking-total').innerText(),'70.398 đ');
    assert.deepEqual(requests[0],{origin:{address:'Điểm đón A'},destination:{address:'Điểm đến B'},travelMode:'TWO_WHEELER'});
    if(mode==='sdk')await page.waitForFunction(()=>window.__routePath?.length===3);
    else assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),1);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await page.getByRole('radio',{name:/^Ô tô 4 chỗ,/}).click();
    await page.getByText('4,2 km',{exact:true}).waitFor();
-   assert.equal(await page.getByTestId('booking-total').innerText(),'50.400 đ');
+   assert.equal(await page.getByTestId('booking-total').innerText(),'58.800 đ');
    const carCalls=requests.length;
    await page.getByRole('radio',{name:/^Ô tô 7 chỗ,/}).click();
    await page.waitForTimeout(450);
    assert.equal(requests.length,carCalls,'Car4 and Car7 share one route and quote response');
-   assert.equal(await page.getByTestId('booking-total').innerText(),'50.400 đ');
+   assert.equal(await page.getByTestId('booking-total').innerText(),'67.200 đ');
    if(mode==='embed')assert.equal(await page.getByText('Đang tải đường đi…',{exact:true}).count(),0,'Unchanged Embed URL must not restart loading');
    assert.equal(await page.getByTestId('route-distance').innerText(),'4,2 km');
    // Slow motorcycle request must never overwrite the newer car route.
@@ -77,19 +77,19 @@ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':
    assert.equal(await page.getByRole('button',{name:'Đặt xe',exact:true}).isDisabled(),true);
    outcome='success'; await page.getByRole('button',{name:'Tính lại giá',exact:true}).click();
    await page.getByText('4,2 km',{exact:true}).waitFor();
-   assert.equal(await page.getByTestId('booking-total').innerText(),'50.400 đ');
+   assert.equal(await page.getByTestId('booking-total').innerText(),'58.800 đ');
    assert.deepEqual(requests.at(-1),{origin:{address:'Điểm đón A'},destination:{address:'Điểm đến C'},travelMode:'DRIVE'});
    if(width===390){
     outcome='near-expiry';await page.getByRole('radio',{name:/^Xe máy,/}).click();
     await page.getByText('12,3 km',{exact:true}).waitFor();
-    assert.equal(await page.getByTestId('booking-total').innerText(),'98.450 đ');
+    assert.equal(await page.getByTestId('booking-total').innerText(),'70.398 đ');
     await page.getByText('Báo giá đã hết hạn. Vui lòng tính lại.',{exact:true}).waitFor();
     assert.equal(await page.getByTestId('booking-total').innerText(),'—');
     assert.equal(await page.getByRole('button',{name:'Đặt xe',exact:true}).isDisabled(),true);
     const expiredCalls=requests.length;await page.waitForTimeout(400);
     assert.equal(requests.length,expiredCalls,'Expired quote must not auto retry');
     outcome='success';await page.getByRole('button',{name:'Tính lại giá',exact:true}).click();
-    await page.waitForFunction(()=>document.querySelector('[data-testid="booking-total"]')?.textContent==='98.450 đ');
+    await page.waitForFunction(()=>document.querySelector('[data-testid="booking-total"]')?.textContent==='70.398 đ');
     await page.getByRole('radio',{name:/^Ô tô 4 chỗ,/}).click();
     await page.getByText('4,2 km',{exact:true}).waitFor();
    }

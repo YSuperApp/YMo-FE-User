@@ -3,7 +3,7 @@ import { decodeRoute, type JourneyRoute, type RouteMode } from '../routes/route-
 
 export type FareQuote = { quoteId:string; serviceId:VehicleId; amount:number; currency:'VND'; expiresAt:string };
 export type FareStatus = 'available' | 'unavailable' | 'no-route' | 'expired';
-export type QuotePreview = { route:JourneyRoute|null; quotes:FareQuote[]; fareStatus:FareStatus };
+export type QuotePreview = { route:JourneyRoute|null; quotes:FareQuote[]; fareStatus:FareStatus; minimumBillableDistanceMeters?:number };
 export function decodeQuotePreview(value:unknown, mode:RouteMode):QuotePreview {
   const route=decodeRoute(value,mode);
   if (!value || typeof value!=='object' || !('quotes' in value) || !('fareStatus' in value) || !Array.isArray(value.quotes)) throw new Error('INVALID_QUOTE');
@@ -22,9 +22,10 @@ export function decodeQuotePreview(value:unknown, mode:RouteMode):QuotePreview {
     seen.add(item.serviceId);quoteIds.add(item.quoteId);
     return {quoteId:item.quoteId,serviceId:item.serviceId,amount:item.amount!,currency:'VND',expiresAt:item.expiresAt};
   });
-  // Both car classes use the same approved tariff and one DRIVE route, but have separate protected IDs.
-  if(mode==='DRIVE' && quotes[0].amount!==quotes[1].amount) throw new Error('INVALID_QUOTE');
-  return {route,quotes,fareStatus:'available'};
+  // Distinct car fares may share one DRIVE route. Price authority remains the protected server quote.
+  const minimum='minimumBillableDistanceMeters' in value ? value.minimumBillableDistanceMeters : undefined;
+  if(minimum!==undefined && (!Number.isSafeInteger(minimum)||Number(minimum)<0||Number(minimum)>100000)) throw new Error('INVALID_QUOTE');
+  return {route,quotes,fareStatus:'available',minimumBillableDistanceMeters:typeof minimum==='number'?minimum:undefined};
 }
 export function liveQuotes(quotes:FareQuote[], now=Date.now()) {
   return quotes.filter(quote=>Date.parse(quote.expiresAt)>now);

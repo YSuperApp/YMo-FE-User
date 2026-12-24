@@ -38,7 +38,7 @@ export function BookingOptions({ selected, onSelect, compact, guidance, retry }:
         <ThemedText style={styles.totalLabel}>Tạm tính</ThemedText>
         <ThemedText testID="booking-total" accessibilityLiveRegion="polite" style={[styles.total, { color: theme.primary }]}>{quote?formatFare(quote.amount):loading?'Đang tính…':'—'}</ThemedText>
       </View>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.note}>{quote?'Giá dự kiến theo quãng đường và loại xe, chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 5 phút.':expired?'Báo giá đã hết hạn. Vui lòng tính lại.':loading?'Đang lấy báo giá từ hệ thống.':'Chưa có báo giá. Vui lòng kiểm tra lại hành trình.'}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.note}>{quote?(guidance.kind==='ready'&&guidance.minimumBillableDistanceMeters===2000?'Giá dự kiến theo loại xe và quãng đường (tối thiểu 2 km), chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 5 phút.':'Giá dự kiến theo quãng đường và loại xe, chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 5 phút.'):expired?'Báo giá đã hết hạn. Vui lòng tính lại.':loading?'Đang lấy báo giá từ hệ thống.':'Chưa có báo giá. Vui lòng kiểm tra lại hành trình.'}</ThemedText>
       {!quote&&!loading&&guidance.kind==='ready'&&<Pressable accessibilityRole="button" onPress={retry} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><ThemedText type="linkPrimary">Tính lại giá</ThemedText></Pressable>}
       <Pressable accessibilityRole="button" disabled={!quote} accessibilityState={{disabled:!quote}} onPress={() => setDialog('booking')}
         style={({ pressed }) => [styles.book, { opacity: !quote ? 0.5 : pressed ? 0.8 : 1, minHeight: compact ? 52 : 64 }]}>

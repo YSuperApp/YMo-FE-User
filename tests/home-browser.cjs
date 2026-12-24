@@ -53,7 +53,7 @@ const output = path.resolve('.expo/home-browser');
         await page.getByRole('button', { name: 'Đặt xe ngay', exact: true }).click();
         await page.getByRole('heading', { name: 'Xác nhận đặt xe', exact: true }).waitFor();
         assert.equal(new URL(page.url()).pathname, '/booking');
-        await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='75.000 đ');
+        await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='82.000 đ');
         await page.screenshot({ path: path.join(output, 'confirmation.png') });
         await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
         await page.getByRole('heading', { level: 1, name: /Đặt xe nhanh chóng/ }).waitFor();
