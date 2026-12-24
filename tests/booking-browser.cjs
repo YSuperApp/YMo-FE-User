@@ -9,7 +9,7 @@ const output = path.resolve('.expo/booking-browser');
 
 (async () => {
   fs.mkdirSync(output, { recursive: true });
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = await chromium.launch({ ...(process.env.YMO_BROWSER_EXECUTABLE ? {executablePath:process.env.YMO_BROWSER_EXECUTABLE} : {channel:'chrome'}), headless: true });
   try {
     for (const [name, width, height, colorScheme] of [
       ['desktop', 1440, 1024, 'light'], ['desktop-small', 1024, 900, 'light'],
@@ -21,8 +21,9 @@ const output = path.resolve('.expo/booking-browser');
       const errors = [], mutations = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => { if (['error', 'warning'].includes(message.type())) errors.push(message.text()); });
-      page.on('request', request => { if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && !new URL(request.url()).pathname.startsWith('/api/customer/places/')) mutations.push(request.url()); });
-      await page.route('**/api/customer/places/**', route => route.fulfill({contentType:'application/json',body:'{"suggestions":[]}'}));
+      page.on('request', request => { if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && !new URL(request.url()).pathname.startsWith('/api/customer/places/') && new URL(request.url()).pathname !== '/api/customer/routes/preview') mutations.push(request.url()); });
+      await page.route('**/api/customer/routes/preview',route=>route.fulfill({status:route.request().method()==='OPTIONS'?204:200,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type','Content-Type':'application/json'},body:route.request().method()==='OPTIONS'?'':'{"route":null}'}));
+await page.route('**/api/customer/places/**', route => route.fulfill({contentType:'application/json',body:'{"suggestions":[]}'}));
       await page.route('https://maps.googleapis.com/**', route => route.fulfill({ contentType: 'application/javascript', body: mapSdkFixture }));
       await page.route('https://www.google.com/maps/embed**', route => route.fulfill({ contentType: 'text/html', body: '<html><body><p>Google embed UI fixture</p></body></html>' }));
       await page.goto(origin + '/booking', { waitUntil: 'networkidle' });

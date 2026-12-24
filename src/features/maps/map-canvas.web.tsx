@@ -15,19 +15,20 @@ function GoogleEmbedCanvas({ onStatus, route, onRouteStatus }: MapCanvasProps) {
   const mounted = useSyncExternalStore(subscribeToClient, clientSnapshot, serverSnapshot);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const src = googleMapEmbedUrl(process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY, route);
+  const hasRoute = !!route;
   useEffect(() => {
     if (!mounted) return;
     if (!src) { onStatus('error'); onRouteStatus?.('unconfigured'); return; }
     onStatus('loading');
-    if (route) onRouteStatus?.('loading');
-    timer.current = setTimeout(() => { onStatus('error'); if (route) onRouteStatus?.('error'); }, 25000);
+    if (hasRoute) onRouteStatus?.('loading');
+    timer.current = setTimeout(() => { onStatus('error'); if (hasRoute) onRouteStatus?.('error'); }, 25000);
     return () => clearTimeout(timer.current);
-  }, [mounted, onStatus, onRouteStatus, route, src]);
+  }, [mounted, onStatus, onRouteStatus, hasRoute, src]);
   if (!mounted) return <div aria-label="Đang tải bản đồ Google Maps" />;
   if (!src) return <div role="region" aria-label="Chưa tải được đường đi" />;
   return <iframe key={src} data-ymo-map-mode="embed" title={route ? 'Đường đi từ điểm đón đến điểm đến' : 'Bản đồ Google Maps'} src={src}
     style={{ border: 0, width: '100%', height: '100%' }} allowFullScreen
     referrerPolicy="strict-origin-when-cross-origin"
-    onLoad={() => { clearTimeout(timer.current); onStatus('ready'); if (route) onRouteStatus?.('ready'); }}
-    onError={() => { clearTimeout(timer.current); onStatus('error'); if (route) onRouteStatus?.('error'); }} />;
+    onLoad={() => { clearTimeout(timer.current); onStatus('ready'); if (hasRoute) onRouteStatus?.('ready'); }}
+    onError={() => { clearTimeout(timer.current); onStatus('error'); if (hasRoute) onRouteStatus?.('error'); }} />;
 }

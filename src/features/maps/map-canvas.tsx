@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { InitialMapPoint, isMapPoint, type MapCanvasProps } from './map-model';
 
 export const MapSupportsPointSelection = true;
-export function MapCanvas({ point, pickupPoint, destinationPoint, onSelect, onStatus }: MapCanvasProps) {
+export function MapCanvas({ point, pickupPoint, destinationPoint, path, selectionMode, onSelect, onStatus }: MapCanvasProps) {
   const map = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
   const watchdog = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -20,10 +20,10 @@ export function MapCanvas({ point, pickupPoint, destinationPoint, onSelect, onSt
   }, [point]);
   useEffect(() => {
     if (!ready) return;
-    const stops = [pickupPoint, destinationPoint].filter(isMapPoint);
-    if (stops.length === 2) map.current?.fitToCoordinates(stops, { edgePadding: { top: 48, right: 48, bottom: 48, left: 48 }, animated: true });
+    const stops = [...(path ?? []), pickupPoint, destinationPoint].filter(isMapPoint);
+    if (stops.length >= 2) map.current?.fitToCoordinates(stops, { edgePadding: { top: 48, right: 48, bottom: 48, left: 48 }, animated: true });
     else if (stops[0]) map.current?.animateToRegion({ ...stops[0], latitudeDelta: 0.008, longitudeDelta: 0.008 }, 300);
-  }, [ready, pickupPoint, destinationPoint]);
+  }, [ready, pickupPoint, destinationPoint, path]);
   if (requiresDevelopmentBuild) return <View style={StyleSheet.absoluteFill} />;
   return <MapView ref={map} provider={PROVIDER_GOOGLE} style={StyleSheet.absoluteFill}
     initialRegion={{ ...InitialMapPoint, latitudeDelta: 0.06, longitudeDelta: 0.06 }}
@@ -32,7 +32,11 @@ export function MapCanvas({ point, pickupPoint, destinationPoint, onSelect, onSt
       if (point) map.current?.animateToRegion({ ...point, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 300);
     }} showsUserLocation={false}
     onPress={event => { if (isMapPoint(event.nativeEvent.coordinate)) onSelect(event.nativeEvent.coordinate); }}>
-    {point && <Marker coordinate={point} title="Vị trí trên bản đồ" />}
+    {point && <Marker coordinate={point} title="Vị trí trên bản đồ" draggable={selectionMode}
+      onDragEnd={event => { if (selectionMode && isMapPoint(event.nativeEvent.coordinate)) onSelect(event.nativeEvent.coordinate); }} />}
+    {path && path.length >= 2 && <Polyline coordinates={path} strokeColor="#0077F5" strokeWidth={5} />}
+    {!pickupPoint && path && path[0] && <Marker coordinate={path[0]} title="Đầu tuyến đường" pinColor="#0077F5" />}
+    {!destinationPoint && path && path[path.length-1] && <Marker coordinate={path[path.length-1]} title="Cuối tuyến đường" pinColor="#FF9400" />}
     {pickupPoint && <Marker coordinate={pickupPoint} title="Điểm đón" pinColor="#0077F5" />}
     {destinationPoint && <Marker coordinate={destinationPoint} title="Điểm đến" pinColor="#FF9400" />}
   </MapView>;

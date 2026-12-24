@@ -1,6 +1,6 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
 
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
@@ -30,7 +30,15 @@ export function HomeBookingCard({ compact }: { compact: boolean }) {
   const [destinationPlace, setDestinationPlace] = useState<PlaceSelection | undefined>();
   const [message, setMessage] = useState('');
   const [messageKind, setMessageKind] = useState<'error' | 'info'>('error');
-  const { setDraft } = useBooking();
+  const { draft, setDraft } = useBooking();
+  // Returning from preview/edit or restoring the tab retains the confirmed journey, not a blank form.
+  useFocusEffect(useCallback(() => {
+    if (!draft || draft.isExample) return;
+    setPickup(draft.pickup); setDestination(draft.destination);
+    setPickupPlace(draft.pickupPlace); setDestinationPlace(draft.destinationPlace);
+    setVehicle(Math.max(0, vehicles.findIndex(vehicle => vehicle.id === draft.vehicleId)));
+    setMessage('');
+  }, [draft]));
   const pickupRef = useRef<ComponentRef<typeof TextInput>>(null);
   const pickupMap = useRef<PlaceMapPickerHandle>(null);
   const destinationMap = useRef<PlaceMapPickerHandle>(null);

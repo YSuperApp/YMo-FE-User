@@ -17,6 +17,9 @@ export type MapCanvasProps = {
   pickupPoint?: MapPoint;
   destinationPoint?: MapPoint;
   route?: MapRoute;
+  /** Backend-authoritative path; do not request a second provider route in SDK mode. */
+  serverRoute?: boolean;
+  path?: MapPoint[];
   onRouteStatus?: (status: MapRouteStatus) => void;
   onSelect: (point: MapPoint) => void;
   onStatus: (status: MapStatus) => void;

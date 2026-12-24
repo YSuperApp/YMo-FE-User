@@ -17,6 +17,7 @@ export type GoogleRoutesLibrary = {
 };
 export type GoogleMapsLibrary = {
   Map: new (element: HTMLElement, options: Record<string, unknown>) => GoogleMap;
+  Polyline: new (options: Record<string, unknown>) => GoogleCircle;
   Circle: new (options: Record<string, unknown>) => GoogleCircle;
   importLibrary: (name: 'routes') => Promise<GoogleRoutesLibrary>;
 };

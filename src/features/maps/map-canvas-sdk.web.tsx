@@ -3,7 +3,7 @@ import { InitialMapPoint, isMapPoint, type MapCanvasProps } from './map-model';
 import { loadGoogleMaps, onGoogleMapsFailure, type GoogleMap, type GoogleMapsLibrary } from './google-maps-loader.web';
 import { drawGoogleRoute } from './google-map-route';
 
-export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, route, onRouteStatus, onSelect, onStatus }: MapCanvasProps) {
+export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, route, serverRoute, path, onRouteStatus, onSelect, onStatus }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<{ map: GoogleMap; maps: GoogleMapsLibrary } | null>(null);
   useEffect(() => {
@@ -58,8 +58,20 @@ export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, route, o
     return () => markers.forEach(marker => marker.setMap(null));
   }, [loaded, pickupPoint, destinationPoint]);
   useEffect(() => {
-    if (!loaded || !route) return;
+    if (!loaded || !route || serverRoute) return;
     return drawGoogleRoute(loaded.maps, loaded.map, route, onRouteStatus);
-  }, [loaded, route, onRouteStatus]);
+  }, [loaded, route, serverRoute, onRouteStatus]);
+  useEffect(() => {
+    if (!loaded || !path || path.length < 2 || !serverRoute) return;
+    const {map,maps}=loaded;
+    const points=path.map(p=>({lat:p.latitude,lng:p.longitude}));
+    const line=new maps.Polyline({map,path:points,strokeColor:'#0077F5',strokeOpacity:1,strokeWeight:5});
+    const markers=[pickupPoint ? null : points[0], destinationPoint ? null : points[points.length-1]].flatMap((center,index)=>center ?
+      [new maps.Circle({map,center,radius:20,strokeColor:'#FFFFFF',strokeWeight:3,fillColor:index===0?'#0077F5':'#FF9400',fillOpacity:1,clickable:false})] : []);
+    const bounds=[...points,...[pickupPoint,destinationPoint].filter(isMapPoint).map(p=>({lat:p.latitude,lng:p.longitude}))];
+    map.fitBounds({north:Math.max(...bounds.map(p=>p.lat)),south:Math.min(...bounds.map(p=>p.lat)),east:Math.max(...bounds.map(p=>p.lng)),west:Math.min(...bounds.map(p=>p.lng))},48);
+    onRouteStatus?.('ready');
+    return ()=>{line.setMap(null); markers.forEach(marker=>marker.setMap(null));};
+  },[loaded,path,serverRoute,pickupPoint,destinationPoint,onRouteStatus]);
   return <div ref={container} data-ymo-map-mode="sdk" role="region" aria-label="Bản đồ Google Maps" style={{ width: '100%', height: '100%' }} />;
 }
