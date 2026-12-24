@@ -26,6 +26,7 @@ type MapsWindow = Window & {
   gm_authFailure?: () => void;
 };
 let pending: Promise<GoogleMapsLibrary> | undefined;
+let unavailable = false;
 const failures = new Set<() => void>();
 export function onGoogleMapsFailure(listener: () => void) {
   failures.add(listener);
@@ -34,6 +35,7 @@ export function onGoogleMapsFailure(listener: () => void) {
 // Singleton per browser page. No retries or automatic reloads after a failure.
 export function loadGoogleMaps(key: string | undefined): Promise<GoogleMapsLibrary> {
   if (typeof window === 'undefined' || !key?.trim()) return Promise.reject(new Error('MAP_NOT_CONFIGURED'));
+  if (unavailable) return Promise.reject(new Error('MAP_UNAVAILABLE'));
   if (pending) return pending;
   const target = window as MapsWindow;
   pending = new Promise((resolve, reject) => {
@@ -46,6 +48,7 @@ export function loadGoogleMaps(key: string | undefined): Promise<GoogleMapsLibra
       delete target.__ymoGoogleMapsReady;
       script.onerror = null;
       if (failed || !target.google?.maps?.Map) {
+        unavailable = true;
         script.remove(); reject(new Error('MAP_UNAVAILABLE'));
       } else resolve(target.google.maps);
     };
@@ -53,6 +56,7 @@ export function loadGoogleMaps(key: string | undefined): Promise<GoogleMapsLibra
     target.__ymoGoogleMapsReady = () => finish(false);
     const previousFailure = target.gm_authFailure;
     target.gm_authFailure = () => {
+      unavailable = true;
       finish(true);
       for (const listener of failures) listener();
       previousFailure?.();

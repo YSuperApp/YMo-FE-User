@@ -120,3 +120,13 @@ test('Google auth failure reaches active subscribers without exposing a provider
   await assert.rejects(result, /MAP_UNAVAILABLE/); assert.equal(events, 1);
   unsubscribe(); context.window.gm_authFailure(); assert.equal(events, 1);
 });
+
+test('an SDK authorization failure after script readiness is sticky across reopened pickers', async () => {
+  const {api,context,scripts}=loader();
+  const result=api.loadGoogleMaps('fixture-key');
+  context.window.google={maps:{Map:class{}, Circle:class{}}};
+  context.window.__ymoGoogleMapsReady(); await result;
+  context.window.gm_authFailure();
+  await assert.rejects(api.loadGoogleMaps('fixture-key'),/MAP_UNAVAILABLE/);
+  assert.equal(scripts.length,1);
+});

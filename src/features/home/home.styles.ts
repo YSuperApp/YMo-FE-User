@@ -68,8 +68,9 @@ export const styles = StyleSheet.create({
     boxShadow: '0px 3px 7px rgba(18, 55, 111, 0.06)',
   },
   journey: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  timeline: { width: 30, alignItems: 'center', paddingVertical: 6 },
-  timelineLine: { width: 2, height: 34, marginVertical: 4 },
+  timeline: { width: 44, alignItems: 'center', paddingVertical: 6 },
+  timelineLine: { width: 2, height: 14, marginVertical: 4 },
+  mapPin: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   fields: { flex: 1, gap: 8 },
   locationButton: {
     width: 44,

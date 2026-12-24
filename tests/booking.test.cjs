@@ -76,3 +76,16 @@ test('reference fares use Vietnamese currency formatting', () => {
   assert.equal(formatFare(98000), '98.000 đ');
   assert.equal(formatFare(138000), '138.000 đ');
 });
+
+// Phase 03: labels are not reliable identifiers for map/GPS selections.
+test('selected coordinates distinguish identical labels and reject identical points', () => {
+  const first={latitude:10.8,longitude:106.7,label:'Vị trí hiện tại',placeId:null,address:null,source:'gps'};
+  const second={...first,latitude:10.82};
+  assert.equal(validateJourney(first.label,second.label,first,second),null);
+  assert.equal(validateJourney(first.label,'Điểm khác',first,{...first,label:'Điểm khác'}).field,'destination');
+  assert.equal(validateJourney(first.label,second.label,first,{...second,label:'Stale'}).field,'destination');
+  const tab=tabStorage();
+  writeBookingDraft(tab,{pickup:first.label,destination:second.label,pickupPlace:first,destinationPlace:second,vehicleId:'car4',isExample:false},1000);
+  const restored=readBookingDraft(tab,1001);
+  assert.deepEqual(restored.pickupPlace,first); assert.deepEqual(restored.destinationPlace,second);
+});

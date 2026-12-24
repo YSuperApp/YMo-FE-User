@@ -86,7 +86,7 @@ input, textarea { font-family: var(--font-display); }
 #ymo-vehicle-tabs [data-testid=vehicle-choice-content] > :first-child { font-size:19px !important; width:20px !important; height:20px !important; line-height:20px !important; flex-shrink:0; }
 #ymo-vehicle-tabs [data-testid=vehicle-choice-content] > :last-child { font-size:13px !important; line-height:20px; font-weight:700 !important; white-space:nowrap; flex-shrink:0; }
 #ymo-home-journey { gap:6px; }
-#ymo-home-journey > div:first-child { width:24px; }
+#ymo-home-journey > div:first-child { width:44px; flex-shrink:0; }
 #ymo-home-journey > div:nth-child(2) { min-width:0; }
 #ymo-home [data-testid=text-field] { min-height:54px; padding:4px 10px; border-color:#DFE8F5; background:#FDFEFF; border-radius:18px; }
 #ymo-home [data-testid=text-field]:focus-within { border-color:#0055eb; box-shadow:0 0 0 3px #0879ED14; }

@@ -12,6 +12,8 @@ export function isMapPoint(value: unknown): value is MapPoint {
 }
 export type MapCanvasProps = {
   point: MapPoint | null;
+  /** A point picker needs an interactive map even when the journey preview uses Embed. */
+  selectionMode?: boolean;
   pickupPoint?: MapPoint;
   destinationPoint?: MapPoint;
   route?: MapRoute;

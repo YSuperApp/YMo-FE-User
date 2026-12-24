@@ -17,17 +17,17 @@ export function EditJourneyModal({ visible, journey, onClose, onSave }: {
   const [message, setMessage] = useState('');
   const pickupRef = useRef<ComponentRef<typeof TextInput>>(null), destinationRef = useRef<ComponentRef<typeof TextInput>>(null);
   function save() {
-    const error = validateJourney(pickup, destination);
+    const error = validateJourney(pickup, destination, pickupPlace, destinationPlace);
     if (error) { setMessage(error.message); (error.field === 'pickup' ? pickupRef : destinationRef).current?.focus(); return; }
     onSave({ pickup: pickup.trim(), destination: destination.trim(), vehicleId: journey.vehicleId, isExample: false,
       pickupPlace: selectionMatches(pickup, pickupPlace) ? pickupPlace : undefined,
       destinationPlace: selectionMatches(destination, destinationPlace) ? destinationPlace : undefined }); onClose();
   }
   return <DetailModal visible={visible} title="Chỉnh sửa hành trình" onClose={onClose}>
-    <PlaceSearchField onPlaceSelected={setPickupPlace} inputRef={pickupRef} label="Điểm đón" accessibilityLabel="Điểm đón mới" value={pickup}
+    <PlaceSearchField onPlaceSelected={setPickupPlace} selectedPlace={pickupPlace} inputRef={pickupRef} label="Điểm đón" accessibilityLabel="Điểm đón mới" value={pickup}
       onChangeText={value => { setPickup(value); setPickupPlace(undefined); setMessage(''); }} maxLength={200} returnKeyType="next"
       onSubmitEditing={() => destinationRef.current?.focus()} />
-    <PlaceSearchField onPlaceSelected={setDestinationPlace} inputRef={destinationRef} label="Điểm đến" accessibilityLabel="Điểm đến mới" value={destination}
+    <PlaceSearchField onPlaceSelected={setDestinationPlace} selectedPlace={destinationPlace} inputRef={destinationRef} label="Điểm đến" accessibilityLabel="Điểm đến mới" value={destination}
       onChangeText={value => { setDestination(value); setDestinationPlace(undefined); setMessage(''); }} maxLength={200} returnKeyType="done"
       onSubmitEditing={save} />
     {!!message && <ThemedText accessibilityLiveRegion="polite" style={{ color: theme.danger }}>{message}</ThemedText>}

@@ -15,7 +15,9 @@ try{for(const width of [320,360,768,1024,1440]){
  await context.route('**/api/customer/places/**',async route=>{const request=route.request();const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type','Content-Type':'application/json'};if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});assert.equal(request.method(),'POST');assert.equal(new URL(request.url()).search,'');const input=request.postDataJSON();
   if(request.url().endsWith('/autocomplete')){searchCalls++;searchQueries.push(input.query);const pickup=input.query.startsWith('Bế');return route.fulfill({headers,body:JSON.stringify({suggestions:[{placeId:pickup?'pickup':'destination',label:pickup?'Bến xe thử nghiệm':'Sân bay thử nghiệm'}]})});}
   if(request.url().endsWith('/details')){detailCalls++;return route.fulfill({headers,body:JSON.stringify({placeId:input.placeId,address:'Địa chỉ thử nghiệm',latitude:input.placeId==='pickup'?10.8:10.82,longitude:input.placeId==='pickup'?106.7:106.72})});}
-  reverseCalls++;return route.fulfill({status:503,headers,body:JSON.stringify({code:'PLACES_UNAVAILABLE'})});
+  reverseCalls++;
+  if(reverseCalls===1) return route.fulfill({headers,body:JSON.stringify({location:{placeId:'reverse-fixture',address:'Địa chỉ chọn trên bản đồ',latitude:10.83001,longitude:106.73001}})});
+  return route.fulfill({status:503,headers,body:JSON.stringify({code:'PLACES_UNAVAILABLE'})});
  });
  await page.goto(origin+(homeIntegrated?'/':'/booking'),{waitUntil:'networkidle',timeout:45000});
  if(!homeIntegrated)await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();
@@ -42,7 +44,16 @@ try{for(const width of [320,360,768,1024,1440]){
  else assert.ok(await page.locator('iframe[src*="/maps/embed/v1/directions"]').count(),'Embed directions uses selected points');
  await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();await page.getByRole('combobox',{name:'Điểm đón mới',exact:true}).fill('Địa chỉ nhập tay');await page.getByRole('heading',{name:'Chỉnh sửa hành trình',exact:true}).click(); await page.getByRole('listbox').waitFor({state:'hidden'});await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();assert.doesNotMatch(await page.locator('#ymo-selected-stops').innerText(),/Điểm đón đã chọn/);
  await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();await page.getByRole('button',{name:'Dùng vị trí hiện tại cho điểm đón',exact:true}).click();await page.waitForFunction(()=>document.querySelector('input[aria-label="Điểm đón mới"]').value==='Vị trí hiện tại');assert.equal(await page.getByRole('button',{name:'Dùng tọa độ vị trí đã chọn',exact:true}).count(),0);assert.equal(reverseCalls,0,'GPS must not call reverse geocoding');await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();assert.match(await page.locator('#ymo-selected-stops').innerText(),/Điểm đón đã chọn: Vị trí hiện tại/);
- if(mapMode==='sdk'){
+ {
+  // Picker is SDK-only even when the existing journey preview stays in Embed mode.
+  await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();
+  await page.getByRole('button',{name:'Chọn điểm đến trên bản đồ',exact:true}).click();
+  await page.locator('[data-map-fixture="true"]').last().click({position:{x:100,y:100}});
+  await page.getByRole('button',{name:'Xác nhận vị trí trên bản đồ',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('input[aria-label="Điểm đến mới"]').value==='Địa chỉ chọn trên bản đồ');
+  await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();
+  assert.match(await page.locator('#ymo-selected-stops').innerText(),/Điểm đến đã chọn: Địa chỉ chọn trên bản đồ/);
+  if(mapMode==='embed'){const iframe=page.locator('iframe[src*="/maps/embed/v1/directions"]');const url=new URL(await iframe.getAttribute('src'));assert.equal(url.searchParams.get('destination'),'10.83,106.73','Exact pin coordinate survives reverse response');}
   await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();
   await page.getByRole('button',{name:'Chọn điểm đến trên bản đồ',exact:true}).click();
   await page.locator('[data-map-fixture="true"]').last().click({position:{x:100,y:100}});
@@ -50,7 +61,15 @@ try{for(const width of [320,360,768,1024,1440]){
   await page.getByRole('button',{name:'Dùng tọa độ vị trí đã chọn',exact:true}).click();
   await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();
   assert.match(await page.locator('#ymo-selected-stops').innerText(),/Điểm đến đã chọn: Điểm đến trên bản đồ/);
+  assert.equal(reverseCalls,2);
  }
+ // Return to Home: the existing pin glyphs are actual map-picker actions.
+ await page.getByRole('button',{name:'Quay lại',exact:true}).click();
+ await page.getByRole('button',{name:'Chọn điểm đón trên bản đồ',exact:true}).click();
+ await page.locator('[data-map-fixture="true"]').last().waitFor();
+ await page.getByRole('button',{name:'Đóng',exact:true}).click();
+ assert.equal(reverseCalls,2,'Closing a picker performs no reverse lookup');
+ assert.ok((await page.getByRole('button',{name:'Chọn điểm đón trên bản đồ',exact:true}).boundingBox()).width>=44);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'No horizontal overflow');assert.deepEqual(errors,[]);
- fs.mkdirSync(evidence,{recursive:true});await page.screenshot({path:path.join(evidence,'places-'+mapMode+'-'+width+'.png')});results.push({width,searchCalls,detailCalls,passed:true});await context.close();
+ fs.mkdirSync(evidence,{recursive:true});await page.screenshot({path:path.join(evidence,'places-'+mapMode+'-'+width+'.png')});results.push({width,searchCalls,detailCalls,reverseCalls,passed:true});await context.close();
 }fs.writeFileSync(path.join(evidence,'places-browser-'+mapMode+'.json'),JSON.stringify({mode:'synthetic-api-gps-fixtures',liveGoogle:false,results},null,2));console.log(JSON.stringify({mode:'synthetic-api-gps-fixtures',results}));}finally{await browser.close();}})().catch(error=>{console.error(error.message);process.exitCode=1;});

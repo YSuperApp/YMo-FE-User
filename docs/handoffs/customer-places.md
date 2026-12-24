@@ -24,3 +24,11 @@ Both Home fields and the EditJourneyModal render search/loading/empty/error stat
 Verification: typecheck, lint, Web export, all 95 node tests pass. Synthetic browser fixtures passed at 320/360/768/1024/1440; comparing pickup/destination/submit geometry before/after typing confirms no shift, and the popup remains anchored below each input. Both keyboard and click selection, coordinate invalidation, booking edit and GPS flows are covered. Native device UI remains unverified.
 
 Render DEV now uses the owner's `YMo-Backend-Dev` for the existing `Dispatch__GoogleRoutesApiKey`; Places override removed because the helper falls back to that variable. Vercel values for Web, Android and iOS were updated to the owner's existing keys. See GOOGLE-MAPS-CONFIG.md for rotation and unresolved Maps Embed billing prerequisite.
+
+## 2026-12-24 — Phase 03 interactive picker and fallback
+
+Home pickup and destination map pins now open the location picker; the journey edit dialog also exposes it on Web. The default Embed route preview is kept separate from Maps JavaScript selection. Pending suggestions are cancelled before opening the picker. A confirmed point preserves its exact coordinates even when reverse geocoding returns a different provider centroid; if reverse lookup fails the user may explicitly use the selected coordinates instead. Journey validation compares confirmed coordinates when both are available, so distinct GPS points sharing a label are valid and identical points are rejected.
+
+Run `npm run typecheck`, `npm run lint`, `node --test tests/*.test.cjs` and a Web export. With the exported fixture app served locally, set `YMO_PLAYWRIGHT_MODULE` and `YMO_BROWSER_ORIGIN`. Run `YMO_TEST_HOME_PLACES=true YMO_BROWSER_MAP_MODE=embed node tests/places-browser.cjs` and `node tests/phase03-fallback-browser.cjs` to test location denial, SDK denial and responsive layout. Both harnesses intercept provider and GPS requests; do not treat their PASS as live-provider acceptance. Android and iOS JS bundle export is not a signed device build.
+
+Real Render reverse lookup still returned 503 with provider BILLING_REQUIRED on this date; real mobile-device UAT remains outstanding. No backend code, billing or credentials were changed.

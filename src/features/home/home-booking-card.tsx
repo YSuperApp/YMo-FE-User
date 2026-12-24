@@ -8,7 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { ThemedText } from '@/components/themed-text';
 import { AppIcon } from '@/components/brand/app-icon';
 
-import { PlaceSearchField } from '@/features/places/place-search-field';
+import { PlaceSearchField, type PlaceMapPickerHandle } from '@/features/places/place-search-field';
 import { selectionMatches, type PlaceSelection } from '@/features/places/places-model';
 
 import { useBooking } from '@/features/booking/booking-provider';
@@ -32,10 +32,12 @@ export function HomeBookingCard({ compact }: { compact: boolean }) {
   const [messageKind, setMessageKind] = useState<'error' | 'info'>('error');
   const { setDraft } = useBooking();
   const pickupRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const pickupMap = useRef<PlaceMapPickerHandle>(null);
+  const destinationMap = useRef<PlaceMapPickerHandle>(null);
   const destinationRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   function reviewBooking() {
-    const error = validateJourney(pickup, destination);
+    const error = validateJourney(pickup, destination, pickupPlace, destinationPlace);
     if (error) {
       setMessageKind('error');
       setMessage(error.message);
@@ -68,16 +70,20 @@ export function HomeBookingCard({ compact }: { compact: boolean }) {
         compact={compact}
       />
       <View nativeID="ymo-home-journey" style={styles.journey}>
-        <View style={styles.timeline} accessible={false}>
-          <AppIcon name="pin" size={29} color="#0070FF" />
+        <View style={styles.timeline}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Chọn điểm đón trên bản đồ" onPress={() => pickupMap.current?.open()}
+            style={styles.mapPin}><AppIcon name="pin" size={29} color="#0070FF" /></Pressable>
           <View
-            style={[styles.timelineLine, { backgroundColor: theme.border }]}
+            accessible={false} style={[styles.timelineLine, { backgroundColor: theme.border }]}
           />
-          <AppIcon name="pin" size={29} color="#FF9400" />
+          <Pressable accessibilityRole="button" accessibilityLabel="Chọn điểm đến trên bản đồ" onPress={() => destinationMap.current?.open()}
+            style={styles.mapPin}><AppIcon name="pin" size={29} color="#FF9400" /></Pressable>
         </View>
         <View style={styles.fields}>
           <PlaceSearchField
             onPlaceSelected={setPickupPlace}
+            selectedPlace={pickupPlace}
+            mapPickerRef={pickupMap}
             label="Điểm đón"
             inputRef={pickupRef}
             floatingLabel={false}
@@ -95,6 +101,8 @@ export function HomeBookingCard({ compact }: { compact: boolean }) {
           />
           <PlaceSearchField
             onPlaceSelected={setDestinationPlace}
+            selectedPlace={destinationPlace}
+            mapPickerRef={destinationMap}
             label="Điểm đến"
             inputRef={destinationRef}
             floatingLabel={false}

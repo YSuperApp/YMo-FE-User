@@ -9,15 +9,17 @@ function decodeDraft(value: unknown): JourneyDraft | null {
   if (!value || typeof value !== 'object') return null;
   const draft = value as Partial<JourneyDraft>;
   if (draft.isExample !== false || typeof draft.pickup !== 'string' || typeof draft.destination !== 'string' ||
-    validateJourney(draft.pickup, draft.destination) || !VehicleOptions.some(v => v.id === draft.vehicleId)) return null;
+    !VehicleOptions.some(v => v.id === draft.vehicleId)) return null;
   const place = (label:string, value?:PlaceSelection): PlaceSelection | undefined => {
     if (!selectionMatches(label, value) || !['search','gps','map'].includes(value.source) ||
       !(value.placeId === null || typeof value.placeId === 'string' && value.placeId.length <= 512) ||
       !(value.address === null || typeof value.address === 'string' && value.address.length <= 1000)) return undefined;
     return {latitude:value.latitude, longitude:value.longitude, label:value.label, placeId:value.placeId, address:value.address, source:value.source};
   };
+  const pickupPlace = place(draft.pickup, draft.pickupPlace), destinationPlace = place(draft.destination, draft.destinationPlace);
+  if (validateJourney(draft.pickup, draft.destination, pickupPlace, destinationPlace)) return null;
   return {pickup:draft.pickup, destination:draft.destination, vehicleId:draft.vehicleId!, isExample:false,
-    pickupPlace:place(draft.pickup, draft.pickupPlace), destinationPlace:place(draft.destination, draft.destinationPlace)};
+    pickupPlace, destinationPlace};
 }
 
 /** Tab-scoped only; unavailable storage falls back to the in-memory booking. */

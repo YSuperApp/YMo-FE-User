@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type ComponentProps, type ComponentRef, type Ref } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { useAnchoredOverlay } from '@/components/brand/anchored-overlay';
@@ -7,19 +7,21 @@ import { ThemedText } from '@/components/themed-text';
 import { AppIcon } from '@/components/brand/app-icon';
 import { useTheme } from '@/hooks/use-theme';
 import { createAppApiClient } from '@/services/api';
-import { MapSupportsPointSelection } from '@/features/maps/map-canvas';
 import { useMapLocation } from '@/features/maps/use-map-location';
 import type { MapPoint } from '@/features/maps/map-model';
 import { createPlacesClient } from './places-client';
 import { usePlaceSearch } from './use-place-search';
-import { currentLocationSelection, type PlaceSelection, type PlaceSuggestion } from './places-model';
+import { currentLocationSelection, selectionMatches, type PlaceSelection, type PlaceSuggestion } from './places-model';
 import { PlaceMapPicker } from './place-map-picker';
 import { PlaceSearchPopup } from './place-search-popup';
 
+export type PlaceMapPickerHandle = { open: () => void };
 type Props = Omit<ComponentProps<typeof TextField>, 'trailing'> & {
   onPlaceSelected: (place: PlaceSelection) => void;
+  selectedPlace?: PlaceSelection;
+  mapPickerRef?: Ref<PlaceMapPickerHandle>;
 };
-export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, onFocus, onBlur, ...props }: Props) {
+export function PlaceSearchField({ onPlaceSelected, selectedPlace, mapPickerRef, onChangeText, value, label, onFocus, onBlur, ...props }: Props) {
   const theme = useTheme();
   const overlay = useAnchoredOverlay();
   const anchor = useRef<ComponentRef<typeof View>>(null);
@@ -33,7 +35,7 @@ export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, 
   const generation = useRef(0), mounted = useRef(false), request = useRef<AbortController | null>(null);
   const choosing = useRef(false);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const search = usePlaceSearch(client, value, sessionToken, focused && !busy);
+  const search = usePlaceSearch(client, value, sessionToken, focused && !busy && !mapOpen);
   const listId = 'place-options-' + useId().replace(/:/g, '');
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; request.current?.abort(); clearTimeout(blurTimer.current); }; }, []);
   function change(text: string) {
@@ -44,6 +46,12 @@ export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, 
   function accept(place: PlaceSelection) {
     onChangeText(place.label); onPlaceSelected(place); setFocused(false); setError(''); setCoordinateFallback(null); setSessionToken(randomUUID());
   }
+  function openMap() {
+    overlay.claim(listId);
+    generation.current++; choosing.current = false; request.current?.abort(); clearTimeout(blurTimer.current);
+    setBusy(false); setFocused(false); setError(''); setCoordinateFallback(null); setMapOpen(true);
+  }
+  useImperativeHandle(mapPickerRef, () => ({ open: openMap }));
   async function choose(item: PlaceSuggestion) {
     if (choosing.current) return;
     choosing.current = true;
@@ -74,7 +82,7 @@ export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, 
   }, '');
   const suggestions = search.suggestions;
   const safeIndex = Math.max(0, Math.min(activeIndex, suggestions.length - 1));
-  const popupStatus = busy || gps.locating ? 'loading' : focused ? search.status : 'idle';
+  const popupStatus = mapOpen ? 'idle' : busy || gps.locating ? 'loading' : focused ? search.status : 'idle';
   useLayoutEffect(() => {
     if (popupStatus === 'idle') overlay.hide(listId);
     else overlay.show({ id: listId, anchor, render: maxHeight => <PlaceSearchPopup
@@ -105,7 +113,7 @@ export function PlaceSearchField({ onPlaceSelected, onChangeText, value, label, 
     {coordinateFallback && <Pressable accessibilityRole="button" onPress={() => accept({ ...coordinateFallback,
       placeId: null, address: null, label: label + ' trên bản đồ', source: 'map' })}
       style={{ padding: 10, minHeight: 44, justifyContent: 'center' }}><ThemedText type="linkPrimary">Dùng tọa độ vị trí đã chọn</ThemedText></Pressable>}
-    {MapSupportsPointSelection && <Pressable accessibilityRole="button" onPress={() => { overlay.claim(listId); setFocused(false); setMapOpen(true); }} style={{ minHeight: 44, justifyContent: 'center' }}><ThemedText type="linkPrimary">Chọn {label.toLocaleLowerCase('vi')} trên bản đồ</ThemedText></Pressable>}
-    {mapOpen && <PlaceMapPicker title={'Chọn ' + label.toLocaleLowerCase('vi')} onClose={() => setMapOpen(false)} onPick={point => { void chooseMapCoordinate(point); }} />}
+    {!mapPickerRef && <Pressable accessibilityRole="button" onPress={openMap} style={{ minHeight: 44, justifyContent: 'center' }}><ThemedText type="linkPrimary">Chọn {label.toLocaleLowerCase('vi')} trên bản đồ</ThemedText></Pressable>}
+    {mapOpen && <PlaceMapPicker title={'Chọn ' + label.toLocaleLowerCase('vi')} initialPoint={selectionMatches(value, selectedPlace) ? selectedPlace : undefined} onClose={() => setMapOpen(false)} onPick={point => { void chooseMapCoordinate(point); }} />}
   </View>;
 }

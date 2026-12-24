@@ -18,12 +18,17 @@ export const ExampleJourney: JourneyDraft = {
   pickupDetail: 'Đường Nguyễn Văn Trỗi, TP. Biên Hòa', destinationDetail: 'Phường Quyết Thắng, TP. Biên Hòa',
 };
 export const formatFare = (amount: number) => new Intl.NumberFormat('vi-VN').format(amount) + ' đ';
-export function validateJourney(pickup: string, destination: string) {
+export function validateJourney(pickup: string, destination: string, pickupPlace?: PlaceSelection, destinationPlace?: PlaceSelection) {
   if (!pickup.trim()) return { field: 'pickup', message: 'Vui lòng nhập điểm đón.' } as const;
   if (!destination.trim()) return { field: 'destination', message: 'Vui lòng nhập điểm đến.' } as const;
   if (pickup.length > 200 || destination.length > 200) return { field: 'destination', message: 'Địa chỉ không được vượt quá 200 ký tự.' } as const;
   const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
-  if (normalize(pickup) === normalize(destination)) return { field: 'destination', message: 'Điểm đến cần khác điểm đón.' } as const;
+  const bothSelected = selectionMatches(pickup, pickupPlace) && selectionMatches(destination, destinationPlace);
+  // Provider labels (especially GPS) can be identical for different positions.
+  // Conversely, different labels must never allow a journey to the exact same coordinate.
+  const same = bothSelected ? pickupPlace.latitude === destinationPlace.latitude && pickupPlace.longitude === destinationPlace.longitude :
+    normalize(pickup) === normalize(destination);
+  if (same) return { field: 'destination', message: 'Điểm đến cần khác điểm đón.' } as const;
   return null;
 }
 
