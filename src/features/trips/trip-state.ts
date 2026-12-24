@@ -1,0 +1,8 @@
+import type { CustomerTrip } from './trip-client.ts';
+export const canCancelTrip=(trip:CustomerTrip)=>['pending-dispatch','searching','assigned','arrived'].includes(trip.status);
+export const isPollingTrip=(trip:CustomerTrip)=>['searching','assigned','arrived','in-progress'].includes(trip.status);
+export const canStartNewTrip=(trip:CustomerTrip)=>['unmatched','completed'].includes(trip.status);
+export function mergeTrip(current:CustomerTrip|null,incoming:CustomerTrip):CustomerTrip{
+  if(current&&(current.id!==incoming.id||current.version>incoming.version))return current;
+  return incoming;
+}

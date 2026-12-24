@@ -48,7 +48,7 @@ function BookingContent({authenticated}:{authenticated:boolean}) {
             style={[styles.heading, { fontSize: wide ? 34 : 23, color: wide ? '#FFFFFF' : theme.text }]}>Xác nhận đặt xe</ThemedText>
         </View>
       </View>
-      {authenticated&&booking.trip?<ActiveTripCard trip={booking.trip} busy={booking.busy} error={booking.error} onCancel={()=>void booking.cancel().then(guidance.retry)} onRefresh={()=>void booking.refresh()}/>
+      {authenticated&&booking.trip?<ActiveTripCard trip={booking.trip} busy={booking.busy} error={booking.error} onCancel={()=>void booking.cancel().then(guidance.retry)} onRefresh={()=>void booking.refresh()} onRetry={()=>{booking.retry();guidance.retry();}}/>
         :authenticated&&!booking.ready?<FeedbackState kind={booking.busy?'loading':'error'} title={booking.busy?'Đang kiểm tra chuyến':'Chưa kiểm tra được chuyến'} description={booking.error||'Vui lòng chờ trong giây lát.'} actionLabel="Kiểm tra lại" onAction={()=>void booking.refresh()}/>
         : !hydrated ? <FeedbackState kind="loading" title="Đang tải hành trình" description="Vui lòng chờ trong giây lát." />
         : !journey ? <FeedbackState kind="empty" title="Chưa có hành trình" description="Vui lòng chọn điểm đón và điểm đến để xem đường đi."

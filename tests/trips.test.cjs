@@ -21,3 +21,20 @@ test('customer trip client sends only original quote, route, request ID and cash
  const client=createTripClient(api.request);assert.deepEqual(await client.create(input),trip);assert.deepEqual(await client.active(),trip);
  assert.equal((await client.cancel(id)).status,'cancelled');assert.deepEqual(await client.detail(id),trip);assert.equal(calls.length,4);
 });
+test('Phase 07 validates owner-only driver summary and arrived state, ignores unrecognized private fields',()=>{
+ const driver={name:'Fixture driver',rating:4.8,vehicleBrand:'Fixture brand',vehicleColor:'Blue',licensePlate:'FIXTURE'};
+ const assigned={...trip,status:'assigned',version:2,driver,searchUntil:null};
+ assert.deepEqual(decodeTrip({...assigned,driver:{...driver,driverSessionId:id}}),assigned);
+ assert.equal(decodeActive({trip:{...assigned,status:'arrived'}}).status,'arrived');
+ assert.equal(decodeTrip({...trip,status:'searching',searchUntil:'2026-12-24T01:01:00Z'}).searchUntil,'2026-12-24T01:01:00Z');
+ for(const bad of [{...assigned,driver:{...driver,rating:6}},{...assigned,driver:{...driver,licensePlate:4}},{...assigned,status:'unmatched'},{...trip,searchUntil:'not a date'}])assert.throws(()=>decodeTrip(bad));
+});
+test('Phase 07 uses monotonic trip version and never permits cancellation after start',()=>{
+ const {canCancelTrip,isPollingTrip,canStartNewTrip,mergeTrip}=require('../src/features/trips/trip-state.ts');
+ for(const status of ['pending-dispatch','searching','assigned','arrived'])assert.equal(canCancelTrip({...trip,status}),true);
+ for(const status of ['in-progress','completed','unmatched','cancelled'])assert.equal(canCancelTrip({...trip,status}),false);
+ for(const status of ['searching','assigned','arrived','in-progress'])assert.equal(isPollingTrip({...trip,status}),true);
+ const unmatched={...trip,status:'unmatched',version:3};
+ assert.equal(canStartNewTrip(unmatched),true);assert.equal(isPollingTrip(unmatched),false);assert.equal(mergeTrip(unmatched,trip),unmatched);
+ assert.equal(mergeTrip(unmatched,{...trip,id:'other',version:5}),unmatched);
+});
