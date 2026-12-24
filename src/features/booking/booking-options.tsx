@@ -4,17 +4,21 @@ import { AppIcon } from '@/components/brand/app-icon';
 import { DetailModal } from '@/components/brand/detail-modal';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
-import { formatFare, VehicleOptions, type VehicleId } from './booking-model';
+import { formatFare, type VehicleId } from './booking-model';
 import { VehicleSelector } from './vehicle-selector';
+import type { RouteState } from '@/features/routes/use-journey-route';
 
-export function BookingOptions({ selected, onSelect, compact }: { selected: VehicleId; onSelect: (id: VehicleId) => void; compact: boolean }) {
+export function BookingOptions({ selected, onSelect, compact, guidance, retry }: { selected:VehicleId; onSelect:(id:VehicleId)=>void; compact:boolean; guidance:RouteState; retry:()=>void }) {
   const theme = useTheme();
   const [dialog, setDialog] = useState<'offers' | 'payment' | 'booking' | null>(null);
-  const vehicle = VehicleOptions.find(item => item.id === selected)!;
+  const quotes=guidance.kind==='ready'?guidance.quotes:[];
+  const quote=quotes.find(item=>item.serviceId===selected);
+  const expired=guidance.kind==='ready'&&guidance.fareStatus==='expired';
+  const loading=guidance.kind==='loading';
   const dialogTitle = dialog === 'offers' ? 'Mã giảm giá / ưu đãi' : dialog === 'payment' ? 'Phương thức thanh toán' : 'Đặt xe';
   return <View nativeID="ymo-booking-options" style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border, padding: compact ? 12 : 28, gap: compact ? 12 : 20 }]}>
     <ThemedText accessibilityRole="header" aria-level={2} style={[styles.heading, { fontSize: compact ? 23 : 29, lineHeight: compact ? 30 : 38 }]}>Chọn loại xe</ThemedText>
-    <VehicleSelector selected={selected} onSelect={onSelect} compact={compact} />
+    <VehicleSelector selected={selected} onSelect={onSelect} compact={compact} quotes={quotes} loading={loading} />
     <View style={[styles.preferences, compact && { marginTop: 0, gap: 6 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Mã giảm giá / ưu đãi, chưa áp dụng" onPress={() => setDialog('offers')}
         style={[styles.preference, { backgroundColor: theme.surface, borderColor: theme.border }, compact && styles.compactPreference]}>
@@ -32,11 +36,12 @@ export function BookingOptions({ selected, onSelect, compact }: { selected: Vehi
     <View style={[styles.summary, { borderTopColor: theme.border }, compact && { marginTop: 4, paddingTop: 12, gap: 8 }]}>
       <View style={styles.totalRow}>
         <ThemedText style={styles.totalLabel}>Tạm tính</ThemedText>
-        <ThemedText testID="booking-total" accessibilityLiveRegion="polite" style={[styles.total, { color: theme.primary }]}>≈ {formatFare(vehicle.referenceFare)}</ThemedText>
+        <ThemedText testID="booking-total" accessibilityLiveRegion="polite" style={[styles.total, { color: theme.primary }]}>{quote?formatFare(quote.amount):loading?'Đang tính…':'—'}</ThemedText>
       </View>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.note}>Giá tham khảo theo mẫu, chưa phải báo giá chuyến đi.</ThemedText>
-      <Pressable accessibilityRole="button" onPress={() => setDialog('booking')}
-        style={({ pressed }) => [styles.book, { opacity: pressed ? 0.8 : 1, minHeight: compact ? 52 : 64 }]}>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.note}>{quote?'Giá dự kiến theo quãng đường và loại xe, chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 5 phút.':expired?'Báo giá đã hết hạn. Vui lòng tính lại.':loading?'Đang lấy báo giá từ hệ thống.':'Chưa có báo giá. Vui lòng kiểm tra lại hành trình.'}</ThemedText>
+      {!quote&&!loading&&guidance.kind==='ready'&&<Pressable accessibilityRole="button" onPress={retry} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><ThemedText type="linkPrimary">Tính lại giá</ThemedText></Pressable>}
+      <Pressable accessibilityRole="button" disabled={!quote} accessibilityState={{disabled:!quote}} onPress={() => setDialog('booking')}
+        style={({ pressed }) => [styles.book, { opacity: !quote ? 0.5 : pressed ? 0.8 : 1, minHeight: compact ? 52 : 64 }]}>
         <AppIcon name="car" color="#FFFFFF" size={30} /><ThemedText style={styles.bookText}>Đặt xe</ThemedText>
       </Pressable>
     </View>

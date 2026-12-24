@@ -18,6 +18,9 @@ const output = path.resolve('.expo/home-browser');
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => { if (['error', 'warning'].includes(message.type())) errors.push(message.text()); });
+      await page.route('**/api/customer/quotes/preview',route=>require('./fixtures/quotes.cjs').fulfill(route));
+      await page.route('https://www.google.com/maps/embed**',route=>route.fulfill({contentType:'text/html',body:'<p>Embed fixture</p>'}));
+      await page.route('**/api/customer/places/**', route=>route.fulfill({status:route.request().method()==='OPTIONS'?204:200,headers:require('./fixtures/quotes.cjs').headers,body:route.request().method()==='OPTIONS'?'':'{"suggestions":[]}'}));
       await page.goto(origin, { waitUntil: 'networkidle' });
       await page.getByRole('heading', { level: 1, name: /Đặt xe nhanh chóng/ }).waitFor();
       const geometry = await page.evaluate(() => ({
@@ -50,7 +53,7 @@ const output = path.resolve('.expo/home-browser');
         await page.getByRole('button', { name: 'Đặt xe ngay', exact: true }).click();
         await page.getByRole('heading', { name: 'Xác nhận đặt xe', exact: true }).waitFor();
         assert.equal(new URL(page.url()).pathname, '/booking');
-        assert.ok((await page.getByTestId('booking-total').innerText()).includes('98.000'));
+        await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='75.000 đ');
         await page.screenshot({ path: path.join(output, 'confirmation.png') });
         await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
         await page.getByRole('heading', { level: 1, name: /Đặt xe nhanh chóng/ }).waitFor();

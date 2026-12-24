@@ -25,7 +25,7 @@ const sizes = [320,360,375,390,412,430,480,600,768,820,1024,1280,1366,1440,1600,
       },scenario);
       await context.route('https://maps.googleapis.com/**',route=>{sdkRequests++;return route.fulfill({contentType:'application/javascript',body:scenario==='sdk-denied'?'window.gm_authFailure();':sdk});});
       await context.route('https://www.google.com/maps/embed**',route=>route.fulfill({contentType:'text/html',body:'<p>Embed fixture</p>'}));
-      await context.route('**/api/customer/routes/preview',route=>route.fulfill({status:route.request().method()==='OPTIONS'?204:200,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type','Content-Type':'application/json'},body:route.request().method()==='OPTIONS'?'':'{"route":null}'}));
+      await context.route('**/api/customer/quotes/preview',route=>route.fulfill({status:route.request().method()==='OPTIONS'?204:200,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type','Content-Type':'application/json'},body:route.request().method()==='OPTIONS'?'':'{"route":null,"quotes":[],"fareStatus":"no-route"}'}));
 await context.route('**/api/customer/places/**',route=>{lookupRequests++;return route.fulfill({status:503,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type'},body:'{}'});});
       await page.goto(origin,{waitUntil:'networkidle'});
       const pickup=page.getByRole('combobox',{name:'Điểm đón',exact:true});

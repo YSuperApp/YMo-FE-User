@@ -8,15 +8,13 @@ import { useTheme } from '@/hooks/use-theme';
 import { MapCanvas, MapSupportsPointSelection } from '@/features/maps/map-canvas';
 import type { MapPoint, MapStatus, MapRouteStatus } from '@/features/maps/map-model';
 import { useMapLocation } from '@/features/maps/use-map-location';
-import { useJourneyRoute } from '@/features/routes/use-journey-route';
+import type { RouteState } from '@/features/routes/use-journey-route';
+import type { RouteMode } from '@/features/routes/route-model';
 import { RoutePreview } from '@/features/routes/route-preview';
-import { useIsFocused } from 'expo-router';
 
-export function BookingMap({ compact }: { compact: boolean }) {
+export function BookingMap({ compact, guidance, retry, mode }: { compact:boolean; guidance:RouteState; retry:()=>void; mode?:RouteMode }) {
   const theme = useTheme();
   const { draft } = useBooking();
-  const focused = useIsFocused();
-  const {state: guidance, retry, mode} = useJourneyRoute(draft, focused);
   const stops = journeyMapPoints(draft);
   const route = useMemo(() => journeyMapRoute(draft), [draft]);
   const [routeStatus, setRouteStatus] = useState<MapRouteStatus>('ready');

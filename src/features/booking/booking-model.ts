@@ -1,11 +1,11 @@
 import { selectionMatches, type PlaceSelection } from '../places/places-model.ts';
 import type { MapRoute } from '../maps/map-model.ts';
 
-/** Reference UI amounts, never an authoritative quote or a booking price. */
+/** Service IDs shared with the customer quote contract. Prices come from the server. */
 export const VehicleOptions = [
-  { id: 'motorbike', name: 'Xe máy', icon: 'bike', detail: '1 người', referenceFare: 28000 },
-  { id: 'car4', name: 'Ô tô 4 chỗ', icon: 'car', detail: 'Tối đa 4 người', referenceFare: 98000 },
-  { id: 'car7', name: 'Ô tô 7 chỗ', icon: 'car', detail: 'Tối đa 7 người', referenceFare: 138000 },
+  { id: 'motorbike', name: 'Xe máy', icon: 'bike', detail: '1 người' },
+  { id: 'car4', name: 'Ô tô 4 chỗ', icon: 'car', detail: 'Tối đa 4 người' },
+  { id: 'car7', name: 'Ô tô 7 chỗ', icon: 'car', detail: 'Tối đa 7 người' },
 ] as const;
 export type VehicleId = typeof VehicleOptions[number]['id'];
 export type JourneyDraft = {

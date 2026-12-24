@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/brand/app-icon';
@@ -13,6 +13,7 @@ import { BookingMap } from './booking-map';
 import { BookingOptions } from './booking-options';
 import { EditJourneyModal } from './edit-journey-modal';
 import { JourneyCard } from './journey-card';
+import { useJourneyRoute } from '@/features/routes/use-journey-route';
 
 export function BookingScreen() {
   const theme = useTheme();
@@ -20,6 +21,8 @@ export function BookingScreen() {
   const { draft, hydrated, setDraft } = useBooking();
   const [editing, setEditing] = useState(false);
   const journey = draft && !draft.isExample ? draft : null;
+  const focused=useIsFocused();
+  const guidance=useJourneyRoute(journey,focused);
   function goBack() {
     if (router.canGoBack()) router.back(); else router.replace(AppRoutes.home.href);
   }
@@ -42,12 +45,12 @@ export function BookingScreen() {
         : <View nativeID="ymo-booking-workspace" style={[styles.workspace, { flexDirection: wide ? 'row' : 'column',
         marginTop: wide ? -80 : 0, paddingHorizontal: wide ? 32 : 0, gap: wide ? 16 : 0 }]}>
         <View nativeID="ymo-booking-journey" style={[styles.journey, { padding: wide ? 14 : 0, backgroundColor: wide ? theme.surface : 'transparent', borderColor: theme.border, borderWidth: wide ? 1 : 0 }]}>
-          <BookingMap compact={!wide} />
+          <BookingMap compact={!wide} guidance={guidance.state} retry={guidance.retry} mode={guidance.mode} />
           <View nativeID="ymo-booking-addresses" style={{ marginTop: wide ? 16 : -10, marginHorizontal: wide ? 4 : 12, marginBottom: wide ? 22 : 0 }}>
             <JourneyCard journey={journey} compact={!wide} onEdit={() => setEditing(true)} />
           </View>
         </View>
-        <BookingOptions selected={journey.vehicleId} compact={!wide} onSelect={vehicleId => setDraft({ ...journey, vehicleId })} />
+        <BookingOptions guidance={guidance.state} retry={guidance.retry} selected={journey.vehicleId} compact={!wide} onSelect={vehicleId => setDraft({ ...journey, vehicleId })} />
       </View>}
     </ScrollView>
     {editing && journey && <EditJourneyModal visible journey={journey} onSave={setDraft} onClose={() => setEditing(false)} />}
