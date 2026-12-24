@@ -13,16 +13,25 @@ import { BookingMap } from './booking-map';
 import { BookingOptions } from './booking-options';
 import { EditJourneyModal } from './edit-journey-modal';
 import { JourneyCard } from './journey-card';
+import { useSession } from '@/features/session/session-provider';
+import { useCustomerBooking } from '@/features/trips/use-customer-booking';
+import { ActiveTripCard } from '@/features/trips/active-trip-card';
 import { useJourneyRoute } from '@/features/routes/use-journey-route';
 
 export function BookingScreen() {
+  const {state}=useSession();
+  const key=state.status==='active'?JSON.stringify([state.identity,state.expiresAt]):'guest';
+  return <BookingContent key={key} authenticated={state.status==='active'} />;
+}
+function BookingContent({authenticated}:{authenticated:boolean}) {
   const theme = useTheme();
   const { wide } = useLayoutMode();
   const { draft, hydrated, setDraft } = useBooking();
   const [editing, setEditing] = useState(false);
   const journey = draft && !draft.isExample ? draft : null;
   const focused=useIsFocused();
-  const guidance=useJourneyRoute(journey,focused);
+  const booking=useCustomerBooking(focused&&authenticated);
+  const guidance=useJourneyRoute(journey,focused&&(!authenticated||(booking.ready&&!booking.trip)));
   function goBack() {
     if (router.canGoBack()) router.back(); else router.replace(AppRoutes.home.href);
   }
@@ -39,7 +48,9 @@ export function BookingScreen() {
             style={[styles.heading, { fontSize: wide ? 34 : 23, color: wide ? '#FFFFFF' : theme.text }]}>Xác nhận đặt xe</ThemedText>
         </View>
       </View>
-      {!hydrated ? <FeedbackState kind="loading" title="Đang tải hành trình" description="Vui lòng chờ trong giây lát." />
+      {authenticated&&booking.trip?<ActiveTripCard trip={booking.trip} busy={booking.busy} error={booking.error} onCancel={()=>void booking.cancel().then(guidance.retry)} onRefresh={()=>void booking.refresh()}/>
+        :authenticated&&!booking.ready?<FeedbackState kind={booking.busy?'loading':'error'} title={booking.busy?'Đang kiểm tra chuyến':'Chưa kiểm tra được chuyến'} description={booking.error||'Vui lòng chờ trong giây lát.'} actionLabel="Kiểm tra lại" onAction={()=>void booking.refresh()}/>
+        : !hydrated ? <FeedbackState kind="loading" title="Đang tải hành trình" description="Vui lòng chờ trong giây lát." />
         : !journey ? <FeedbackState kind="empty" title="Chưa có hành trình" description="Vui lòng chọn điểm đón và điểm đến để xem đường đi."
           actionLabel="Chọn điểm đón và điểm đến" onAction={() => router.replace(AppRoutes.home.href)} />
         : <View nativeID="ymo-booking-workspace" style={[styles.workspace, { flexDirection: wide ? 'row' : 'column',
@@ -47,13 +58,13 @@ export function BookingScreen() {
         <View nativeID="ymo-booking-journey" style={[styles.journey, { padding: wide ? 14 : 0, backgroundColor: wide ? theme.surface : 'transparent', borderColor: theme.border, borderWidth: wide ? 1 : 0 }]}>
           <BookingMap compact={!wide} guidance={guidance.state} retry={guidance.retry} mode={guidance.mode} />
           <View nativeID="ymo-booking-addresses" style={{ marginTop: wide ? 16 : -10, marginHorizontal: wide ? 4 : 12, marginBottom: wide ? 22 : 0 }}>
-            <JourneyCard journey={journey} compact={!wide} onEdit={() => setEditing(true)} />
+            <JourneyCard journey={journey} compact={!wide} onEdit={() => {if(!booking.busy&&!booking.uncertain)setEditing(true);}} />
           </View>
         </View>
-        <BookingOptions guidance={guidance.state} retry={guidance.retry} selected={journey.vehicleId} compact={!wide} onSelect={vehicleId => setDraft({ ...journey, vehicleId })} />
+        <BookingOptions authenticated={authenticated} busy={booking.busy} blocked={authenticated&&!booking.ready} uncertain={booking.uncertain} error={booking.error|| (booking.cancelled?'Đã hủy chuyến thành công.':'')} onConfirm={quote=>void booking.submit(journey,quote)} onLogin={()=>router.push(AppRoutes.account.href)} guidance={guidance.state} retry={guidance.retry} selected={journey.vehicleId} compact={!wide} onSelect={vehicleId => setDraft({ ...journey, vehicleId })} />
       </View>}
     </ScrollView>
-    {editing && journey && <EditJourneyModal visible journey={journey} onSave={setDraft} onClose={() => setEditing(false)} />}
+    {editing && journey && !booking.trip && !booking.busy && !booking.uncertain && <EditJourneyModal visible journey={journey} onSave={setDraft} onClose={() => setEditing(false)} />}
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({

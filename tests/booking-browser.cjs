@@ -88,8 +88,8 @@ await page.route('**/api/customer/places/**', route => route.fulfill({contentTyp
         await page.getByText('Ưu đãi đang được cập nhật', { exact: true }).waitFor();
         await page.getByRole('button', { name: 'Đã hiểu', exact: true }).click();
         await page.getByRole('button', { name: 'Đặt xe', exact: true }).click();
-        await page.getByText('Dịch vụ đặt xe sắp ra mắt', { exact: true }).waitFor();
-        await page.getByRole('button', { name: 'Đã hiểu', exact: true }).click();
+        await page.getByText('Đăng nhập để đặt xe', { exact: true }).waitFor();
+        await page.getByRole('button', { name: 'Đóng', exact: true }).click();
         await page.reload({ waitUntil: 'networkidle' });
         await page.getByText('Bến xe Miền Đông', { exact: true }).waitFor();
         await page.getByText('Sân bay Tân Sơn Nhất', { exact: true }).waitFor();

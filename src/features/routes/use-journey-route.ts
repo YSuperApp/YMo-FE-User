@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { ApiError, createAppApiClient } from '@/services/api';
 import type { JourneyDraft } from '../booking/booking-model';
 import { createQuoteClient } from '../quotes/quote-client';
-import { liveQuotes, type FareQuote, type FareStatus } from '../quotes/quote-model';
+import { useSession } from '../session/session-provider';
+import { decodeQuotePreview, liveQuotes, type FareQuote, type FareStatus } from '../quotes/quote-model';
 import { routeRequest, type JourneyRoute, type RouteRequest } from './route-model';
 
 export type RouteState =
@@ -11,8 +12,10 @@ export type RouteState =
 
 export function useJourneyRoute(draft: JourneyDraft | null, enabled = true) {
   const request = routeRequest(draft);
+  const {state:session,request:privateRequest}=useSession();
+  const scope=session.status==="active"?JSON.stringify([session.identity,session.expiresAt]):null;
   // Key includes only actual endpoint representations and mode (Car4/Car7 share DRIVE).
-  const key = request && enabled ? JSON.stringify(request) : null;
+  const key = request && enabled ? JSON.stringify({request,scope}) : null;
   const [client] = useState(() => createQuoteClient(createAppApiClient));
   const [revision, setRevision] = useState({key, attempt:0});
   if (revision.key !== key) setRevision({key, attempt:revision.attempt + 1});
@@ -26,13 +29,16 @@ export function useJourneyRoute(draft: JourneyDraft | null, enabled = true) {
     const finish = (state:RouteState) => { if (active) setResult({ key, attempt, state }); };
     // Coalesce rapid mode/address edits and avoid duplicate requests from development remounts.
     const timer = setTimeout(() => {
-      void Promise.resolve().then(() => client.preview(JSON.parse(key) as RouteRequest, abort.signal)).then(
+      const parsed=JSON.parse(key) as {request:RouteRequest;scope:string|null};
+      void Promise.resolve().then(() => parsed.scope
+        ? privateRequest('/api/customer/quotes/preview',{method:'POST',body:parsed.request,signal:abort.signal,decode:value=>decodeQuotePreview(value,parsed.request.travelMode)})
+        : client.preview(parsed.request,abort.signal)).then(
         preview => finish(preview.route ? {kind:'ready', route:preview.route, quotes:liveQuotes(preview.quotes), minimumBillableDistanceMeters:preview.minimumBillableDistanceMeters, fareStatus:preview.fareStatus==='available' && !liveQuotes(preview.quotes).length?'expired':preview.fareStatus} : {kind:'no-route'}),
         error => finish({kind:error instanceof ApiError && error.status === 429 ? 'limited' : 'unavailable'}),
       );
     }, 300);
     return () => { active = false; clearTimeout(timer); abort.abort(); };
-  }, [key, attempt, client]);
+  }, [key, attempt, client, privateRequest]);
   useEffect(() => {
     if(result?.state.kind !== 'ready' || !result.state.quotes.length) return;
     const next=Math.min(...result.state.quotes.map(quote=>Date.parse(quote.expiresAt)));

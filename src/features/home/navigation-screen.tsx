@@ -8,7 +8,7 @@ import { AppRoutes } from '@/navigation/routes';
 import { useTheme } from '@/hooks/use-theme';
 
 const content = {
-  history: { title: 'Lịch sử chuyến', icon: 'history', heading: 'Hành trình của bạn bắt đầu từ đây', detail: 'Lịch sử chuyến đi sẽ hiển thị khi dịch vụ đặt xe sẵn sàng.' },
+  history: { title: 'Lịch sử chuyến', icon: 'history', heading: 'Hành trình của bạn bắt đầu từ đây', detail: 'Bạn có thể kiểm tra yêu cầu đặt xe đang chờ. Lịch sử đầy đủ sẽ được bổ sung ở giai đoạn sau.' },
   schedule: { title: 'Đặt lịch trước', icon: 'calendar', heading: 'Chủ động cho mọi hành trình', detail: 'Tính năng đặt lịch trước sẽ khả dụng khi dịch vụ đặt xe ra mắt.' },
   wallet: { title: 'Ví & Thanh toán', icon: 'wallet', heading: 'Ví YMo', detail: 'Ví và các phương thức thanh toán hiện chưa khả dụng.' },
   account: { title: 'Tài khoản', icon: 'person', heading: 'Chào mừng bạn đến với YMo', detail: 'Quản lý tài khoản và phiên đăng nhập của bạn.' },
@@ -23,6 +23,7 @@ export function NavigationScreen({ section }: { section: keyof typeof content })
       <ThemedText accessibilityRole="header" aria-level={2} style={styles.heading}>{item.heading}</ThemedText>
       <ThemedText themeColor="textSecondary">{item.detail}</ThemedText>
       {section === 'account' && <SessionPanel />}
+      {(section === 'history'||section==='account') && <Link href={AppRoutes.booking.href} style={[styles.link,{color:theme.primary}]}>Kiểm tra chuyến đang chờ</Link>}
       <Link href={AppRoutes.home.href} style={[styles.link, { color: theme.primary }]}>Về trang chủ</Link>
       <Link href={AppRoutes.services.href} style={[styles.link, { color: theme.primary }]}>Khám phá dịch vụ</Link>
     </View>
