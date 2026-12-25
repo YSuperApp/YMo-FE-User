@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createRequestHandler } from 'expo-server/adapter/vercel';
-import { createReverseGeocodingHandler, ReverseGeocodePath } from '../server/reverse-geocoding-v4.ts';
+import { createReverseGeocodingHandler, ReverseGeocodePath } from '../server/reverse-geocoding-v4.cjs';
 
 const render = createRequestHandler({
   build: path.join(process.cwd(), 'dist/server'),
