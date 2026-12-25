@@ -4,7 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const sdk=require('./fixtures/google-maps.cjs');
 const origin=process.env.YMO_BROWSER_ORIGIN||'http://localhost:8082';
-const mode='server-sdk';
+const sdkMode=process.env.YMO_BROWSER_MAP_MODE==='sdk';
+const mode=sdkMode?'server-sdk':'embed-temporary';
 const fareFixture=require('./fixtures/quotes.cjs');
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type','Content-Type':'application/json'};
 (async()=>{
@@ -40,15 +41,25 @@ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':
    await page.getByRole('radio',{name:/^Ô tô 7 chỗ,.*67\.200 đ/}).waitFor();
    assert.deepEqual(requests.map(r=>r.travelMode).sort(),['DRIVE','TWO_WHEELER']);
    for(const request of requests){assert.deepEqual(request.origin,{address:'Điểm đón A'});assert.deepEqual(request.destination,{address:'Điểm đến B'});}
-   await page.waitForFunction(()=>window.__routePath?.length===3);
-   assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),0);
+   if(sdkMode){
+    await page.waitForFunction(()=>window.__routePath?.length===3);
+    assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),0);
+   }else{
+    const frame=page.locator('iframe[data-ymo-map-mode="embed"]');
+    await frame.waitFor();
+    const params=new URL(await frame.getAttribute('src')).searchParams;
+    assert.equal(params.get('origin'),'Điểm đón A');
+    assert.equal(params.get('destination'),'Điểm đến B');
+    assert.equal(params.get('mode'),'driving');
+    await page.getByText('Bản đồ nhúng chỉ xem trước đường ô tô; tuyến đường và báo giá xe máy được tính riêng.',{exact:true}).waitFor();
+   }
    assert.equal(await page.locator('#ymo-selected-stops').count(),0);
    assert.equal(await page.getByRole('radio',{name:/^Xe máy,/}).getAttribute('aria-checked'),'true');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await page.getByRole('radio',{name:/^Ô tô 4 chỗ,/}).click();
    await page.getByText('4,2 km',{exact:true}).waitFor();
    assert.equal(await page.getByTestId('booking-total').innerText(),'58.800 đ');
-   await page.waitForFunction(()=>window.__routePath?.length===2);
+   if(sdkMode)await page.waitForFunction(()=>window.__routePath?.length===2);
    const carCalls=requests.length;assert.equal(carCalls,2,'No extra request on switching to car');
    await page.getByRole('radio',{name:/^Ô tô 7 chỗ,/}).click();
    await page.waitForTimeout(450);
@@ -59,7 +70,7 @@ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':
    await page.getByRole('radio',{name:/^Xe máy,/}).click();
    await page.getByText('12,3 km',{exact:true}).waitFor();
    assert.equal(await page.getByTestId('booking-total').innerText(),'70.398 đ');
-   await page.waitForFunction(()=>window.__routePath?.length===3);
+   if(sdkMode)await page.waitForFunction(()=>window.__routePath?.length===3);
    await page.getByRole('radio',{name:/^Ô tô 4 chỗ,/}).click();
    await page.getByText('4,2 km',{exact:true}).waitFor();
    assert.equal(requests.length,2,'Switching vehicle retains both mode responses');

@@ -4,7 +4,7 @@ const fs=require('node:fs');const path=require('node:path');const assert=require
 const origin=process.env.YMO_BROWSER_ORIGIN||'http://localhost:8081';
 const homeIntegrated=process.env.YMO_TEST_HOME_PLACES==='true';
 const evidence=process.env.YMO_PLACES_EVIDENCE_DIR||'.expo/places-evidence';
-const mapMode='sdk';
+const mapMode=process.env.YMO_BROWSER_MAP_MODE==='sdk'?'sdk':'embed';
 (async()=>{const browser=await chromium.launch({...(process.env.YMO_BROWSER_EXECUTABLE?{executablePath:process.env.YMO_BROWSER_EXECUTABLE}:{channel:'chrome'}),headless:true});const results=[];
 try{for(const width of [320,360,768,1024,1440]){
  const context=await browser.newContext({viewport:{width,height:980}});const page=await context.newPage();page.setDefaultTimeout(15000);const errors=[];let searchCalls=0,detailCalls=0,reverseCalls=0;const searchQueries=[];
@@ -40,9 +40,15 @@ await context.route('**/api/customer/places/**',async route=>{const request=rout
  await destination.fill('Sân');await page.getByRole('option',{name:'Sân bay thử nghiệm',exact:true}).waitFor();await assertStable(destination);await page.getByRole('option',{name:'Sân bay thử nghiệm',exact:true}).click();await page.waitForFunction(label=>document.querySelector('input[aria-label="'+label+'"]').value==='Sân bay thử nghiệm',homeIntegrated?'Điểm đến':'Điểm đến mới');assert.equal(detailCalls,2,'Each selection makes one details call');assert.ok(searchQueries.includes('Bế')&&searchQueries.includes('Bến'),'Autocomplete updates while typing');
  if(homeIntegrated){await page.getByRole('button',{name:'Đổi điểm đón và điểm đến',exact:true}).click();assert.equal(await pickup.inputValue(),'Sân bay thử nghiệm');await page.getByRole('button',{name:'Đổi điểm đón và điểm đến',exact:true}).click();
  await page.locator('#ymo-home-submit').click();}else await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();await page.locator('#ymo-booking-addresses').waitFor();assert.match(await page.locator('#ymo-booking-addresses').innerText(),/Bến xe thử nghiệm/);assert.match(await page.locator('#ymo-booking-addresses').innerText(),/Sân bay thử nghiệm/);assert.equal(await page.locator('#ymo-selected-stops').count(),0);assert.equal(page.url(),origin+'/booking');
- assert.ok(await page.locator('[data-ymo-map-mode="'+mapMode+'"]').count(),'Expected map mode');
- await page.waitForFunction(()=>!!window.__lastMapBounds);const bounds=await page.evaluate(()=>window.__lastMapBounds);assert.deepEqual(bounds,{north:10.82,south:10.8,east:106.72,west:106.7});
- assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),0);
+ await page.locator('[data-ymo-map-mode="'+mapMode+'"]').waitFor();
+ if(mapMode==='sdk'){
+  await page.waitForFunction(()=>!!window.__lastMapBounds);const bounds=await page.evaluate(()=>window.__lastMapBounds);assert.deepEqual(bounds,{north:10.82,south:10.8,east:106.72,west:106.7});
+  assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),0);
+ }else{
+  const params=new URL(await page.locator('#ymo-booking-map iframe').getAttribute('src')).searchParams;
+  assert.equal(params.get('origin'),'place_id:pickup');
+  assert.equal(params.get('destination'),'place_id:destination');
+ }
  await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();await page.getByRole('combobox',{name:'Điểm đón mới',exact:true}).fill('Địa chỉ nhập tay');await page.getByRole('heading',{name:'Chỉnh sửa hành trình',exact:true}).click(); await page.getByRole('listbox').waitFor({state:'hidden'});await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();assert.match(await page.locator('#ymo-booking-addresses').innerText(),/Địa chỉ nhập tay/);
  await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();await page.getByRole('button',{name:'Dùng vị trí hiện tại cho điểm đón',exact:true}).click();await page.waitForFunction(()=>document.querySelector('input[aria-label="Điểm đón mới"]').value==='Vị trí hiện tại');assert.equal(await page.getByRole('button',{name:'Dùng tọa độ vị trí đã chọn',exact:true}).count(),0);assert.equal(reverseCalls,0,'GPS must not call reverse geocoding');await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();assert.match(await page.locator('#ymo-booking-addresses').innerText(),/Vị trí hiện tại/);
  {
@@ -54,7 +60,8 @@ await context.route('**/api/customer/places/**',async route=>{const request=rout
   await page.waitForFunction(()=>document.querySelector('input[aria-label="Điểm đến mới"]').value==='Địa chỉ chọn trên bản đồ');
   await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();
   assert.match(await page.locator('#ymo-booking-addresses').innerText(),/Địa chỉ chọn trên bản đồ/);
-  await page.waitForFunction(()=>window.__lastMapBounds?.south===10.83&&window.__lastMapBounds?.west===106.73);
+  if(mapMode==='sdk')await page.waitForFunction(()=>window.__lastMapBounds?.south===10.83&&window.__lastMapBounds?.west===106.73);
+  else await page.waitForFunction(()=>new URL(document.querySelector('#ymo-booking-map iframe').src).searchParams.get('destination')==='10.83,106.73');
   await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();
   await page.getByRole('button',{name:'Chọn điểm đến trên bản đồ',exact:true}).click();
   await page.locator('[data-map-fixture="true"]').last().click({position:{x:100,y:100}});

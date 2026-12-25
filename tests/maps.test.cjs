@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const { isMapPoint } = require('../src/features/maps/map-model.ts');
 const { googleMapEmbedUrl, GoogleMapEmbedUrl } = require('../src/features/maps/google-map-embed.ts');
-const { journeyMapRoute } = require('../src/features/booking/booking-model.ts');
+const { journeyMapRoute, journeyEmbedMapRoute } = require('../src/features/booking/booking-model.ts');
 const { drawGoogleRoute } = require('../src/features/maps/google-map-route.ts');
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -129,4 +129,16 @@ test('an SDK authorization failure after script readiness is sticky across reope
   context.window.gm_authFailure();
   await assert.rejects(api.loadGoogleMaps('fixture-key'),/MAP_UNAVAILABLE/);
   assert.equal(scripts.length,1);
+});
+
+test('embed uses exact selected Place IDs, while GPS and edited text preserve their own identity', () => {
+  const pickupPlace = {latitude:10.84,longitude:106.81,label:'FPT',source:'search',placeId:'ChIJ-test-fpt'};
+  const destinationPlace = {latitude:10.73,longitude:106.70,label:'TDT',source:'map',placeId:'nearby-poi'};
+  const draft = {pickup:'FPT',destination:'TDT',isExample:false,pickupPlace,destinationPlace};
+  const params = new URL(googleMapEmbedUrl('fixture', journeyEmbedMapRoute(draft))).searchParams;
+  assert.equal(params.get('origin'),'place_id:ChIJ-test-fpt');
+  assert.equal(params.get('destination'),'10.73,106.7');
+  assert.equal(journeyEmbedMapRoute({...draft,pickup:'Changed'}).origin,'Changed');
+  assert.equal(journeyEmbedMapRoute({...draft,pickupPlace:{...pickupPlace,source:'gps'}}).origin.latitude,10.84);
+  assert.equal(journeyEmbedMapRoute({...draft,isExample:true}),undefined);
 });

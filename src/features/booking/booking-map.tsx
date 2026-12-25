@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useBooking } from './booking-provider';
-import { journeyMapPoints, journeyMapRoute } from './booking-model';
+import { journeyMapPoints, journeyEmbedMapRoute, journeyMapRoute } from './booking-model';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppIcon } from '@/components/brand/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
-import { MapCanvas } from '@/features/maps/map-canvas';
+import { MapCanvas, MapSupportsPointSelection } from '@/features/maps/map-canvas';
 import type { MapPoint, MapStatus } from '@/features/maps/map-model';
 import { useMapLocation } from '@/features/maps/use-map-location';
 import type { RouteState } from '@/features/routes/use-journey-route';
@@ -16,7 +16,7 @@ export function BookingMap({ compact, guidance, retry, mode }: { compact:boolean
   const theme = useTheme();
   const { draft } = useBooking();
   const stops = journeyMapPoints(draft);
-  const route = useMemo(() => journeyMapRoute(draft), [draft]);
+  const route = useMemo(() => MapSupportsPointSelection ? journeyMapRoute(draft) : journeyEmbedMapRoute(draft), [draft]);
   const [point, setPoint] = useState<MapPoint | null>(null);
   const [status, setStatus] = useState<MapStatus>('loading');
   const { locating, message, locate } = useMapLocation(setPoint);
@@ -26,7 +26,7 @@ export function BookingMap({ compact, guidance, retry, mode }: { compact:boolean
   return <><View nativeID="ymo-booking-map" style={[styles.map,
     compact ? { aspectRatio: 2.1, minHeight: 220, marginBottom: 12 } : { height: 410 }, { backgroundColor: theme.background }]}>
     <View style={StyleSheet.absoluteFill}><MapCanvas {...stops} route={route} serverRoute path={path} point={point} onSelect={setPoint} onStatus={setStatus} /></View>
-    {status === 'ready' && <Pressable accessibilityRole="button" accessibilityLabel="Hiển thị vị trí của tôi" disabled={locating}
+    {MapSupportsPointSelection && status === 'ready' && <Pressable accessibilityRole="button" accessibilityLabel="Hiển thị vị trí của tôi" disabled={locating}
       accessibilityState={{ disabled: locating, busy: locating }} onPress={() => { void locate(); }}
       style={[styles.locate, { backgroundColor: theme.surface, opacity: locating ? 0.6 : 1 }]}>
       <AppIcon name="history" size={20} /><ThemedText type="smallBold">{locating ? 'Đang định vị…' : 'Vị trí của tôi'}</ThemedText>
@@ -40,6 +40,7 @@ export function BookingMap({ compact, guidance, retry, mode }: { compact:boolean
       <ThemedText type="small" accessibilityLiveRegion="polite">{hint}</ThemedText>
     </View>}
   </View>
+    {!MapSupportsPointSelection && !!route && <ThemedText type="small" themeColor="textSecondary" style={{marginHorizontal:12,marginVertical:8}}>Bản đồ nhúng chỉ xem trước đường ô tô; tuyến đường và báo giá xe máy được tính riêng.</ThemedText>}
     <RoutePreview state={guidance} mode={mode} retry={retry} />
   </>;
 }

@@ -98,7 +98,7 @@ await page.route('**/api/customer/places/**', route => route.fulfill({contentTyp
         await page.getByText('Bến xe Miền Đông', { exact: true }).waitFor();
         await page.getByText('Sân bay Tân Sơn Nhất', { exact: true }).waitFor();
         assert.equal(await page.locator('#ymo-booking-example').count(), 0, 'Refresh must not replace a real journey with sample data');
-        assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),0,'No driving Embed for authoritative route');
+        assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),process.env.YMO_BROWSER_MAP_MODE==='sdk'?0:1,'Configured map mode is preserved');
         assert.equal(await page.locator('#ymo-selected-stops').count(),0,'Addresses appear only in JourneyCard');
         await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
         await page.getByRole('heading', { level: 1, name: /Đặt xe nhanh chóng/ }).waitFor();
