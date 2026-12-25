@@ -51,7 +51,10 @@ await context.route('**/api/customer/places/**',route=>{lookupRequests++;return 
       await page.waitForURL('**/booking');
       await page.getByText('Điểm đón nhập tay',{exact:true}).waitFor();
       await page.getByText('Điểm đến nhập tay',{exact:true}).waitFor();
-      assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),1);
+      assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),0);
+      if(scenario==='sdk-denied')await page.getByText('Chưa tải được bản đồ Google Maps.',{exact:true}).waitFor();
+      else await page.locator('#ymo-booking-map [data-map-fixture="true"]').waitFor();
+      assert.equal(sdkRequests,1,'No duplicate SDK request or misleading driving map');
       assert.deepEqual(errors,[]);
       results.push({scenario,status:'PASS',sdkRequests}); await context.close();
     }

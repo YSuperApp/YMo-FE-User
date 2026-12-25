@@ -4,7 +4,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatRouteDistance, formatRouteDuration, type RouteMode } from './route-model';
 import type { RouteState } from './use-journey-route';
 
-export function RoutePreview({state, mode, retry, embed}: {state:RouteState; mode?:RouteMode; retry:()=>void; embed:boolean}) {
+export function RoutePreview({state, mode, retry}: {state:RouteState; mode?:RouteMode; retry:()=>void}) {
   const theme=useTheme();
   if (state.kind==='idle') return null;
   const label=state.kind==='loading' ? 'Đang tính tuyến đường…' : state.kind==='no-route' ? 'Chưa tìm thấy tuyến đường phù hợp. Bạn có thể sửa địa chỉ.' :
@@ -21,6 +21,5 @@ export function RoutePreview({state, mode, retry, embed}: {state:RouteState; mod
     {state.kind!=='ready' && state.kind!=='loading' && <Pressable accessibilityRole="button" onPress={retry} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}>
       <ThemedText type="linkPrimary">Thử lại tuyến đường</ThemedText>
     </Pressable>}
-    {embed && mode==='TWO_WHEELER' && <ThemedText type="small" themeColor="textSecondary">Bản đồ nhúng xem trước đường ô tô; tuyến xe máy có thể khác.</ThemedText>}
   </View>;
 }

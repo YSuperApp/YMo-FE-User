@@ -7,20 +7,21 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatFare, type VehicleId } from './booking-model';
 import { VehicleSelector } from './vehicle-selector';
 import type { FareQuote } from '@/features/quotes/quote-model';
-import type { RouteState } from '@/features/routes/use-journey-route';
+import type { RouteState, VehicleFares } from '@/features/routes/route-state';
 
-export function BookingOptions({ selected, onSelect, compact, guidance, retry, authenticated, busy, blocked, uncertain, error, onConfirm, onLogin }: { selected:VehicleId; onSelect:(id:VehicleId)=>void; compact:boolean; guidance:RouteState; retry:()=>void; authenticated:boolean;busy:boolean;blocked:boolean;uncertain:boolean;error:string;onConfirm:(quote:FareQuote|null)=>void;onLogin:()=>void }) {
+export function BookingOptions({ selected, onSelect, compact, guidance, fares, retryFares, authenticated, busy, blocked, uncertain, error, onConfirm, onLogin }: { selected:VehicleId; onSelect:(id:VehicleId)=>void; compact:boolean; guidance:RouteState; fares:VehicleFares; retryFares:()=>void; authenticated:boolean;busy:boolean;blocked:boolean;uncertain:boolean;error:string;onConfirm:(quote:FareQuote|null)=>void;onLogin:()=>void }) {
   const theme = useTheme();
   const [dialog, setDialog] = useState<'offers' | 'payment' | 'booking' | null>(null);
-  const quotes=guidance.kind==='ready'?guidance.quotes:[];
-  const quote=quotes.find(item=>item.serviceId===selected);
-  const expired=guidance.kind==='ready'&&guidance.fareStatus==='expired';
-  const loading=guidance.kind==='loading';
+  const fare = fares[selected];
+  const quote = fare.status === 'available' ? fare.quote : undefined;
+  const expired = fare.status === 'expired';
+  const loading = fare.status === 'loading';
+  const hasMissingFare = Object.values(fares).some(item => item.status === 'expired' || item.status === 'unavailable');
   const disabled=busy||blocked||(!quote&&!uncertain);
   const dialogTitle = dialog === 'offers' ? 'Mã giảm giá / ưu đãi' : dialog === 'payment' ? 'Phương thức thanh toán' : 'Đặt xe';
   return <View nativeID="ymo-booking-options" style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border, padding: compact ? 12 : 28, gap: compact ? 12 : 20 }]}>
     <ThemedText accessibilityRole="header" aria-level={2} style={[styles.heading, { fontSize: compact ? 23 : 29, lineHeight: compact ? 30 : 38 }]}>Chọn loại xe</ThemedText>
-    <VehicleSelector selected={selected} onSelect={id=>{if(!busy&&!uncertain)onSelect(id);}} compact={compact} quotes={quotes} loading={loading} />
+    <VehicleSelector selected={selected} onSelect={id=>{if(!busy&&!uncertain)onSelect(id);}} compact={compact} fares={fares} />
     <View style={[styles.preferences, compact && { marginTop: 0, gap: 6 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Mã giảm giá / ưu đãi, chưa áp dụng" onPress={() => setDialog('offers')}
         style={[styles.preference, { backgroundColor: theme.surface, borderColor: theme.border }, compact && styles.compactPreference]}>
@@ -42,7 +43,7 @@ export function BookingOptions({ selected, onSelect, compact, guidance, retry, a
       </View>
       <ThemedText type="small" themeColor="textSecondary" style={styles.note}>{quote?(guidance.kind==='ready'&&guidance.minimumBillableDistanceMeters===2000?'Giá dự kiến theo loại xe và quãng đường (tối thiểu 2 km), chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 5 phút.':'Giá dự kiến theo quãng đường và loại xe, chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 5 phút.'):expired?'Báo giá đã hết hạn. Vui lòng tính lại.':loading?'Đang lấy báo giá từ hệ thống.':'Chưa có báo giá. Vui lòng kiểm tra lại hành trình.'}</ThemedText>
       {!!error&&<ThemedText accessibilityLiveRegion="polite" themeColor="textSecondary">{error}</ThemedText>}
-      {!quote&&!loading&&guidance.kind==='ready'&&<Pressable accessibilityRole="button" onPress={retry} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><ThemedText type="linkPrimary">Tính lại giá</ThemedText></Pressable>}
+      {hasMissingFare&&<Pressable accessibilityRole="button" disabled={busy||uncertain} onPress={retryFares} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><ThemedText type="linkPrimary">Tính lại giá</ThemedText></Pressable>}
       <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{disabled}} onPress={() => uncertain ? onConfirm(null) : setDialog('booking')}
         style={({ pressed }) => [styles.book, { opacity: disabled ? 0.5 : pressed ? 0.8 : 1, minHeight: compact ? 52 : 64 }]}>
         <AppIcon name="car" color="#FFFFFF" size={30} /><ThemedText style={styles.bookText}>{busy?'Đang xử lý…':uncertain?'Thử lại yêu cầu':'Đặt xe'}</ThemedText>

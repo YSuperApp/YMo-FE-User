@@ -3,10 +3,11 @@ import type { MapCanvasProps } from './map-model';
 import { googleMapEmbedUrl } from './google-map-embed';
 import { GoogleSdkCanvas } from './map-canvas-sdk.web';
 
-// The journey preview can stay in Embed mode; only an explicit picker needs the JS SDK.
+// A server-owned route must use the SDK to draw its exact polyline (including
+// TWO_WHEELER). Embed directions recalculate a different driving route and labels.
 export const MapSupportsPointSelection = process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE === 'sdk';
 export function MapCanvas(props: MapCanvasProps) {
-  return props.selectionMode || MapSupportsPointSelection ? <GoogleSdkCanvas {...props} /> : <GoogleEmbedCanvas {...props} />;
+  return props.serverRoute || props.selectionMode || MapSupportsPointSelection ? <GoogleSdkCanvas {...props} /> : <GoogleEmbedCanvas {...props} />;
 }
 const subscribeToClient = () => () => {};
 const clientSnapshot = () => true;

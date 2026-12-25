@@ -36,6 +36,10 @@ await page.route('**/api/customer/places/**', route => route.fulfill({contentTyp
       await page.getByRole('button', {name:'Đặt xe ngay',exact:true}).click();
       await page.getByText('Trường Sĩ quan Lục quân 2', { exact: true }).waitFor();
       await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='35.500 đ');
+      await page.getByRole('radio',{name:/^Ô tô 4 chỗ,.*82\.000 đ/}).waitFor();
+      await page.getByRole('radio',{name:/^Ô tô 7 chỗ,.*94\.000 đ/}).waitFor();
+      assert.equal(await page.getByText('Chọn để tính',{exact:true}).count(),0);
+      assert.equal(await page.locator('#ymo-selected-stops').count(),0);
       const geometry = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth > innerWidth,
         map: document.querySelector('#ymo-booking-map').getBoundingClientRect().toJSON(),
@@ -94,13 +98,8 @@ await page.route('**/api/customer/places/**', route => route.fulfill({contentTyp
         await page.getByText('Bến xe Miền Đông', { exact: true }).waitFor();
         await page.getByText('Sân bay Tân Sơn Nhất', { exact: true }).waitFor();
         assert.equal(await page.locator('#ymo-booking-example').count(), 0, 'Refresh must not replace a real journey with sample data');
-        const frame = page.locator('iframe[data-ymo-map-mode="embed"]');
-        if (await frame.count()) {
-          const route = new URL(await frame.getAttribute('src'));
-          assert.equal(route.pathname, '/maps/embed/v1/directions');
-          assert.equal(route.searchParams.get('origin'), 'Bến xe Miền Đông');
-          assert.equal(route.searchParams.get('destination'), 'Sân bay Tân Sơn Nhất');
-        }
+        assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),0,'No driving Embed for authoritative route');
+        assert.equal(await page.locator('#ymo-selected-stops').count(),0,'Addresses appear only in JourneyCard');
         await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
         await page.getByRole('heading', { level: 1, name: /Đặt xe nhanh chóng/ }).waitFor();
       }

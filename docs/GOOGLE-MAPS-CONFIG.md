@@ -1,3 +1,11 @@
+# Current booking map (2026-12-25)
+
+The confirmation screen always uses Maps JavaScript SDK on Web and the existing native SDK on Android/iOS to draw the selected mode's backend-authoritative path. It does not use Embed directions: Google Embed can recompute a driving route and show nearby place labels rather than the confirmed stops. The authoritative addresses are shown once in JourneyCard. Changing the selected vehicle switches its route path and quote without another request; changing endpoints invalidates both mode results. No client Routes API request is made for the booking path. `EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE` applies only to non-booking previews. The existing website-restricted `EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY` needs Maps JavaScript API access; do not move server keys into FE or change billing/restrictions without approval. If SDK authorization fails, show the map-unavailable status and retain truthful backend route and fare information; never substitute a car route for a motorcycle route.
+
+The following sections document earlier Embed and SDK checkpoints for history; they do not describe the current confirmation screen.
+
+---
+
 # Current Web renderer — official Google Share/Embed and interactive point selection
 
 Web defaults to EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=embed. Without a real booking, the public iframe shows the initial city viewport. With a real booking, it uses the official Maps Embed API `directions` mode with both selected coordinates or manually entered addresses. This requires EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY and Maps Embed API enabled/allowed for that browser key. Google manages the scripts and route rendering inside the iframe. Android/iOS keep their native Google SDK.

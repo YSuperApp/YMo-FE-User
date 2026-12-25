@@ -61,7 +61,7 @@ function BookingContent({authenticated}:{authenticated:boolean}) {
             <JourneyCard journey={journey} compact={!wide} onEdit={() => {if(!booking.busy&&!booking.uncertain)setEditing(true);}} />
           </View>
         </View>
-        <BookingOptions authenticated={authenticated} busy={booking.busy} blocked={authenticated&&!booking.ready} uncertain={booking.uncertain} error={booking.error|| (booking.cancelled?'Đã hủy chuyến thành công.':'')} onConfirm={quote=>void booking.submit(journey,quote)} onLogin={()=>router.push(AppRoutes.account.href)} guidance={guidance.state} retry={guidance.retry} selected={journey.vehicleId} compact={!wide} onSelect={vehicleId => setDraft({ ...journey, vehicleId })} />
+        <BookingOptions authenticated={authenticated} busy={booking.busy} blocked={authenticated&&!booking.ready} uncertain={booking.uncertain} error={booking.error|| (booking.cancelled?'Đã hủy chuyến thành công.':'')} onConfirm={quote=>void booking.submit(journey,quote)} onLogin={()=>router.push(AppRoutes.account.href)} guidance={guidance.state} fares={guidance.fares} retryFares={guidance.retryFares} selected={journey.vehicleId} compact={!wide} onSelect={vehicleId => setDraft({ ...journey, vehicleId })} />
       </View>}
     </ScrollView>
     {editing && journey && !booking.trip && !booking.busy && !booking.uncertain && <EditJourneyModal visible journey={journey} onSave={setDraft} onClose={() => setEditing(false)} />}

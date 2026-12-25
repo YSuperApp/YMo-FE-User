@@ -6,20 +6,21 @@ import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatFare, VehicleOptions, type VehicleId } from './booking-model';
 
-import type { FareQuote } from '@/features/quotes/quote-model';
+import type { VehicleFares } from '@/features/routes/route-state';
 
 const images = {
   motorbike: require('@/assets/booking/bike.png'),
   car4: require('@/assets/booking/car4.png'),
   car7: require('@/assets/booking/car7.png'),
 };
-export function VehicleSelector({ selected, onSelect, compact, quotes, loading }: { selected: VehicleId; onSelect: (id: VehicleId) => void; compact: boolean; quotes:FareQuote[]; loading:boolean }) {
+export function VehicleSelector({ selected, onSelect, compact, fares }: { selected: VehicleId; onSelect: (id: VehicleId) => void; compact: boolean; fares:VehicleFares }) {
   const theme = useTheme();
   return <View accessibilityRole="radiogroup" accessibilityLabel="Chọn loại xe và báo giá" style={[styles.list, compact && { gap: 8 }]}>
     {VehicleOptions.map(vehicle => {
       const active = selected === vehicle.id;
-      const quote=quotes.find(item=>item.serviceId===vehicle.id);
-      const price=quote?formatFare(quote.amount):active&&loading?'Đang tính…':active?'Chưa có giá':'Chọn để tính';
+      const fare = fares[vehicle.id];
+      const quote = fare.status === 'available' ? fare.quote : undefined;
+      const price = quote ? formatFare(quote.amount) : fare.status === 'loading' ? 'Đang tính…' : fare.status === 'expired' ? 'Hết hạn' : 'Chưa có giá';
       return <RadioOption key={vehicle.id} checked={active}
         accessibilityLabel={vehicle.name + ', ' + vehicle.detail + ', ' + (quote ? 'giá dự kiến '+price : price)}
         onSelect={() => onSelect(vehicle.id)} style={({ pressed }) => [styles.option, { backgroundColor: active ? theme.backgroundSelected : theme.surface,
