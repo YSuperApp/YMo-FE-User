@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createAppApiClient } from '@/services/api';
-import { createPlacesClient } from '@/features/places/places-client';
+import { createUserPlacesClient } from '@/features/places/create-user-places-client';
 import type { PlaceSelection } from '@/features/places/places-model';
 
 /** Resolve a display-only street label for GPS. Do not replace the selected coordinate,
@@ -9,7 +8,7 @@ export function useGpsAddress(place: PlaceSelection | undefined, ready: boolean)
   const gps = place?.source === 'gps' ? place : undefined;
   const existing = gps?.address?.trim() || null;
   const key = gps && !existing ? JSON.stringify({latitude:gps.latitude, longitude:gps.longitude}) : null;
-  const [client] = useState(() => createPlacesClient(createAppApiClient));
+  const [client] = useState(createUserPlacesClient);
   const [resolved, setResolved] = useState<{key:string; address:string|null}|null>(null);
   const done = resolved?.key === key;
   useEffect(() => {

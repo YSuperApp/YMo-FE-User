@@ -1,3 +1,9 @@
+# Optional Web DEV Demo configuration (2026-12-25)
+
+An opt-in protected Preview configuration separates the Maps JavaScript interactive key from the existing Embed key. Set EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=auto to fall back to the old authorized Embed on detectable SDK errors; the point picker never treats an iframe as interactive. The optional same-origin Vercel Geocoding v4 adapter is DEV Preview-only, disabled by default, and leaves GPS coordinates, native reverse, Places search/details, Routes and fares unchanged. See [maps-demo-dev-2026-12-25](handoffs/maps-demo-dev-2026-12-25.md) for exact configuration, limits, test gate and rollback. Do not enable on Vercel Production or use an unrestricted paid key. Owner is still waiting for a Demo Key.
+
+---
+
 # Current booking map (2026-12-25)
 
 Owner-approved temporary release: retain Web Embed and existing key after the deployed point picker returned Maps JS `Permission Denied.`. `EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=embed` uses a driving preview, visibly labeled as such; it does not represent the actual motorcycle route. Booking now requires a confirmed coordinate at both stops. Search selections use the coordinates from Places details; GPS and selected map pins use the confirmed coordinates. Typed text is a search query only. Both Embed and backend route/quote requests receive the same coordinate pair. Old unconfirmed drafts can be edited but must not obtain fares. Routes whose decoded geometry is inconsistent with the confirmed stops or reported distance fail closed. Canonical labels inside the Google iframe remain provider-controlled. The app displays its confirmed addresses once in JourneyCard. All quotes and selected-mode distance/time come from the backend, independently of Embed.

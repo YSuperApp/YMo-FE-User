@@ -69,3 +69,19 @@ test('Vercel SSR handler supports HEAD without a response body', async () => {
   assert.equal(response.status, 200);
   assert.equal(await response.text(), '');
 });
+
+test('new same-origin reverse API is routed before SSR and disabled by default', async () => {
+  const prior=process.env.GOOGLE_GEOCODING_PROVIDER;
+  try {
+    delete process.env.GOOGLE_GEOCODING_PROVIDER;
+    const response=await fetch(baseUrl+'/api/ymo/reverse-geocode',{
+      method:'POST',headers:{Origin:baseUrl,'Content-Type':'application/json'},
+      body:JSON.stringify({latitude:10.8,longitude:106.7})
+    });
+    assert.equal(response.status,503);
+    assert.deepEqual(await response.json(),{code:'GEOCODING_UNAVAILABLE'});
+    assert.match(response.headers.get('cache-control'),/no-store/);
+  } finally {
+    if(prior!==undefined) process.env.GOOGLE_GEOCODING_PROVIDER=prior;
+  }
+});

@@ -6,7 +6,7 @@ export type PlacesClient = {
   details: (placeId: string, sessionToken: string, signal?: AbortSignal) => Promise<PlaceLocation>;
   reverse: (point: MapPoint, signal?: AbortSignal) => Promise<PlaceLocation | null>;
 };
-export function createPlacesClient(api: ApiClient | (() => ApiClient)): PlacesClient {
+export function createPlacesClient(api: ApiClient | (() => ApiClient), reverseOverride?: PlacesClient['reverse']): PlacesClient {
   const request = async <T>(path: string, input: ApiRequest<T>): Promise<T> =>
     (typeof api === 'function' ? api() : api).request(path, input);
   return {
@@ -14,7 +14,7 @@ export function createPlacesClient(api: ApiClient | (() => ApiClient)): PlacesCl
       method: 'POST', body: { query: query.trim(), sessionToken }, signal, decode: decodeSuggestions }),
     details: (placeId, sessionToken, signal) => request('/api/customer/places/details', {
       method: 'POST', body: { placeId, sessionToken }, signal, decode: decodeLocation }),
-    reverse: (point, signal) => request('/api/customer/places/reverse', {
-      method: 'POST', body: { latitude: point.latitude, longitude: point.longitude }, signal, decode: decodeReverse }),
+    reverse: reverseOverride ?? ((point, signal) => request('/api/customer/places/reverse', {
+      method: 'POST', body: { latitude: point.latitude, longitude: point.longitude }, signal, decode: decodeReverse })),
   };
 }

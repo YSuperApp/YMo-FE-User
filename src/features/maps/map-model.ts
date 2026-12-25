@@ -20,6 +20,8 @@ export type MapCanvasProps = {
   /** Backend-authoritative path; do not request a second provider route in SDK mode. */
   serverRoute?: boolean;
   path?: MapPoint[];
+  /** Report the actual visible renderer (auto may fall back to Embed). */
+  onPresentationChange?: (presentation: 'sdk' | 'embed') => void;
   onRouteStatus?: (status: MapRouteStatus) => void;
   onSelect: (point: MapPoint) => void;
   onStatus: (status: MapStatus) => void;
