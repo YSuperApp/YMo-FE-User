@@ -3,7 +3,8 @@ import type { MapCanvasProps } from './map-model';
 import { googleMapEmbedUrl } from './google-map-embed';
 import { GoogleSdkCanvas } from './map-canvas-sdk.web';
 
-// The journey preview can stay in Embed mode; only an explicit picker needs the JS SDK.
+// Respect the configured map mode. Embed is a temporary driving preview;
+// the SDK can draw the actual backend route when its key is authorized.
 export const MapSupportsPointSelection = process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE === 'sdk';
 export function MapCanvas(props: MapCanvasProps) {
   return props.selectionMode || MapSupportsPointSelection ? <GoogleSdkCanvas {...props} /> : <GoogleEmbedCanvas {...props} />;

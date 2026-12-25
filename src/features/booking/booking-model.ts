@@ -46,3 +46,14 @@ export function journeyMapRoute(journey: JourneyDraft | null): MapRoute | undefi
   const { pickupPoint, destinationPoint } = journeyMapPoints(journey);
   return { origin: pickupPoint ?? journey.pickup.trim(), destination: destinationPoint ?? journey.destination.trim() };
 }
+
+/** Embed resolves search-selected POIs by exact Google Place ID, not nearby
+ * reverse-geocoded street labels. GPS/map selections keep exact coordinates. */
+export function journeyEmbedMapRoute(journey: JourneyDraft | null): MapRoute | undefined {
+  const route = journeyMapRoute(journey);
+  if (!route) return undefined;
+  const { pickupPoint, destinationPoint } = journeyMapPoints(journey);
+  const endpoint = (place: PlaceSelection | undefined, fallback: MapRoute['origin']) =>
+    place?.source === 'search' && place.placeId ? `place_id:${place.placeId}` : fallback;
+  return { origin: endpoint(pickupPoint, route.origin), destination: endpoint(destinationPoint, route.destination) };
+}

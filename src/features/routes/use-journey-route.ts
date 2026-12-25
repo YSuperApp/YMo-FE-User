@@ -3,18 +3,18 @@ import { ApiError, createAppApiClient } from '@/services/api';
 import type { JourneyDraft } from '../booking/booking-model';
 import { createQuoteClient } from '../quotes/quote-client';
 import { useSession } from '../session/session-provider';
-import { decodeQuotePreview, liveQuotes, type FareQuote, type FareStatus } from '../quotes/quote-model';
-import { routeRequest, type JourneyRoute, type RouteRequest } from './route-model';
+import { decodeQuotePreview, liveQuotes } from '../quotes/quote-model';
+import { routeRequest, type RouteRequest } from './route-model';
+import { vehicleFares, type RouteState } from './route-state';
+export type { RouteState } from './route-state';
 
-export type RouteState =
-  | { kind:'idle'|'loading'|'no-route'|'limited'|'unavailable' }
-  | { kind:'ready'; route:JourneyRoute; quotes:FareQuote[]; fareStatus:FareStatus; minimumBillableDistanceMeters?:number };
-
-export function useJourneyRoute(draft: JourneyDraft | null, enabled = true) {
+// Each mode owns its request, cancellation, result and expiry. Vehicle selection
+// never discards the other mode's quote or issues a duplicate provider request.
+function useModeJourneyRoute(draft: JourneyDraft | null, enabled: boolean) {
   const request = routeRequest(draft);
   const {state:session,request:privateRequest}=useSession();
   const scope=session.status==="active"?JSON.stringify([session.identity,session.expiresAt]):null;
-  // Key includes only actual endpoint representations and mode (Car4/Car7 share DRIVE).
+  // Key includes exact endpoint representations, mode and authentication scope.
   const key = request && enabled ? JSON.stringify({request,scope}) : null;
   const [client] = useState(() => createQuoteClient(createAppApiClient));
   const [revision, setRevision] = useState({key, attempt:0});
@@ -27,7 +27,7 @@ export function useJourneyRoute(draft: JourneyDraft | null, enabled = true) {
     const abort = new AbortController();
     let active = true;
     const finish = (state:RouteState) => { if (active) setResult({ key, attempt, state }); };
-    // Coalesce rapid mode/address edits and avoid duplicate requests from development remounts.
+    // Coalesce rapid address edits and avoid duplicate requests from development remounts.
     const timer = setTimeout(() => {
       const parsed=JSON.parse(key) as {request:RouteRequest;scope:string|null};
       void Promise.resolve().then(() => parsed.scope
@@ -53,5 +53,20 @@ export function useJourneyRoute(draft: JourneyDraft | null, enabled = true) {
   },[result]);
   // Invalidate the displayed result immediately, before the effect/request for the new route starts.
   const state: RouteState = !key ? {kind:'idle'} : revision.key === key && result?.key === key && result.attempt === attempt ? result.state : {kind:'loading'};
-  return {state, retry: () => setRevision(value => ({...value,attempt:value.attempt + 1})), mode:request?.travelMode};
+  return {state, retry: () => setRevision(value => ({...value,attempt:value.attempt + 1}))};
+}
+
+export function useJourneyRoute(draft: JourneyDraft | null, enabled = true) {
+  const bike = useModeJourneyRoute(draft ? {...draft, vehicleId:'motorbike'} : null, enabled);
+  const car = useModeJourneyRoute(draft ? {...draft, vehicleId:'car4'} : null, enabled);
+  const mode = routeRequest(draft)?.travelMode;
+  const selected = mode === 'DRIVE' ? car : bike;
+  const fares = vehicleFares(bike.state, car.state);
+  return {
+    state:selected.state, mode, fares, retry:selected.retry,
+    retryFares: () => {
+      if (fares.motorbike.status !== 'available' && fares.motorbike.status !== 'loading') bike.retry();
+      if ([fares.car4, fares.car7].some(fare => fare.status !== 'available' && fare.status !== 'loading')) car.retry();
+    },
+  };
 }

@@ -4,7 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const sdk=require('./fixtures/google-maps.cjs');
 const origin=process.env.YMO_BROWSER_ORIGIN||'http://localhost:8082';
-const mode=process.env.YMO_BROWSER_MAP_MODE||'embed';
+const sdkMode=process.env.YMO_BROWSER_MAP_MODE==='sdk';
+const mode=sdkMode?'server-sdk':'embed-temporary';
 const fareFixture=require('./fixtures/quotes.cjs');
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type','Content-Type':'application/json'};
 (async()=>{
@@ -15,7 +16,7 @@ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':
    const context=await browser.newContext({viewport:{width,height:950}}),page=await context.newPage();
    page.setDefaultTimeout(15000);
    const requests=[], errors=[], mutations=[];
-   let outcome='success', delayNext=false;
+   let outcome='success';
    page.on('pageerror',e=>errors.push(e.message));
    page.on('request',r=>{if(r.method()==='POST'&&!['/api/customer/quotes/preview','/api/customer/places/autocomplete','/api/customer/places/details'].includes(new URL(r.url()).pathname))mutations.push(new URL(r.url()).pathname);});
    await context.route('https://www.google.com/maps/embed**',r=>r.fulfill({contentType:'text/html',body:'<p>Embed fixture</p>'}));
@@ -23,10 +24,10 @@ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':
    await context.route('**/api/customer/places/**',r=>r.fulfill({status:r.request().method()==='OPTIONS'?204:200,headers,body:r.request().method()==='OPTIONS'?'':'{"suggestions":[]}'}));
    await context.route('**/api/customer/quotes/preview',async r=>{
     if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
-    const input=r.request().postDataJSON();requests.push(input);const requestedOutcome=outcome;const slow=delayNext;delayNext=false;
+    const input=r.request().postDataJSON();requests.push(input);const requestedOutcome=outcome;
     const distance=input.travelMode==='DRIVE'?4200:12345;
     const response=fareFixture.preview(input.travelMode,distance,input.travelMode==='DRIVE'?600:1560,requestedOutcome,requestedOutcome==='near-expiry'?1400:300000);
-    if(slow)await new Promise(resolve=>setTimeout(resolve,1000));
+    if(response.route && input.travelMode==='DRIVE')response.route.encodedPolyline='_p~iF~ps|U_ulLnnqC';
     await r.fulfill({status:requestedOutcome==='limited'?429:requestedOutcome==='unavailable'?503:200,headers,body:JSON.stringify(response)}).catch(()=>{});
    });
    await page.goto(origin,{waitUntil:'networkidle'});
@@ -36,31 +37,43 @@ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':
    await page.getByText('12,3 km',{exact:true}).waitFor();
    assert.equal(await page.getByTestId('route-duration').innerText(),'26 phút');
    assert.equal(await page.getByTestId('booking-total').innerText(),'70.398 đ');
-   assert.deepEqual(requests[0],{origin:{address:'Điểm đón A'},destination:{address:'Điểm đến B'},travelMode:'TWO_WHEELER'});
-   if(mode==='sdk')await page.waitForFunction(()=>window.__routePath?.length===3);
-   else assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),1);
+   await page.getByRole('radio',{name:/^Ô tô 4 chỗ,.*58\.800 đ/}).waitFor();
+   await page.getByRole('radio',{name:/^Ô tô 7 chỗ,.*67\.200 đ/}).waitFor();
+   assert.deepEqual(requests.map(r=>r.travelMode).sort(),['DRIVE','TWO_WHEELER']);
+   for(const request of requests){assert.deepEqual(request.origin,{address:'Điểm đón A'});assert.deepEqual(request.destination,{address:'Điểm đến B'});}
+   if(sdkMode){
+    await page.waitForFunction(()=>window.__routePath?.length===3);
+    assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),0);
+   }else{
+    const frame=page.locator('iframe[data-ymo-map-mode="embed"]');
+    await frame.waitFor();
+    const params=new URL(await frame.getAttribute('src')).searchParams;
+    assert.equal(params.get('origin'),'Điểm đón A');
+    assert.equal(params.get('destination'),'Điểm đến B');
+    assert.equal(params.get('mode'),'driving');
+    await page.getByText('Bản đồ nhúng chỉ xem trước đường ô tô; tuyến đường và báo giá xe máy được tính riêng.',{exact:true}).waitFor();
+   }
+   assert.equal(await page.locator('#ymo-selected-stops').count(),0);
+   assert.equal(await page.getByRole('radio',{name:/^Xe máy,/}).getAttribute('aria-checked'),'true');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await page.getByRole('radio',{name:/^Ô tô 4 chỗ,/}).click();
    await page.getByText('4,2 km',{exact:true}).waitFor();
    assert.equal(await page.getByTestId('booking-total').innerText(),'58.800 đ');
-   const carCalls=requests.length;
+   if(sdkMode)await page.waitForFunction(()=>window.__routePath?.length===2);
+   const carCalls=requests.length;assert.equal(carCalls,2,'No extra request on switching to car');
    await page.getByRole('radio',{name:/^Ô tô 7 chỗ,/}).click();
    await page.waitForTimeout(450);
    assert.equal(requests.length,carCalls,'Car4 and Car7 share one route and quote response');
    assert.equal(await page.getByTestId('booking-total').innerText(),'67.200 đ');
-   if(mode==='embed')assert.equal(await page.getByText('Đang tải đường đi…',{exact:true}).count(),0,'Unchanged Embed URL must not restart loading');
    assert.equal(await page.getByTestId('route-distance').innerText(),'4,2 km');
-   // Slow motorcycle request must never overwrite the newer car route.
-   delayNext=true;
+   // A cached, still-valid motorcycle quote and path return immediately.
    await page.getByRole('radio',{name:/^Xe máy,/}).click();
-   await page.getByText('Đang tính tuyến đường…',{exact:true}).waitFor();
-   assert.equal(await page.getByTestId('route-distance').count(),0);
-   assert.equal(await page.getByTestId('booking-total').innerText(),'Đang tính…');
-   await page.waitForTimeout(400);
+   await page.getByText('12,3 km',{exact:true}).waitFor();
+   assert.equal(await page.getByTestId('booking-total').innerText(),'70.398 đ');
+   if(sdkMode)await page.waitForFunction(()=>window.__routePath?.length===3);
    await page.getByRole('radio',{name:/^Ô tô 4 chỗ,/}).click();
    await page.getByText('4,2 km',{exact:true}).waitFor();
-   await page.waitForTimeout(900);
-   assert.equal(await page.getByTestId('route-distance').innerText(),'4,2 km');
+   assert.equal(requests.length,2,'Switching vehicle retains both mode responses');
    outcome='limited';
    await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();
    await page.getByRole('combobox',{name:'Điểm đến mới',exact:true}).fill('Điểm đến C');
@@ -78,9 +91,14 @@ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':
    outcome='success'; await page.getByRole('button',{name:'Tính lại giá',exact:true}).click();
    await page.getByText('4,2 km',{exact:true}).waitFor();
    assert.equal(await page.getByTestId('booking-total').innerText(),'58.800 đ');
-   assert.deepEqual(requests.at(-1),{origin:{address:'Điểm đón A'},destination:{address:'Điểm đến C'},travelMode:'DRIVE'});
+   assert.ok(requests.some(r=>r.travelMode==='DRIVE'&&r.destination.address==='Điểm đến C'));
+   assert.equal(await page.getByText('Chọn để tính',{exact:true}).count(),0);
    if(width===390){
-    outcome='near-expiry';await page.getByRole('radio',{name:/^Xe máy,/}).click();
+    outcome='near-expiry';
+    await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();
+    await page.getByRole('combobox',{name:'Điểm đến mới',exact:true}).fill('Điểm đến D');
+    await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();
+    await page.getByRole('radio',{name:/^Xe máy,/}).click();
     await page.getByText('12,3 km',{exact:true}).waitFor();
     assert.equal(await page.getByTestId('booking-total').innerText(),'70.398 đ');
     await page.getByText('Báo giá đã hết hạn. Vui lòng tính lại.',{exact:true}).waitFor();
@@ -97,7 +115,7 @@ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':
    await page.getByRole('button',{name:'Quay lại',exact:true}).click();
    await page.waitForFunction(()=>document.querySelector('input[aria-label="Điểm đón"]')?.value==='Điểm đón A');
    assert.equal(await page.getByRole('combobox',{name:'Điểm đón',exact:true}).inputValue(),'Điểm đón A');
-   assert.equal(await page.getByRole('combobox',{name:'Điểm đến',exact:true}).inputValue(),'Điểm đến C');
+   assert.equal(await page.getByRole('combobox',{name:'Điểm đến',exact:true}).inputValue(),width===390?'Điểm đến D':'Điểm đến C');
    assert.deepEqual(mutations,[]);assert.deepEqual(errors,[]);
    results.push({width,requests:requests.length,mode,status:'PASS'});await context.close();
   }

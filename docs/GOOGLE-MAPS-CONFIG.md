@@ -1,3 +1,12 @@
+# Current booking map (2026-12-25)
+
+Owner-approved temporary release: retain Web Embed and existing key after the deployed point picker returned Maps JS `Permission Denied.`. `EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=embed` uses a driving preview, visibly labeled as such; it does not represent the actual motorcycle route. Booking sends exact Google Place IDs for search selections, exact coordinates for GPS/map selections, and current text for manually entered addresses. Canonical labels inside the Google iframe remain provider-controlled. The app displays its confirmed addresses once in JourneyCard. All quotes and selected-mode distance/time come from the backend, independently of Embed.
+
+When Maps JavaScript authorization is available, `sdk` mode draws the selected backend path without a browser Routes request; native maps continue drawing that path. Do not change keys, billing or authorization without owner approval. Full real-map mode-switch acceptance remains deferred.
+
+The following sections document the earlier setup and testing checkpoints.
+---
+
 # Current Web renderer — official Google Share/Embed and interactive point selection
 
 Web defaults to EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=embed. Without a real booking, the public iframe shows the initial city viewport. With a real booking, it uses the official Maps Embed API `directions` mode with both selected coordinates or manually entered addresses. This requires EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY and Maps Embed API enabled/allowed for that browser key. Google manages the scripts and route rendering inside the iframe. Android/iOS keep their native Google SDK.
