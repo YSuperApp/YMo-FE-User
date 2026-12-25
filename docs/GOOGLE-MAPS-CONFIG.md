@@ -1,9 +1,10 @@
 # Current booking map (2026-12-25)
 
-The confirmation screen always uses Maps JavaScript SDK on Web and the existing native SDK on Android/iOS to draw the selected mode's backend-authoritative path. It does not use Embed directions: Google Embed can recompute a driving route and show nearby place labels rather than the confirmed stops. The authoritative addresses are shown once in JourneyCard. Changing the selected vehicle switches its route path and quote without another request; changing endpoints invalidates both mode results. No client Routes API request is made for the booking path. `EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE` applies only to non-booking previews. The existing website-restricted `EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY` needs Maps JavaScript API access; do not move server keys into FE or change billing/restrictions without approval. If SDK authorization fails, show the map-unavailable status and retain truthful backend route and fare information; never substitute a car route for a motorcycle route.
+Owner-approved temporary release: retain Web Embed and existing key after the deployed point picker returned Maps JS `Permission Denied.`. `EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=embed` uses a driving preview, visibly labeled as such; it does not represent the actual motorcycle route. Booking sends exact Google Place IDs for search selections, exact coordinates for GPS/map selections, and current text for manually entered addresses. Canonical labels inside the Google iframe remain provider-controlled. The app displays its confirmed addresses once in JourneyCard. All quotes and selected-mode distance/time come from the backend, independently of Embed.
 
-The following sections document earlier Embed and SDK checkpoints for history; they do not describe the current confirmation screen.
+When Maps JavaScript authorization is available, `sdk` mode draws the selected backend path without a browser Routes request; native maps continue drawing that path. Do not change keys, billing or authorization without owner approval. Full real-map mode-switch acceptance remains deferred.
 
+The following sections document the earlier setup and testing checkpoints.
 ---
 
 # Current Web renderer — official Google Share/Embed and interactive point selection
