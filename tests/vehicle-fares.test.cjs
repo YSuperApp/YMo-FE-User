@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {vehicleFares} = require('../src/features/routes/route-state.ts');
+const {vehicleFares,routeFailure,routeFailureMessage} = require('../src/features/routes/route-state.ts');
 const {decodeQuotePreview} = require('../src/features/quotes/quote-model.ts');
 const {preview} = require('./fixtures/quotes.cjs');
 const ready = (mode, meters, outcome='success') => ({kind:'ready', ...decodeQuotePreview(preview(mode,meters,800,outcome),mode)});
@@ -33,4 +33,19 @@ test('expiry of one car token and wrong-mode responses never enable the wrong fa
   assert.equal(vehicleFares({...bike,quotes:[],fareStatus:'expired'},car).motorbike.status,'expired');
   const wrong=vehicleFares(car,bike);
   assert.deepEqual(Object.values(wrong).map(f=>f.status),['unavailable','unavailable','unavailable']);
+});
+
+test('route failure categories distinguish timeout, network, quota, invalid input and provider failure',()=>{
+ const {ApiError}=require('../src/services/api/errors.ts');
+ for(const [err,reason,word] of [
+  [new ApiError('timeout'),'timeout','quá lâu'], [new ApiError('network'),'network','kết nối'],
+  [new ApiError('http',503),'service','gián đoạn'],[new ApiError('http',400),'invalid-journey','Hành trình'],
+  [new ApiError('invalid-response'),'invalid-response','không hợp lệ'],
+  [new ApiError('http',401),'session','Phiên'],
+ ]){
+  const state=routeFailure(err);assert.equal(state.kind,'unavailable');assert.equal(state.reason,reason);
+  assert.ok(routeFailureMessage(state).includes(word));
+ }
+ assert.equal(routeFailure(new ApiError('http',429)).kind,'limited');
+ assert.equal(routeFailureMessage(routeFailure(Error('private internals'))).includes('private'),false);
 });

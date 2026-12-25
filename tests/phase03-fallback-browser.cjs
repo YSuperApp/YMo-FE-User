@@ -9,7 +9,7 @@ const sizes = [320,360,375,390,412,430,480,600,768,820,1024,1280,1366,1440,1600,
   const browser = await chromium.launch({headless:true,...(process.env.YMO_BROWSER_EXECUTABLE ? {executablePath:process.env.YMO_BROWSER_EXECUTABLE} : {channel:'chrome'})});
   const results = [];
   try {
-    for (const scenario of ['denied','unavailable','timeout','sdk-denied']) {
+    for (const scenario of ['denied','unavailable','timeout','coarse','sdk-denied']) {
       const context = await browser.newContext({viewport:{width:390,height:844}});
       const page = await context.newPage(); page.setDefaultTimeout(15000);
       let sdkRequests=0,lookupRequests=0; const errors=[];
@@ -19,7 +19,7 @@ const sizes = [320,360,375,390,412,430,480,600,768,820,1024,1280,1366,1440,1600,
         navigator.geolocation.getCurrentPosition = (success,error)=>{
           if(scenario==='timeout') return;
           if(scenario==='denied'||scenario==='unavailable') setTimeout(()=>error({code:scenario==='denied'?1:2,message:'fixture'}),0);
-          else setTimeout(()=>success({coords:{latitude:10.8,longitude:106.7,accuracy:8,altitude:null,altitudeAccuracy:null,heading:null,speed:null},timestamp:Date.now()}),0);
+          else setTimeout(()=>success({coords:{latitude:10.8,longitude:106.7,accuracy:scenario==='coarse'?1800:8,altitude:null,altitudeAccuracy:null,heading:null,speed:null},timestamp:Date.now()}),0);
         };
         if(scenario==='timeout'){const timer=window.setTimeout;window.setTimeout=(fn,ms,...args)=>timer(fn,ms===15000?120:ms,...args);}
       },scenario);
@@ -41,7 +41,7 @@ await context.route('**/api/customer/places/**',route=>{lookupRequests++;return 
       } else {
         const gps=page.getByRole('button',{name:'Dùng vị trí hiện tại cho điểm đón',exact:true});
         await gps.click();
-        await page.getByText(scenario==='denied' ? /Chưa có quyền vị trí/ : /Chưa lấy được vị trí/).waitFor();
+        await page.getByText(scenario==='denied' ? /Chưa có quyền vị trí/ : scenario==='coarse' ? /Vị trí GPS chưa đủ chính xác/ : /Chưa lấy được vị trí/).waitFor();
         assert.equal(await pickup.inputValue(),''); assert.equal(await gps.isDisabled(),false);
         assert.equal(lookupRequests,0,'GPS failure must not call place APIs');
       }

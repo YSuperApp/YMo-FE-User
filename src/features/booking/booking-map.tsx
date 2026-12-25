@@ -40,7 +40,7 @@ export function BookingMap({ compact, guidance, retry, mode }: { compact:boolean
       <ThemedText type="small" accessibilityLiveRegion="polite">{hint}</ThemedText>
     </View>}
   </View>
-    {!MapSupportsPointSelection && !!route && <ThemedText type="small" themeColor="textSecondary" style={{marginHorizontal:12,marginVertical:8}}>Bản đồ nhúng chỉ xem trước đường ô tô; tuyến đường và báo giá xe máy được tính riêng.</ThemedText>}
+    {!MapSupportsPointSelection && !!route && <ThemedText type="small" themeColor="textSecondary" style={{marginHorizontal:12,marginVertical:8}}>Bản đồ nhúng chỉ xem trước đường ô tô; tuyến đường và báo giá xe máy được tính riêng.{(stops.pickupPoint?.source==='gps' || stops.destinationPoint?.source==='gps') ? ' Google có thể hiển thị tên địa điểm gần tọa độ GPS.' : ''}</ThemedText>}
     <RoutePreview state={guidance} mode={mode} retry={retry} />
   </>;
 }
