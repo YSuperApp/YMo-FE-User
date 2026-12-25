@@ -1,5 +1,5 @@
 // Opt-in live DEV acceptance. Exactly one quote pair for two public landmarks, plus
-// one optional GPS-label reverse lookup. Never logs tokens or places a ride.
+// one autocomplete/details selection and one optional GPS-label reverse lookup. Never logs tokens or places a ride.
 const assert=require('node:assert/strict');
 const {chromium}=require(process.env.YMO_PLAYWRIGHT_MODULE||'playwright');
 if(process.env.YMO_APPROVED_LIVE_QUOTES!=='true')throw Error('Live provider usage requires explicit approval; run synthetic tests otherwise.');
@@ -20,7 +20,7 @@ const fareText=n=>new Intl.NumberFormat('vi-VN').format(n)+' đ';
   // configured network proxy; preserve actual status/body/CORS, never synthesize fares.
   if(process.env.YMO_LIVE_QUOTE_RELAY==='true'){
    assert.ok(['localhost','127.0.0.1'].includes(new URL(origin).hostname),'Relay is local build acceptance only');
-   const paths=new Set(['/api/customer/quotes/preview','/api/customer/places/autocomplete','/api/customer/places/reverse']);
+   const paths=new Set(['/api/customer/quotes/preview','/api/customer/places/autocomplete','/api/customer/places/details','/api/customer/places/reverse']);
    await context.route('https://ymo-be-devt.onrender.com/api/customer/**',async route=>{
     const r=route.request(),url=new URL(r.url());
     assert.ok(paths.has(url.pathname),'Only scoped read-only preview/lookup endpoints may be relayed');
@@ -49,7 +49,15 @@ const fareText=n=>new Intl.NumberFormat('vi-VN').format(n)+' đ';
   await page.getByRole('button',{name:'Dùng vị trí hiện tại cho điểm đón',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('input[aria-label="Điểm đón"]')?.value==='Vị trí hiện tại');
   await page.getByRole('combobox',{name:'Điểm đến',exact:true}).fill('Đại học Tôn Đức Thắng, TP.HCM');
-  await page.getByRole('heading',{name:/Đặt xe nhanh chóng/}).click();
+  const option=page.getByRole('option',{name:/Đại học Tôn Đức Thắng.*(Hồ Chí Minh|HCM|Quận 7|Tân Phong|Nguyễn Hữu Thọ)/i}).first();
+  const chosenLabel=await option.getAttribute('aria-label');
+  const detailPromise=page.waitForResponse(r=>r.url().endsWith('/api/customer/places/details')&&r.request().method()==='POST');
+  await option.click();
+  const detail=await detailPromise;assert.equal(detail.status(),200);
+  const {latitude,longitude}=await detail.json();
+  // HCMC campus vicinity only: avoid accepting another city in a live test.
+  assert.ok(latitude>10.6&&latitude<10.9&&longitude>106.5&&longitude<106.9);
+  await page.waitForFunction(label=>document.querySelector('input[aria-label="Điểm đến"]')?.value===label && !document.querySelector('[role="listbox"]'),chosenLabel);
   const results=Promise.all(['TWO_WHEELER','DRIVE'].map(mode=>page.waitForResponse(r=>r.url().endsWith('/api/customer/quotes/preview')&&r.request().method()==='POST'&&r.request().postDataJSON().travelMode===mode,{timeout:55000}).then(async response=>{
    assert.equal(response.status(),200,mode+' real server status');
    const body=await response.json();assert.equal(body.fareStatus,'available',mode);
@@ -73,7 +81,7 @@ const fareText=n=>new Intl.NumberFormat('vi-VN').format(n)+' đ';
    await page.waitForFunction(expected=>document.querySelector('[data-testid="booking-total"]')?.textContent===expected,fareText(fares[id]));
   }
   assert.deepEqual(requests.map(r=>r.travelMode).sort(),['DRIVE','TWO_WHEELER']);
-  for(const request of requests){assert.deepEqual(request.origin,gps);assert.deepEqual(request.destination,{address:'Đại học Tôn Đức Thắng, TP.HCM'});}
+  for(const request of requests){assert.deepEqual(request.origin,gps);assert.deepEqual(request.destination,{latitude,longitude});}
   assert.equal(await page.locator('#ymo-selected-stops').count(),0);
   const params=new URL(await page.locator('#ymo-booking-map iframe').getAttribute('src')).searchParams;
   assert.equal(params.get('origin'),'10.84077,106.81004');

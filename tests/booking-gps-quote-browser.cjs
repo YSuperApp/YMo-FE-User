@@ -1,3 +1,4 @@
+const {attachRoute,choose,destination}=require('./fixtures/confirmed-places.cjs');
 // Synthetic regression: slow quotes, exact GPS coordinates and optional reverse address.
 // No live provider calls or trips. Use booking-live-quote-browser.cjs for real DEV quote acceptance.
 const {chromium}=require(process.env.YMO_PLAYWRIGHT_MODULE||'playwright');
@@ -26,11 +27,12 @@ const gps={latitude:10.84077,longitude:106.81004};
     const mode=body.travelMode;
     if(scenario==='slow-success'&&mode==='DRIVE')await new Promise(resolve=>setTimeout(resolve,13000));
     settled++;
-    await r.fulfill({status:200,headers,body:JSON.stringify(preview(mode,mode==='DRIVE'?4200:6000,mode==='DRIVE'?600:800))});
+    await r.fulfill({status:200,headers,body:JSON.stringify(attachRoute(preview(mode,mode==='DRIVE'?4200:6000,mode==='DRIVE'?600:800),body,mode))});
    });
    await context.route('**/api/customer/places/**',async r=>{
     if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
-    if(r.request().url().endsWith('/autocomplete'))return r.fulfill({status:200,headers,body:'{"suggestions":[]}'});
+    if(r.request().url().endsWith('/autocomplete'))return r.fulfill({status:200,headers,body:JSON.stringify({suggestions:[{placeId:'dest',label:'Điểm đến thử'}]})});
+    if(r.request().url().endsWith('/details'))return r.fulfill({status:200,headers,body:JSON.stringify({placeId:'dest',address:'Điểm đến thử',...destination})});
     assert.ok(r.request().url().endsWith('/reverse'));assert.equal(settled,2,'GPS label waits for fare previews');
     reverseCalls.push(r.request().postDataJSON());assert.deepEqual(reverseCalls[0],gps);
     const body=scenario==='slow-success'?{location:{placeId:'fixture-nearby',address:'Địa chỉ tham chiếu thử nghiệm',latitude:10.9,longitude:106.9}}:{code:'PLACES_UNAVAILABLE'};
@@ -39,7 +41,7 @@ const gps={latitude:10.84077,longitude:106.81004};
    await page.goto(origin,{waitUntil:'networkidle'});
    await page.getByRole('button',{name:'Dùng vị trí hiện tại cho điểm đón',exact:true}).click();
    await page.waitForFunction(()=>document.querySelector('input[aria-label="Điểm đón"]')?.value==='Vị trí hiện tại');
-   await page.getByRole('combobox',{name:'Điểm đến',exact:true}).fill('Điểm đến thử');
+   await choose(page,'Điểm đến','Điểm đến thử');
    await page.getByRole('button',{name:'Đặt xe ngay',exact:true}).click();
    await page.waitForURL('**/booking');
    await page.getByText('35.500 đ',{exact:true}).first().waitFor();
@@ -61,7 +63,7 @@ const gps={latitude:10.84077,longitude:106.81004};
    const params=new URL(await page.locator('#ymo-booking-map iframe').getAttribute('src')).searchParams;
    assert.equal(params.get('origin'),'10.84077,106.81004','Reverse-geocoded label must never move GPS');
    assert.deepEqual(quotes.map(q=>q.travelMode).sort(),['DRIVE','TWO_WHEELER']);
-   for(const quote of quotes){assert.deepEqual(quote.origin,gps);assert.deepEqual(quote.destination,{address:'Điểm đến thử'});}
+   for(const quote of quotes){assert.deepEqual(quote.origin,gps);assert.deepEqual(quote.destination,destination);}
    await page.getByRole('radio',{name:/^Ô tô 4 chỗ,/}).click();
    assert.equal(await page.getByTestId('booking-total').innerText(),'58.800 đ');
    assert.equal(await page.getByTestId('route-distance').innerText(),'4,2 km');

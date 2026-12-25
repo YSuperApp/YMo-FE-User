@@ -13,7 +13,7 @@ import { selectionMatches, type PlaceSelection } from '@/features/places/places-
 
 import { useBooking } from '@/features/booking/booking-provider';
 import {
-  validateJourney,
+  validateConfirmedJourney,
   VehicleOptions,
 } from '@/features/booking/booking-model';
 import { AppRoutes } from '@/navigation/routes';
@@ -45,7 +45,7 @@ export function HomeBookingCard({ compact }: { compact: boolean }) {
   const destinationRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   function reviewBooking() {
-    const error = validateJourney(pickup, destination, pickupPlace, destinationPlace);
+    const error = validateConfirmedJourney(pickup, destination, pickupPlace, destinationPlace);
     if (error) {
       setMessageKind('error');
       setMessage(error.message);

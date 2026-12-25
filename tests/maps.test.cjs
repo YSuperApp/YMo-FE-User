@@ -43,12 +43,14 @@ test('no route or a denied provider reports a route error without drawing a fake
   }
 });
 
-test('a real booking requests directions for both addresses instead of the fixed city map', () => {
-  const route = journeyMapRoute({pickup:'Đại học FPT HCM', destination:'Đại học Tôn Đức Thắng Hồ Chí Minh', isExample:false});
+test('a confirmed booking requests directions for both exact coordinates instead of independently resolving names', () => {
+  const draft={pickup:'Đại học FPT HCM', destination:'Đại học Tôn Đức Thắng Hồ Chí Minh', isExample:false,pickupPlace:{latitude:10.84,longitude:106.81,label:'Đại học FPT HCM'},destinationPlace:{latitude:10.73,longitude:106.7,label:'Đại học Tôn Đức Thắng Hồ Chí Minh'}};
+  const route = journeyMapRoute(draft);
+  assert.equal(journeyMapRoute({...draft,pickupPlace:undefined}),undefined);
   const url = new URL(googleMapEmbedUrl('fixture-key', route));
   assert.equal(url.pathname, '/maps/embed/v1/directions');
-  assert.equal(url.searchParams.get('origin'), 'Đại học FPT HCM');
-  assert.equal(url.searchParams.get('destination'), 'Đại học Tôn Đức Thắng Hồ Chí Minh');
+  assert.equal(url.searchParams.get('origin'), '10.84,106.81');
+  assert.equal(url.searchParams.get('destination'), '10.73,106.7');
   assert.equal(url.searchParams.get('mode'), 'driving');
   assert.equal(url.searchParams.get('language'), 'vi');
   assert.notEqual(url.href, GoogleMapEmbedUrl);
@@ -56,9 +58,9 @@ test('a real booking requests directions for both addresses instead of the fixed
 
 test('route prefers selected coordinates, invalidates edited ones and never routes example data', () => {
   const pickupPlace = {latitude:10.84, longitude:106.81, label:'FPT'};
-  const draft = {pickup:'FPT', destination:'Tôn Đức Thắng', isExample:false, pickupPlace};
+  const draft = {pickup:'FPT', destination:'Tôn Đức Thắng', isExample:false, pickupPlace,destinationPlace:{latitude:10.73,longitude:106.7,label:'Tôn Đức Thắng'}};
   assert.equal(new URL(googleMapEmbedUrl('fixture', journeyMapRoute(draft))).searchParams.get('origin'), '10.84,106.81');
-  assert.equal(journeyMapRoute({...draft,pickup:'New address'}).origin, 'New address');
+  assert.equal(journeyMapRoute({...draft,pickup:'New address'}), undefined);
   assert.equal(journeyMapRoute({...draft,isExample:true}), undefined);
   assert.equal(journeyMapRoute(null), undefined);
   assert.equal(journeyMapRoute({...draft,destination:' '}), undefined);
@@ -131,14 +133,14 @@ test('an SDK authorization failure after script readiness is sticky across reope
   assert.equal(scripts.length,1);
 });
 
-test('embed uses exact selected Place IDs, while GPS and edited text preserve their own identity', () => {
+test('embed uses the same coordinates as the quote across search, GPS and map selections', () => {
   const pickupPlace = {latitude:10.84,longitude:106.81,label:'FPT',source:'search',placeId:'ChIJ-test-fpt'};
   const destinationPlace = {latitude:10.73,longitude:106.70,label:'TDT',source:'map',placeId:'nearby-poi'};
   const draft = {pickup:'FPT',destination:'TDT',isExample:false,pickupPlace,destinationPlace};
   const params = new URL(googleMapEmbedUrl('fixture', journeyEmbedMapRoute(draft))).searchParams;
-  assert.equal(params.get('origin'),'place_id:ChIJ-test-fpt');
+  assert.equal(params.get('origin'),'10.84,106.81');
   assert.equal(params.get('destination'),'10.73,106.7');
-  assert.equal(journeyEmbedMapRoute({...draft,pickup:'Changed'}).origin,'Changed');
+  assert.equal(journeyEmbedMapRoute({...draft,pickup:'Changed'}),undefined);
   assert.equal(journeyEmbedMapRoute({...draft,pickupPlace:{...pickupPlace,source:'gps'}}).origin.latitude,10.84);
   assert.equal(journeyEmbedMapRoute({...draft,isExample:true}),undefined);
 });

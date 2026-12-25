@@ -1,3 +1,4 @@
+const {choose,fulfillPlace,pointFor,reset,attachRoute}=require('./fixtures/confirmed-places.cjs');
 // Run against the local exported SSR preview. Uses the same opt-in browser tooling as other browser checks.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -20,7 +21,8 @@ const output = path.resolve('.expo/home-browser');
       page.on('console', message => { if (['error', 'warning'].includes(message.type())) errors.push(message.text()); });
       await page.route('**/api/customer/quotes/preview',route=>require('./fixtures/quotes.cjs').fulfill(route));
       await page.route('https://www.google.com/maps/embed**',route=>route.fulfill({contentType:'text/html',body:'<p>Embed fixture</p>'}));
-      await page.route('**/api/customer/places/**', route=>route.fulfill({status:route.request().method()==='OPTIONS'?204:200,headers:require('./fixtures/quotes.cjs').headers,body:route.request().method()==='OPTIONS'?'':'{"suggestions":[]}'}));
+      await page.route('**/api/customer/places/**',fulfillPlace);
+      reset();
       await page.goto(origin, { waitUntil: 'networkidle' });
       await page.getByRole('heading', { level: 1, name: /Đặt xe nhanh chóng/ }).waitFor();
       const geometry = await page.evaluate(() => ({
@@ -43,8 +45,8 @@ const output = path.resolve('.expo/home-browser');
       if (name === 'mobile') {
         await page.getByRole('button', { name: 'Đặt xe ngay', exact: true }).click();
         await page.getByText('Vui lòng nhập điểm đón.', { exact: true }).waitFor();
-        await page.getByRole('combobox', { name: 'Điểm đón', exact: true }).fill('Trường Sĩ quan Lục quân 2');
-        await page.getByRole('combobox', { name: 'Điểm đến', exact: true }).fill('Ga Biên Hòa');
+        await choose(page,'Điểm đón','Trường Sĩ quan Lục quân 2');
+        await choose(page,'Điểm đến','Ga Biên Hòa');
         await page.getByRole('button', { name: 'Đổi điểm đón và điểm đến' }).click();
         assert.equal(await page.getByRole('combobox', { name: 'Điểm đón', exact: true }).inputValue(), 'Ga Biên Hòa');
         assert.equal(await page.getByRole('combobox', { name: 'Điểm đến', exact: true }).inputValue(), 'Trường Sĩ quan Lục quân 2');

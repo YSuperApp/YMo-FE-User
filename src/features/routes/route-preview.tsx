@@ -17,7 +17,7 @@ export function RoutePreview({state, mode, retry}: {state:RouteState; mode?:Rout
       </View>
       <ThemedText type="small" themeColor="textSecondary">Google Maps · Chưa tính giao thông trực tiếp</ThemedText>
     </> : <ThemedText accessibilityLiveRegion="polite" type="small">{label}</ThemedText>}
-    {state.kind!=='ready' && state.kind!=='loading' && <Pressable accessibilityRole="button" onPress={retry} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}>
+    {state.kind!=='ready' && state.kind!=='loading' && state.kind!=='unconfirmed' && <Pressable accessibilityRole="button" onPress={retry} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}>
       <ThemedText type="linkPrimary">Thử lại tuyến đường</ThemedText>
     </Pressable>}
   </View>;

@@ -4,7 +4,7 @@ import type { JourneyDraft } from '../booking/booking-model';
 import { createQuoteClient, QuotePreviewTimeoutMs } from '../quotes/quote-client';
 import { useSession } from '../session/session-provider';
 import { decodeQuotePreview, liveQuotes } from '../quotes/quote-model';
-import { routeRequest, type RouteRequest } from './route-model';
+import { routeRequest, routeMatchesConfirmedStops, type RouteRequest } from './route-model';
 import { vehicleFares, routeFailure, type RouteState } from './route-state';
 export type { RouteState } from './route-state';
 
@@ -33,7 +33,7 @@ function useModeJourneyRoute(draft: JourneyDraft | null, enabled: boolean) {
       void Promise.resolve().then(() => parsed.scope
         ? privateRequest('/api/customer/quotes/preview',{method:'POST',body:parsed.request,signal:abort.signal,timeoutMs:QuotePreviewTimeoutMs,decode:value=>decodeQuotePreview(value,parsed.request.travelMode)})
         : client.preview(parsed.request,abort.signal)).then(
-        preview => finish(preview.route ? {kind:'ready', route:preview.route, quotes:liveQuotes(preview.quotes), minimumBillableDistanceMeters:preview.minimumBillableDistanceMeters, fareStatus:preview.fareStatus==='available' && !liveQuotes(preview.quotes).length?'expired':preview.fareStatus} : {kind:'no-route'}),
+        preview => finish(preview.route && !routeMatchesConfirmedStops(preview.route,parsed.request) ? {kind:'mismatch'} : preview.route ? {kind:'ready', route:preview.route, quotes:liveQuotes(preview.quotes), minimumBillableDistanceMeters:preview.minimumBillableDistanceMeters, fareStatus:preview.fareStatus==='available' && !liveQuotes(preview.quotes).length?'expired':preview.fareStatus} : {kind:'no-route'}),
         error => finish(routeFailure(error)),
       );
     }, 300);
@@ -52,7 +52,7 @@ function useModeJourneyRoute(draft: JourneyDraft | null, enabled: boolean) {
     return ()=>clearTimeout(timer);
   },[result]);
   // Invalidate the displayed result immediately, before the effect/request for the new route starts.
-  const state: RouteState = !key ? {kind:'idle'} : revision.key === key && result?.key === key && result.attempt === attempt ? result.state : {kind:'loading'};
+  const state: RouteState = !key ? {kind:draft && !draft.isExample && !request && enabled ? 'unconfirmed' : 'idle'} : revision.key === key && result?.key === key && result.attempt === attempt ? result.state : {kind:'loading'};
   return {state, retry: () => setRevision(value => ({...value,attempt:value.attempt + 1}))};
 }
 
