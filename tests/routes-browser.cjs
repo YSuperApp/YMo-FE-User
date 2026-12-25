@@ -78,12 +78,12 @@ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':
    await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();
    await page.getByRole('combobox',{name:'Điểm đến mới',exact:true}).fill('Điểm đến C');
    await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();
-   await page.getByText('Dịch vụ tuyến đường đang tạm giới hạn.',{exact:true}).waitFor();
+   await page.locator('#ymo-route-preview').getByText('Dịch vụ tuyến đường đang tạm giới hạn.',{exact:true}).waitFor();
    assert.equal(await page.getByTestId('route-distance').count(),0);
    outcome='no-route'; await page.getByRole('button',{name:'Thử lại tuyến đường',exact:true}).click();
-   await page.getByText(/Chưa tìm thấy tuyến đường phù hợp/).waitFor();
+   await page.locator('#ymo-route-preview').getByText(/Chưa tìm thấy tuyến đường phù hợp/).waitFor();
    outcome='unavailable'; await page.getByRole('button',{name:'Thử lại tuyến đường',exact:true}).click();
-   await page.getByText('Chưa tính được khoảng cách và thời gian di chuyển.',{exact:true}).waitFor();
+   await page.locator('#ymo-route-preview').getByText('Dịch vụ báo giá đang tạm thời gián đoạn. Vui lòng thử lại.',{exact:true}).waitFor();
    outcome='fare-unavailable'; await page.getByRole('button',{name:'Thử lại tuyến đường',exact:true}).click();
    await page.getByText('4,2 km',{exact:true}).waitFor();
    assert.equal(await page.getByTestId('booking-total').innerText(),'—');

@@ -7,7 +7,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatFare, type VehicleId } from './booking-model';
 import { VehicleSelector } from './vehicle-selector';
 import type { FareQuote } from '@/features/quotes/quote-model';
-import type { RouteState, VehicleFares } from '@/features/routes/route-state';
+import { routeFailureMessage, type RouteState, type VehicleFares } from '@/features/routes/route-state';
 
 export function BookingOptions({ selected, onSelect, compact, guidance, fares, retryFares, authenticated, busy, blocked, uncertain, error, onConfirm, onLogin }: { selected:VehicleId; onSelect:(id:VehicleId)=>void; compact:boolean; guidance:RouteState; fares:VehicleFares; retryFares:()=>void; authenticated:boolean;busy:boolean;blocked:boolean;uncertain:boolean;error:string;onConfirm:(quote:FareQuote|null)=>void;onLogin:()=>void }) {
   const theme = useTheme();
@@ -41,7 +41,7 @@ export function BookingOptions({ selected, onSelect, compact, guidance, fares, r
         <ThemedText style={styles.totalLabel}>Tạm tính</ThemedText>
         <ThemedText testID="booking-total" accessibilityLiveRegion="polite" style={[styles.total, { color: theme.primary }]}>{quote?formatFare(quote.amount):loading?'Đang tính…':'—'}</ThemedText>
       </View>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.note}>{quote?(guidance.kind==='ready'&&guidance.minimumBillableDistanceMeters===2000?'Giá dự kiến theo loại xe và quãng đường (tối thiểu 2 km), chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 5 phút.':'Giá dự kiến theo quãng đường và loại xe, chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 5 phút.'):expired?'Báo giá đã hết hạn. Vui lòng tính lại.':loading?'Đang lấy báo giá từ hệ thống.':'Chưa có báo giá. Vui lòng kiểm tra lại hành trình.'}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.note}>{quote?(guidance.kind==='ready'&&guidance.minimumBillableDistanceMeters===2000?'Giá dự kiến theo loại xe và quãng đường (tối thiểu 2 km), chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 5 phút.':'Giá dự kiến theo quãng đường và loại xe, chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 5 phút.'):expired?'Báo giá đã hết hạn. Vui lòng tính lại.':loading?'Đang lấy báo giá từ hệ thống.':guidance.kind==='ready'?'Chưa có báo giá cho loại xe này. Vui lòng thử lại.':routeFailureMessage(guidance)}</ThemedText>
       {!!error&&<ThemedText accessibilityLiveRegion="polite" themeColor="textSecondary">{error}</ThemedText>}
       {hasMissingFare&&<Pressable accessibilityRole="button" disabled={busy||uncertain} onPress={retryFares} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><ThemedText type="linkPrimary">Tính lại giá</ThemedText></Pressable>}
       <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{disabled}} onPress={() => uncertain ? onConfirm(null) : setDialog('booking')}

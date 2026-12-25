@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const {decodeQuotePreview,liveQuotes}=require('../src/features/quotes/quote-model.ts');
-const {createQuoteClient}=require('../src/features/quotes/quote-client.ts');
+const {createQuoteClient,QuotePreviewTimeoutMs}=require('../src/features/quotes/quote-client.ts');
 const {createApiClient}=require('../src/services/api/client.ts');
 const {preview}=require('./fixtures/quotes.cjs');
 test('typed server quote for selected mode, distinct car prices, no route/no fare',()=>{
@@ -39,4 +39,13 @@ test('quote preview uses one POST with only journey/mode, no client amount dista
  }});
  const result=await createQuoteClient(api).preview(input);
  assert.equal(result.quotes[0].amount,82000);assert.equal(calls,1);
+});
+
+test('long quote preview deadline is scoped to the preview; ordinary requests keep their short deadline',async()=>{
+ const input={origin:{latitude:10.8,longitude:106.7},destination:{address:'Public B'},travelMode:'DRIVE'};
+ let calls=0; const api=createApiClient({baseUrl:'https://api.example.invalid',timeoutMs:15,fetch:async()=>{calls++;await new Promise(r=>setTimeout(r,45));return Response.json(preview('DRIVE'));}});
+ assert.equal(QuotePreviewTimeoutMs,45000);
+ assert.equal((await createQuoteClient(api).preview(input)).quotes.length,2);
+ await assert.rejects(api.request('/other',{method:'POST',body:{},decode:v=>v}),{kind:'timeout'});
+ assert.equal(calls,2);
 });

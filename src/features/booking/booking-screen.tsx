@@ -17,6 +17,8 @@ import { useSession } from '@/features/session/session-provider';
 import { useCustomerBooking } from '@/features/trips/use-customer-booking';
 import { ActiveTripCard } from '@/features/trips/active-trip-card';
 import { useJourneyRoute } from '@/features/routes/use-journey-route';
+import { journeyMapPoints } from './booking-model';
+import { useGpsAddress } from './use-gps-address';
 
 export function BookingScreen() {
   const {state}=useSession();
@@ -32,6 +34,10 @@ function BookingContent({authenticated}:{authenticated:boolean}) {
   const focused=useIsFocused();
   const booking=useCustomerBooking(focused&&authenticated);
   const guidance=useJourneyRoute(journey,focused&&(!authenticated||(booking.ready&&!booking.trip)));
+  const stops=journeyMapPoints(journey);
+  const faresSettled=focused&&guidance.state.kind!=='idle'&&Object.values(guidance.fares).every(fare=>fare.status!=='loading');
+  const pickupGps=useGpsAddress(stops.pickupPoint,faresSettled);
+  const destinationGps=useGpsAddress(stops.destinationPoint,faresSettled);
   function goBack() {
     if (router.canGoBack()) router.back(); else router.replace(AppRoutes.home.href);
   }
@@ -58,7 +64,7 @@ function BookingContent({authenticated}:{authenticated:boolean}) {
         <View nativeID="ymo-booking-journey" style={[styles.journey, { padding: wide ? 14 : 0, backgroundColor: wide ? theme.surface : 'transparent', borderColor: theme.border, borderWidth: wide ? 1 : 0 }]}>
           <BookingMap compact={!wide} guidance={guidance.state} retry={guidance.retry} mode={guidance.mode} />
           <View nativeID="ymo-booking-addresses" style={{ marginTop: wide ? 16 : -10, marginHorizontal: wide ? 4 : 12, marginBottom: wide ? 22 : 0 }}>
-            <JourneyCard journey={journey} compact={!wide} onEdit={() => {if(!booking.busy&&!booking.uncertain)setEditing(true);}} />
+            <JourneyCard journey={journey} pickupGps={pickupGps} destinationGps={destinationGps} compact={!wide} onEdit={() => {if(!booking.busy&&!booking.uncertain)setEditing(true);}} />
           </View>
         </View>
         <BookingOptions authenticated={authenticated} busy={booking.busy} blocked={authenticated&&!booking.ready} uncertain={booking.uncertain} error={booking.error|| (booking.cancelled?'Đã hủy chuyến thành công.':'')} onConfirm={quote=>void booking.submit(journey,quote)} onLogin={()=>router.push(AppRoutes.account.href)} guidance={guidance.state} fares={guidance.fares} retryFares={guidance.retryFares} selected={journey.vehicleId} compact={!wide} onSelect={vehicleId => setDraft({ ...journey, vehicleId })} />

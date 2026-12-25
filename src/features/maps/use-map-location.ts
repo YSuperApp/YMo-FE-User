@@ -19,11 +19,17 @@ export function useMapLocation(onLocated: (point: MapPoint) => void, successMess
         setMessage('Chưa có quyền vị trí. Bạn vẫn có thể chọn trên bản đồ hoặc nhập địa chỉ.'); return;
       }
       const result = await Promise.race([
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
         new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('LOCATION_TIMEOUT')), 15000); }),
       ]);
       if (!active.current) return;
       if (!isMapPoint(result.coords)) throw new Error('LOCATION_INVALID');
+      // The platform estimate can remain coarse even after requesting high accuracy.
+      const accuracy = result.coords.accuracy;
+      if (accuracy == null || !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100) {
+        setMessage('Vị trí GPS chưa đủ chính xác. Vui lòng bật định vị chính xác hoặc nhập địa chỉ.');
+        return;
+      }
       onLocated({ latitude: result.coords.latitude, longitude: result.coords.longitude });
       setMessage(successMessage);
     } catch {

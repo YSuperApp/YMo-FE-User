@@ -7,7 +7,7 @@ const evidence=process.env.YMO_PLACES_EVIDENCE_DIR||'.expo/places-evidence';
 const mapMode=process.env.YMO_BROWSER_MAP_MODE==='sdk'?'sdk':'embed';
 (async()=>{const browser=await chromium.launch({...(process.env.YMO_BROWSER_EXECUTABLE?{executablePath:process.env.YMO_BROWSER_EXECUTABLE}:{channel:'chrome'}),headless:true});const results=[];
 try{for(const width of [320,360,768,1024,1440]){
- const context=await browser.newContext({viewport:{width,height:980}});const page=await context.newPage();page.setDefaultTimeout(15000);const errors=[];let searchCalls=0,detailCalls=0,reverseCalls=0;const searchQueries=[];
+ const context=await browser.newContext({viewport:{width,height:980}});const page=await context.newPage();page.setDefaultTimeout(15000);const errors=[];let searchCalls=0,detailCalls=0,reverseCalls=0,gpsReverseCalls=0;const searchQueries=[];
  page.on('pageerror',error=>errors.push(error.message));
  await context.addInitScript(()=>{navigator.permissions.query=async()=>({state:'granted',addEventListener(){},removeEventListener(){}});navigator.geolocation.getCurrentPosition=success=>setTimeout(()=>success({coords:{latitude:10.9,longitude:106.8,accuracy:10,altitude:null,altitudeAccuracy:null,heading:null,speed:null},timestamp:Date.now()}),0);});
  await context.route('https://www.google.com/maps/embed**',route=>route.fulfill({contentType:'text/html',body:'<p>Google map test fixture</p>'}));
@@ -16,6 +16,7 @@ try{for(const width of [320,360,768,1024,1440]){
 await context.route('**/api/customer/places/**',async route=>{const request=route.request();const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type','Content-Type':'application/json'};if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});assert.equal(request.method(),'POST');assert.equal(new URL(request.url()).search,'');const input=request.postDataJSON();
   if(request.url().endsWith('/autocomplete')){searchCalls++;searchQueries.push(input.query);const pickup=input.query.startsWith('Bế');return route.fulfill({headers,body:JSON.stringify({suggestions:[{placeId:pickup?'pickup':'destination',label:pickup?'Bến xe thử nghiệm':'Sân bay thử nghiệm'}]})});}
   if(request.url().endsWith('/details')){detailCalls++;return route.fulfill({headers,body:JSON.stringify({placeId:input.placeId,address:'Địa chỉ thử nghiệm',latitude:input.placeId==='pickup'?10.8:10.82,longitude:input.placeId==='pickup'?106.7:106.72})});}
+  if(input.latitude===10.9 && input.longitude===106.8){gpsReverseCalls++;return route.fulfill({headers,body:JSON.stringify({location:{placeId:'gps-fixture',address:'Địa chỉ tham chiếu GPS thử nghiệm',latitude:10.90001,longitude:106.80001}})});}
   reverseCalls++;
   if(reverseCalls===1) return route.fulfill({headers,body:JSON.stringify({location:{placeId:'reverse-fixture',address:'Địa chỉ chọn trên bản đồ',latitude:10.83001,longitude:106.73001}})});
   return route.fulfill({status:503,headers,body:JSON.stringify({code:'PLACES_UNAVAILABLE'})});
@@ -50,7 +51,7 @@ await context.route('**/api/customer/places/**',async route=>{const request=rout
   assert.equal(params.get('destination'),'place_id:destination');
  }
  await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();await page.getByRole('combobox',{name:'Điểm đón mới',exact:true}).fill('Địa chỉ nhập tay');await page.getByRole('heading',{name:'Chỉnh sửa hành trình',exact:true}).click(); await page.getByRole('listbox').waitFor({state:'hidden'});await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();assert.match(await page.locator('#ymo-booking-addresses').innerText(),/Địa chỉ nhập tay/);
- await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();await page.getByRole('button',{name:'Dùng vị trí hiện tại cho điểm đón',exact:true}).click();await page.waitForFunction(()=>document.querySelector('input[aria-label="Điểm đón mới"]').value==='Vị trí hiện tại');assert.equal(await page.getByRole('button',{name:'Dùng tọa độ vị trí đã chọn',exact:true}).count(),0);assert.equal(reverseCalls,0,'GPS must not call reverse geocoding');await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();assert.match(await page.locator('#ymo-booking-addresses').innerText(),/Vị trí hiện tại/);
+ await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();await page.getByRole('button',{name:'Dùng vị trí hiện tại cho điểm đón',exact:true}).click();await page.waitForFunction(()=>document.querySelector('input[aria-label="Điểm đón mới"]').value==='Vị trí hiện tại');assert.equal(await page.getByRole('button',{name:'Dùng tọa độ vị trí đã chọn',exact:true}).count(),0);assert.equal(gpsReverseCalls,0,'GPS selection itself must not depend on reverse geocoding');await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();await page.locator('#ymo-booking-addresses').getByText('Địa chỉ tham chiếu GPS thử nghiệm',{exact:true}).waitFor();assert.equal(gpsReverseCalls,1,'Confirmed GPS gets one display-only address lookup');
  {
   // Picker and authoritative route preview use the same SDK, with separate map instances.
   await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();
@@ -76,7 +77,7 @@ await context.route('**/api/customer/places/**',async route=>{const request=rout
  await page.getByRole('button',{name:'Chọn điểm đón trên bản đồ',exact:true}).click();
  await page.locator('[data-map-fixture="true"]').last().waitFor();
  await page.getByRole('button',{name:'Đóng',exact:true}).click();
- assert.equal(reverseCalls,2,'Closing a picker performs no reverse lookup');
+ assert.equal(reverseCalls,2,'Closing a picker performs no reverse lookup');assert.equal(gpsReverseCalls,1,'Map edits do not trigger repeated GPS lookups');
  assert.ok((await page.getByRole('button',{name:'Chọn điểm đón trên bản đồ',exact:true}).boundingBox()).width>=44);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'No horizontal overflow');assert.deepEqual(errors,[]);
  fs.mkdirSync(evidence,{recursive:true});await page.screenshot({path:path.join(evidence,'places-'+mapMode+'-'+width+'.png')});results.push({width,searchCalls,detailCalls,reverseCalls,passed:true});await context.close();

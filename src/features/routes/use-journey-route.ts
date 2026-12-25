@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ApiError, createAppApiClient } from '@/services/api';
+import { createAppApiClient } from '@/services/api';
 import type { JourneyDraft } from '../booking/booking-model';
-import { createQuoteClient } from '../quotes/quote-client';
+import { createQuoteClient, QuotePreviewTimeoutMs } from '../quotes/quote-client';
 import { useSession } from '../session/session-provider';
 import { decodeQuotePreview, liveQuotes } from '../quotes/quote-model';
 import { routeRequest, type RouteRequest } from './route-model';
-import { vehicleFares, type RouteState } from './route-state';
+import { vehicleFares, routeFailure, type RouteState } from './route-state';
 export type { RouteState } from './route-state';
 
 // Each mode owns its request, cancellation, result and expiry. Vehicle selection
@@ -31,10 +31,10 @@ function useModeJourneyRoute(draft: JourneyDraft | null, enabled: boolean) {
     const timer = setTimeout(() => {
       const parsed=JSON.parse(key) as {request:RouteRequest;scope:string|null};
       void Promise.resolve().then(() => parsed.scope
-        ? privateRequest('/api/customer/quotes/preview',{method:'POST',body:parsed.request,signal:abort.signal,decode:value=>decodeQuotePreview(value,parsed.request.travelMode)})
+        ? privateRequest('/api/customer/quotes/preview',{method:'POST',body:parsed.request,signal:abort.signal,timeoutMs:QuotePreviewTimeoutMs,decode:value=>decodeQuotePreview(value,parsed.request.travelMode)})
         : client.preview(parsed.request,abort.signal)).then(
         preview => finish(preview.route ? {kind:'ready', route:preview.route, quotes:liveQuotes(preview.quotes), minimumBillableDistanceMeters:preview.minimumBillableDistanceMeters, fareStatus:preview.fareStatus==='available' && !liveQuotes(preview.quotes).length?'expired':preview.fareStatus} : {kind:'no-route'}),
-        error => finish({kind:error instanceof ApiError && error.status === 429 ? 'limited' : 'unavailable'}),
+        error => finish(routeFailure(error)),
       );
     }, 300);
     return () => { active = false; clearTimeout(timer); abort.abort(); };

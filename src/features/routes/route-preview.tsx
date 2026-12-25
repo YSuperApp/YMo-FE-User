@@ -2,13 +2,12 @@ import { Pressable, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatRouteDistance, formatRouteDuration, type RouteMode } from './route-model';
-import type { RouteState } from './use-journey-route';
+import { routeFailureMessage, type RouteState } from './route-state';
 
 export function RoutePreview({state, mode, retry}: {state:RouteState; mode?:RouteMode; retry:()=>void}) {
   const theme=useTheme();
   if (state.kind==='idle') return null;
-  const label=state.kind==='loading' ? 'Đang tính tuyến đường…' : state.kind==='no-route' ? 'Chưa tìm thấy tuyến đường phù hợp. Bạn có thể sửa địa chỉ.' :
-    state.kind==='limited' ? 'Dịch vụ tuyến đường đang tạm giới hạn.' : 'Chưa tính được khoảng cách và thời gian di chuyển.';
+  const label=state.kind==='loading' ? 'Đang tính tuyến đường…' : routeFailureMessage(state);
   return <View nativeID="ymo-route-preview" style={{borderWidth:1,borderColor:theme.border,borderRadius:16,padding:12,marginHorizontal:4,marginBottom:12,gap:4}}>
     {state.kind==='ready' ? <>
       <ThemedText type="small" themeColor="textSecondary">Tuyến đường dự kiến · {mode==='TWO_WHEELER' ? 'Xe máy' : 'Ô tô'}</ThemedText>

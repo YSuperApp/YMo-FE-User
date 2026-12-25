@@ -11,7 +11,7 @@ export type ApiClientOptions = {
 };
 export type ApiRequest<T> = {
   decode: (value: unknown) => T; method?: Method; body?: unknown;
-  responseType?: 'json' | 'text'; signal?: AbortSignal; cacheTtlMs?: number;
+  responseType?: 'json' | 'text'; signal?: AbortSignal; cacheTtlMs?: number; timeoutMs?: number;
 };
 export function createApiClient(options: ApiClientOptions) {
   const origin = apiOrigin(options.baseUrl, options.allowLocalHttp);
@@ -25,6 +25,7 @@ export function createApiClient(options: ApiClientOptions) {
   async function request<T>(path: string, input: ApiRequest<T>): Promise<T> {
     const url = apiUrl(origin, path), method = input.method ?? 'GET';
     const ttl = bounded(input.cacheTtlMs ?? 0, 0, 60000);
+    const requestTimeout = bounded(input.timeoutMs ?? timeout, 1, 60000);
     if (method === 'GET' && input.body !== undefined) throw new ApiError('configuration');
     if (input.signal?.aborted) throw new ApiError('cancelled');
     const cacheable = method === 'GET' && ttl > 0 && !options.getAccessToken;
@@ -75,7 +76,7 @@ export function createApiClient(options: ApiClientOptions) {
           if (cacheable && !/no-store|no-cache|private/i.test(response.headers.get('Cache-Control') ?? '') && text !== undefined && text.length <= 256000 && generation === epoch && !signal.aborted) cache.set(cacheKey, text, ttl);
           return value;
         }
-      }, timeout, input.signal);
+      }, requestTimeout, input.signal);
     } finally { if (method !== 'GET') clearCache(); }
   }
   return { request, clearCache };
