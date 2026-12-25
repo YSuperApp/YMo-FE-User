@@ -5,7 +5,7 @@
   "outputDirectory": "dist/client",
   "functions": {
     "api/index.ts": {
-      "includeFiles": "{dist/server/**,server/reverse-geocoding-v4.cjs}"
+      "includeFiles": "dist/server/**"
     }
   },
   "rewrites": [

@@ -3,19 +3,19 @@ import { InitialMapPoint, isMapPoint, type MapCanvasProps } from './map-model';
 import { loadGoogleMaps, onGoogleMapsFailure, type GoogleMap, type GoogleMapsLibrary } from './google-maps-loader.web';
 import { drawGoogleRoute } from './google-map-route';
 
-export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, route, serverRoute, path, onRouteStatus, onSelect, onStatus, apiKey }: MapCanvasProps & { apiKey?:string }) {
+export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, route, serverRoute, path, onRouteStatus, onSelect, onStatus }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<{ map: GoogleMap; maps: GoogleMapsLibrary } | null>(null);
   useEffect(() => {
     let active = true;
     let failed = false;
     const listeners: { remove: () => void }[] = [];
-    const fail = () => { if (failed) return; failed = true; if (active) onStatus('error'); };
+    const fail = () => { failed = true; if (active) onStatus('error'); };
     const unsubscribe = onGoogleMapsFailure(fail);
     const timer = setTimeout(fail, 25000);
     onStatus('loading');
-    void loadGoogleMaps(apiKey).then(maps => {
-      if (!active || failed || !container.current) return;
+    void loadGoogleMaps(process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY).then(maps => {
+      if (!active || !container.current) return;
       const map = new maps.Map(container.current, {
         center: { lat: InitialMapPoint.latitude, lng: InitialMapPoint.longitude }, zoom: 13,
         mapTypeControl: false, streetViewControl: false, fullscreenControl: false,
@@ -25,14 +25,14 @@ export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, route, s
         clearTimeout(timer); if (active && !failed) onStatus('ready');
       }));
       listeners.push(map.addListener('click', event => {
-        if (!active || failed || !event.latLng) return;
+        if (!active || !event.latLng) return;
         const next = { latitude: event.latLng.lat(), longitude: event.latLng.lng() };
         if (isMapPoint(next)) onSelect(next);
       }));
       setLoaded({ map, maps });
     }).catch(fail);
     return () => { active = false; clearTimeout(timer); unsubscribe(); listeners.forEach(l => l.remove()); };
-  }, [onSelect, onStatus, apiKey]);
+  }, [onSelect, onStatus]);
   useEffect(() => {
     if (!loaded || !point) return;
     const center = { lat: point.latitude, lng: point.longitude };

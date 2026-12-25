@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, rmSync } = require('node:fs');
+const { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } = require('node:fs');
 const ts = require('typescript');
 const { createServer } = require('node:http');
 const path = require('node:path');
@@ -10,19 +10,16 @@ let server;
 let baseUrl;
 
 before(async () => {
-  // Reproduce a packaged Vercel Node function rather than importing TS with
-  // Node's development loader. Only deployable runtime files exist in stage.
+  // Exercise the emitted Node function with no TypeScript source-tree loader.
   const root = process.cwd();
   mkdirSync(path.join(root, '.expo'), {recursive: true});
   stage = mkdtempSync(path.join(root, '.expo/vercel-runtime-'));
   mkdirSync(path.join(stage, 'api'));
-  mkdirSync(path.join(stage, 'server'));
   const output = ts.transpileModule(readFileSync(path.join(root, 'api/index.ts'), 'utf8'), {
     compilerOptions: {module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2022}
   }).outputText;
   assert.doesNotMatch(output, /require\(["'][^"']+\.ts["']\)/);
   writeFileSync(path.join(stage, 'api/index.js'), output);
-  copyFileSync(path.join(root, 'server/reverse-geocoding-v4.cjs'), path.join(stage, 'server/reverse-geocoding-v4.cjs'));
   const handler = require(path.join(stage, 'api/index.js')).default;
   server = createServer((req, res) => {
     handler(req, res).catch(() => {
@@ -84,20 +81,4 @@ test('Vercel SSR handler supports HEAD without a response body', async () => {
   const response = await fetch(baseUrl + '/', { method: 'HEAD' });
   assert.equal(response.status, 200);
   assert.equal(await response.text(), '');
-});
-
-test('new same-origin reverse API is routed before SSR and disabled by default', async () => {
-  const prior=process.env.GOOGLE_GEOCODING_PROVIDER;
-  try {
-    delete process.env.GOOGLE_GEOCODING_PROVIDER;
-    const response=await fetch(baseUrl+'/api/ymo/reverse-geocode',{
-      method:'POST',headers:{Origin:baseUrl,'Content-Type':'application/json'},
-      body:JSON.stringify({latitude:10.8,longitude:106.7})
-    });
-    assert.equal(response.status,503);
-    assert.deepEqual(await response.json(),{code:'GEOCODING_UNAVAILABLE'});
-    assert.match(response.headers.get('cache-control'),/no-store/);
-  } finally {
-    if(prior!==undefined) process.env.GOOGLE_GEOCODING_PROVIDER=prior;
-  }
 });
