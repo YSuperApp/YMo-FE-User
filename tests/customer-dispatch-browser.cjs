@@ -5,6 +5,10 @@ const origin=process.env.YMO_BROWSER_ORIGIN||'http://127.0.0.1:8082';
 const {preview}=require('./fixtures/quotes.cjs');
 const sdk=require('./fixtures/google-maps.cjs');
 const api='https://ymo-be-devt.onrender.com';
+const trackingSdk=process.env.YMO_TRACKING_FIXTURE_MODE==='sdk';
+const iso=(n)=>new Date(n).toISOString();
+const pickup={latitude:10.77,longitude:106.70}, destination={latitude:10.82,longitude:106.75};
+const gps=(latitude,longitude,ttl=30000)=>{const n=Date.now();return {pickup,destination,snapshotAt:iso(n),driverPosition:{latitude,longitude,observedAt:iso(n-1000),expiresAt:iso(n+ttl)}};};
 const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization','content-type':'application/json'};
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.YMO_BROWSER_EXECUTABLE,headless:true,args:['--no-sandbox']});
@@ -32,11 +36,11 @@ const headers={'access-control-allow-origin':'*','access-control-allow-methods':
     active={id:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeee'+creates,tripCode:'YMO-12'+creates,status:'searching',version:1,serviceId:body.serviceId,pickupLabel:body.pickupLabel,destinationLabel:body.destinationLabel,distanceMeters:6000,durationSeconds:800,amount:35500,currency:'VND',paymentMethod:'cash',paymentStatus:'pending',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),searchUntil:new Date(Date.now()+180000).toISOString(),driver:null};
     return respond(201,active);
    }
-   if(path.endsWith('/cancel')){assert(auth);cancels++;const cancelled={...active,status:'cancelled',version:active.version+1,paymentStatus:'cancelled',searchUntil:null,driver:null};active=null;return respond(200,cancelled);}
+   if(path.endsWith('/cancel')){assert(auth);cancels++;const cancelled={...active,status:'cancelled',version:active.version+1,paymentStatus:'cancelled',searchUntil:null,driver:null,tracking:null};active=null;return respond(200,cancelled);}
    if(active&&path.endsWith('/trips/'+active.id)){assert(auth);details++;return respond(200,active);}
    return respond(404,{});
   });
-  await page.goto(origin+'/account');await page.getByRole('button',{name:'Dùng tài khoản thử nghiệm'}).click();
+  await page.goto(origin+'/account',{waitUntil:'networkidle'});await page.waitForTimeout(750);await page.getByRole('button',{name:'Dùng tài khoản thử nghiệm'}).click();
   await page.getByLabel('Tài khoản thử nghiệm',{exact:true}).fill('fixture');await page.getByLabel('Mật khẩu thử nghiệm',{exact:true}).fill('synthetic-test');
   await page.getByRole('button',{name:'Kết nối phiên thử nghiệm',exact:true}).click();await page.getByText('Phiên thử nghiệm đang hoạt động',{exact:true}).waitFor();
   await page.getByRole('link',{name:'Về trang chủ',exact:true}).click();
@@ -61,10 +65,31 @@ const headers={'access-control-allow-origin':'*','access-control-allow-methods':
   await page.getByRole('button',{name:'Xác nhận đặt xe',exact:true}).click();
   await page.getByText('Đang tìm tài xế',{exact:true}).waitFor();
   assert.equal(creates,2);
-  active={...active,status:'assigned',version:2,searchUntil:null,driver:{name:'Tài xế kiểm thử',rating:4.8,vehicleBrand:'Xe kiểm thử',vehicleColor:'Xanh',licensePlate:'FIXTURE'}};
-  await page.getByText('Đã tìm thấy tài xế',{exact:true}).waitFor({timeout:20000});
+  active={...active,status:'assigned',version:2,searchUntil:null,driver:{name:'Tài xế kiểm thử',rating:4.8,vehicleBrand:'Xe kiểm thử',vehicleColor:'Xanh',licensePlate:'FIXTURE'},tracking:gps(10.771,106.701)};
+  await page.getByText('Tài xế đang đến đón bạn',{exact:true}).waitFor({timeout:20000});
   await page.getByText('FIXTURE',{exact:true}).waitFor();
-  active={...active,status:'arrived',version:3};
+  await page.getByText('Theo dõi tài xế',{exact:true}).waitFor();
+  await page.getByText('GPS vừa cập nhật',{exact:true}).waitFor();
+  if(trackingSdk){
+    await page.waitForFunction(()=>window.__fixtureCircles?.some(c=>c.map&&c.options.fillColor==='#16805D'&&c.center.lat===10.771));
+    const map=()=>page.evaluate(()=>window.__fixtureCircles.filter(c=>c.map&&c.options.fillColor==='#16805D').map(c=>c.center));
+    const before=await map();assert.deepEqual(before,[{lat:10.771,lng:106.701}]);
+    const bounds=await page.evaluate(()=>window.__lastMapBounds);assert.equal(bounds.north,10.771);assert.equal(bounds.south,10.77);
+    await page.evaluate(()=>window.__mapFixture.handlers.dragstart());
+    await page.getByRole('button',{name:'Theo dõi lại tài xế'}).waitFor();
+    active={...active,tracking:gps(10.772,106.702,7000)};
+    await page.getByRole('button',{name:'Kiểm tra trạng thái',exact:true}).click();
+    await page.waitForFunction(()=>window.__fixtureCircles?.some(c=>c.map&&c.options.fillColor==='#16805D'&&c.center.lat===10.772));
+    assert.deepEqual(await page.evaluate(()=>window.__lastMapBounds),bounds);
+    await page.getByRole('button',{name:'Theo dõi lại tài xế'}).click();
+    await page.waitForFunction(()=>window.__lastMapBounds.north===10.772);
+    await page.getByText('Vị trí cũ đã hết hạn',{exact:true}).waitFor({timeout:15000});
+    await page.waitForFunction(()=>!window.__fixtureCircles.some(c=>c.map&&c.options.fillColor==='#16805D'));
+  }else{
+    await page.getByText('Bản đồ Google nhúng chưa hỗ trợ marker tài xế trực tiếp. Trạng thái và GPS vẫn tự cập nhật.',{exact:true}).waitFor();
+    assert.equal(await page.locator('#ymo-trip-tracking [data-ymo-map-mode=sdk]').count(),0);
+  }
+  active={...active,status:'arrived',version:3,tracking:gps(10.77,106.70)};
   await page.getByText('Tài xế đã đến',{exact:true}).waitFor({timeout:20000});
   // Stale response must not roll back arrived status.
   active={...active,status:'assigned',version:2};
@@ -77,6 +102,6 @@ const headers={'access-control-allow-origin':'*','access-control-allow-methods':
   await page.getByRole('button',{name:'Xác nhận hủy',exact:true}).click();
   await page.getByText('Đã hủy chuyến thành công.',{exact:true}).waitFor();
   assert.equal(cancels,1);assert.equal(active,null);
-  console.log('Phase07 browser fixture PASS: polling, unmatched, fresh quote retry, assigned driver summary, arrived, stale snapshot, cancel.');
+  console.log('Tracking browser fixture PASS: '+(trackingSdk?'SDK':'Embed')+' polling, unmatched, retry, assigned GPS, arrived, stale snapshot, cancel.');
  }catch(error){console.error('Fixture page:',await page.locator('body').innerText().catch(()=>''));throw error;}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

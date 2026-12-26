@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { InitialMapPoint, isMapPoint, type MapCanvasProps } from './map-model';
-import { loadGoogleMaps, onGoogleMapsFailure, type GoogleMap, type GoogleMapsLibrary } from './google-maps-loader.web';
+import { loadGoogleMaps, onGoogleMapsFailure, type GoogleMap, type GoogleMapsLibrary, type GoogleDriverCircle } from './google-maps-loader.web';
 import { drawGoogleRoute } from './google-map-route';
 
-export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, driverPoint, route, serverRoute, path, onRouteStatus, onSelect, onStatus }: MapCanvasProps) {
+export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, driverPoint, route, serverRoute, path, trackingFollow, onTrackingInteraction, onRouteStatus, onSelect, onStatus }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const driverFitted=useRef(false);
+  const driverMarker=useRef<GoogleDriverCircle|null>(null);
+  const tracking=trackingFollow!==undefined;
   const [loaded, setLoaded] = useState<{ map: GoogleMap; maps: GoogleMapsLibrary } | null>(null);
   useEffect(() => {
     let active = true;
@@ -51,26 +53,42 @@ export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, driverPo
       map: loaded.map, center: { lat: stop.latitude, lng: stop.longitude }, radius: 20,
       strokeColor: '#FFFFFF', strokeWeight: 3, fillColor: index === 0 ? '#0077F5' : '#FF9400', fillOpacity: 1, clickable: false,
     })] : []);
-    if (points.length === 2) loaded.map.fitBounds({
+    if (!tracking && points.length === 2) loaded.map.fitBounds({
       north: Math.max(...points.map(p => p.latitude)), south: Math.min(...points.map(p => p.latitude)),
       east: Math.max(...points.map(p => p.longitude)), west: Math.min(...points.map(p => p.longitude)),
     }, 48);
-    else if (points[0]) { loaded.map.panTo({ lat: points[0].latitude, lng: points[0].longitude }); loaded.map.setZoom(16); }
+    else if (!tracking && points[0]) { loaded.map.panTo({ lat: points[0].latitude, lng: points[0].longitude }); loaded.map.setZoom(16); }
     return () => markers.forEach(marker => marker.setMap(null));
-  }, [loaded, pickupPoint, destinationPoint]);
-  useEffect(() => {
-    if (!driverPoint){driverFitted.current=false;return;}
+  }, [loaded, pickupPoint, destinationPoint, tracking]);
+  useEffect(()=>{
+    if(!loaded||!onTrackingInteraction)return;
+    const listener=loaded.map.addListener('dragstart',onTrackingInteraction);
+    return ()=>listener.remove();
+  },[loaded,onTrackingInteraction]);
+  useEffect(()=>{
     if(!loaded)return;
-    const marker=new loaded.maps.Circle({map:loaded.map,center:{lat:driverPoint.latitude,lng:driverPoint.longitude},
-      radius:20,strokeColor:'#FFFFFF',strokeWeight:3,fillColor:'#16805D',fillOpacity:1,clickable:false});
-    if(!driverFitted.current){
-      const stops=[driverPoint,pickupPoint,destinationPoint].filter(isMapPoint);
-      if(stops.length>=2)loaded.map.fitBounds({north:Math.max(...stops.map(p=>p.latitude)),south:Math.min(...stops.map(p=>p.latitude)),
-        east:Math.max(...stops.map(p=>p.longitude)),west:Math.min(...stops.map(p=>p.longitude))},48);
-      driverFitted.current=true;
+    return ()=>{driverMarker.current?.setMap(null);driverMarker.current=null;driverFitted.current=false;};
+  },[loaded]);
+  useEffect(()=>{
+    if(!loaded)return;
+    if(!driverPoint){
+      driverMarker.current?.setMap(null);driverMarker.current=null;driverFitted.current=false;return;
     }
-    return ()=>marker.setMap(null);
-  },[loaded,driverPoint,pickupPoint,destinationPoint]);
+    const center={lat:driverPoint.latitude,lng:driverPoint.longitude};
+    if(driverMarker.current)driverMarker.current.setCenter(center);
+    else driverMarker.current=new loaded.maps.Circle({map:loaded.map,center,radius:20,strokeColor:'#FFFFFF',strokeWeight:3,fillColor:'#16805D',fillOpacity:1,clickable:false});
+  },[loaded,driverPoint]);
+  useEffect(()=>{
+    if(!loaded)return;
+    if(tracking?!trackingFollow:(!driverPoint||driverFitted.current))return;
+    const stops=[driverPoint,pickupPoint,destinationPoint].filter(isMapPoint);
+    if(!stops.length)return;
+    const north=Math.max(...stops.map(p=>p.latitude)),south=Math.min(...stops.map(p=>p.latitude));
+    const east=Math.max(...stops.map(p=>p.longitude)),west=Math.min(...stops.map(p=>p.longitude));
+    if(north-south>0.0006||east-west>0.0006)loaded.map.fitBounds({north,south,east,west},48);
+    else{loaded.map.panTo({lat:(north+south)/2,lng:(east+west)/2});loaded.map.setZoom(16);}
+    driverFitted.current=!!driverPoint;
+  },[loaded,driverPoint,pickupPoint,destinationPoint,tracking,trackingFollow]);
   useEffect(() => {
     if (!loaded || !route || serverRoute) return;
     return drawGoogleRoute(loaded.maps, loaded.map, route, onRouteStatus);

@@ -65,6 +65,7 @@ test('Phase 08 invalidation is only trip ID/version and tracking snapshots canno
  const older={...trip,status:'assigned',version:4,tracking};
  const newer={...older,tracking:{...tracking,snapshotAt:'2026-12-26T02:00:03Z'}};
  assert.equal(mergeTrip(newer,older).tracking,newer.tracking);
+ assert.equal(mergeTrip(newer,{...newer,tracking:{...newer.tracking}}).tracking,newer.tracking);
  const ended={...older,status:'completed',version:5,tracking:null};
  assert.equal(mergeTrip(ended,newer),ended);
 });
@@ -90,4 +91,21 @@ test('recent completed receipt lookup is owner-authenticated and GET-only',async
   return new Response(JSON.stringify({trip:null}),{status:200});
  }}).request);
  assert.equal(await client.latestCompleted(),null);
+});
+
+test('tracking presentation focuses on the correct leg and hides stale GPS with server-relative age',()=>{
+ const {decodeTracking}=require('../src/features/trips/trip-tracking.ts');
+ const {trackingPresentation,isTrackingStage}=require('../src/features/trips/tracking-presentation.ts');
+ const now=1000000;
+ const tracking=decodeTracking({pickup:{latitude:10.77,longitude:106.7},destination:{latitude:10.80,longitude:106.73},snapshotAt:'2026-12-26T02:00:00Z',driverPosition:{latitude:10.771,longitude:106.701,observedAt:'2026-12-26T01:59:55Z',expiresAt:'2026-12-26T02:00:25Z'}},now);
+ for(const stage of ['assigned','arrived','in-progress'])assert.equal(isTrackingStage(stage),true);
+ for(const stage of ['searching','completed','cancelled','unmatched'])assert.equal(isTrackingStage(stage),false);
+ const assigned=trackingPresentation('assigned',tracking,now);
+ assert.equal(assigned.target.point,tracking.pickup);assert.equal(assigned.signal,'fresh');assert.equal(assigned.ageSeconds,5);assert.ok(assigned.distance>100&&assigned.distance<200);
+ assert.equal(trackingPresentation('arrived',tracking,now).target.point,tracking.pickup);
+ const ride=trackingPresentation('in-progress',tracking,now+8000);
+ assert.equal(ride.target.point,tracking.destination);assert.equal(ride.ageSeconds,13);assert.ok(ride.distance>4000);
+ const expired=trackingPresentation('assigned',tracking,now+25000);
+ assert.equal(expired.signal,'expired');assert.equal(expired.distance,null);assert.equal(expired.position,null);assert.equal(expired.ageSeconds,null);
+ assert.equal(trackingPresentation('assigned',{...tracking,driverPosition:null},now).signal,'unavailable');
 });

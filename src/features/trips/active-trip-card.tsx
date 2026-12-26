@@ -12,7 +12,7 @@ import { TripReceiptCard } from './trip-receipt-card';
 const statusText:Record<CustomerTrip['status'],[string,string]>={
   'pending-dispatch':['Chờ ghép tài xế','Đã lưu yêu cầu đặt xe DEV. Chưa gửi yêu cầu đến tài xế và chưa thu tiền.'],
   searching:['Đang tìm tài xế','Đang tìm tài xế phù hợp với loại xe bạn chọn.'],
-  assigned:['Đã tìm thấy tài xế','Tài xế đang đến điểm đón của bạn.'],
+  assigned:['Tài xế đang đến đón bạn','Tài xế đã nhận chuyến và đang di chuyển đến điểm đón.'],
   arrived:['Tài xế đã đến','Vui lòng kiểm tra thông tin xe trước khi lên xe.'],
   'in-progress':['Đang di chuyển','Chuyến đi của bạn đang diễn ra.'],
   completed:['Chuyến đi hoàn tất','Bạn có thể đặt chuyến mới.'],
@@ -32,13 +32,13 @@ export function ActiveTripCard({trip,busy,error,onCancel,onRefresh,onRetry}:{tri
       <ThemedText accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.heading,{flexShrink:1}]}>{heading}</ThemedText>
     </View>
     <ThemedText themeColor="textSecondary">{description}</ThemedText>
+    {['assigned','arrived','in-progress'].includes(trip.status)&&<TripTrackingCard key={trip.id+':'+(trip.status==='in-progress'?'ride':'pickup')} trip={trip}/>}
     {driver&&['assigned','arrived','in-progress'].includes(trip.status)&&<View style={[styles.driver,{borderColor:theme.border}]}>
       <ThemedText style={styles.label}>Tài xế và phương tiện</ThemedText>
       <ThemedText style={{fontWeight:'700'}}>{driver.name||'Tên chưa cập nhật'}{driver.rating>0?' · '+driver.rating.toFixed(1)+'/5':''}</ThemedText>
       {!!(driver.vehicleBrand||driver.vehicleColor)&&<ThemedText>{[driver.vehicleBrand,driver.vehicleColor].filter(Boolean).join(' · ')}</ThemedText>}
       {!!driver.licensePlate&&<ThemedText style={styles.heading}>{driver.licensePlate}</ThemedText>}
     </View>}
-    {trip.tracking&&['assigned','arrived','in-progress'].includes(trip.status)&&<TripTrackingCard key={trip.id} trip={trip}/>}
     <ThemedText style={styles.label}>Điểm đón</ThemedText><ThemedText>{trip.pickupLabel}</ThemedText>
     <ThemedText style={styles.label}>Điểm đến</ThemedText><ThemedText>{trip.destinationLabel}</ThemedText>
     <ThemedText>{VehicleOptions.find(v=>v.id===trip.serviceId)?.name} · {(trip.distanceMeters/1000).toFixed(1)} km</ThemedText>

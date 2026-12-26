@@ -7,6 +7,7 @@ export type GoogleMap = {
   addListener: (event: string, callback: (event: { latLng?: { lat: () => number; lng: () => number } }) => void) => Listener;
 };
 export type GoogleCircle = { setMap: (map: GoogleMap | null) => void };
+export type GoogleDriverCircle = GoogleCircle & { setCenter: (point: GooglePoint) => void };
 export type GoogleRoute = {
   path?: GooglePoint[];
   createPolylines: (options?: Record<string, unknown>) => GoogleCircle[];
@@ -18,7 +19,7 @@ export type GoogleRoutesLibrary = {
 export type GoogleMapsLibrary = {
   Map: new (element: HTMLElement, options: Record<string, unknown>) => GoogleMap;
   Polyline: new (options: Record<string, unknown>) => GoogleCircle;
-  Circle: new (options: Record<string, unknown>) => GoogleCircle;
+  Circle: new (options: Record<string, unknown>) => GoogleDriverCircle;
   importLibrary: (name: 'routes') => Promise<GoogleRoutesLibrary>;
 };
 type MapsWindow = Window & {

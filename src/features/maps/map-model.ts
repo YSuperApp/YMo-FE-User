@@ -18,6 +18,9 @@ export type MapCanvasProps = {
   /** Only an authorized, fresh assigned-driver location; never a user-selected pin. */
   driverPoint?: MapPoint;
   destinationPoint?: MapPoint;
+  /** Tracking-only camera; manual panning suspends following until the user recenters. */
+  trackingFollow?: boolean;
+  onTrackingInteraction?: () => void;
   route?: MapRoute;
   /** Backend-authoritative path; do not request a second provider route in SDK mode. */
   serverRoute?: boolean;

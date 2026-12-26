@@ -5,10 +5,11 @@ import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { InitialMapPoint, isMapPoint, type MapCanvasProps } from './map-model';
 
 export const MapSupportsPointSelection = true;
-export function MapCanvas({ point, pickupPoint, destinationPoint, driverPoint, path, selectionMode, onSelect, onStatus }: MapCanvasProps) {
+export function MapCanvas({ point, pickupPoint, destinationPoint, driverPoint, path, selectionMode, trackingFollow, onTrackingInteraction, onSelect, onStatus }: MapCanvasProps) {
   const map = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
   const driverFitted = useRef(false);
+  const tracking=trackingFollow!==undefined;
   const watchdog = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const requiresDevelopmentBuild = Platform.OS === 'ios' && Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
   useEffect(() => {
@@ -20,18 +21,23 @@ export function MapCanvas({ point, pickupPoint, destinationPoint, driverPoint, p
     if (point) map.current?.animateToRegion({ ...point, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 300);
   }, [point]);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready||tracking) return;
     const stops = [...(path ?? []), pickupPoint, destinationPoint].filter(isMapPoint);
     if (stops.length >= 2) map.current?.fitToCoordinates(stops, { edgePadding: { top: 48, right: 48, bottom: 48, left: 48 }, animated: true });
     else if (stops[0]) map.current?.animateToRegion({ ...stops[0], latitudeDelta: 0.008, longitudeDelta: 0.008 }, 300);
-  }, [ready, pickupPoint, destinationPoint, path]);
+  }, [ready, pickupPoint, destinationPoint, path, tracking]);
   useEffect(() => {
-    if (!driverPoint) {driverFitted.current=false;return;}
-    if (!ready||driverFitted.current)return;
+    if(!driverPoint)driverFitted.current=false;
+    if(!ready||(tracking?!trackingFollow:(!driverPoint||driverFitted.current)))return;
     const stops=[driverPoint,pickupPoint,destinationPoint].filter(isMapPoint);
-    if(stops.length>=2)map.current?.fitToCoordinates(stops,{edgePadding:{top:48,right:48,bottom:48,left:48},animated:true});
-    driverFitted.current=true;
-  },[ready,driverPoint,pickupPoint,destinationPoint]);
+    if(!stops.length)return;
+    const north=Math.max(...stops.map(p=>p.latitude)),south=Math.min(...stops.map(p=>p.latitude));
+    const east=Math.max(...stops.map(p=>p.longitude)),west=Math.min(...stops.map(p=>p.longitude));
+    if(north-south>0.0006||east-west>0.0006)
+      map.current?.fitToCoordinates(stops,{edgePadding:{top:48,right:48,bottom:48,left:48},animated:true});
+    else map.current?.animateToRegion({latitude:(north+south)/2,longitude:(east+west)/2,latitudeDelta:0.008,longitudeDelta:0.008},300);
+    driverFitted.current=!!driverPoint;
+  },[ready,driverPoint,pickupPoint,destinationPoint,tracking,trackingFollow]);
   if (requiresDevelopmentBuild) return <View style={StyleSheet.absoluteFill} />;
   return <MapView ref={map} provider={PROVIDER_GOOGLE} style={StyleSheet.absoluteFill}
     initialRegion={{ ...InitialMapPoint, latitudeDelta: 0.06, longitudeDelta: 0.06 }}
@@ -39,6 +45,8 @@ export function MapCanvas({ point, pickupPoint, destinationPoint, driverPoint, p
       clearTimeout(watchdog.current); setReady(true); onStatus('ready');
       if (point) map.current?.animateToRegion({ ...point, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 300);
     }} showsUserLocation={false}
+    onPanDrag={onTrackingInteraction}
+    onRegionChangeComplete={(_,details)=>{if(details?.isGesture)onTrackingInteraction?.();}}
     onPress={event => { if (isMapPoint(event.nativeEvent.coordinate)) onSelect(event.nativeEvent.coordinate); }}>
     {point && <Marker coordinate={point} title="Vị trí trên bản đồ" draggable={selectionMode}
       onDragEnd={event => { if (selectionMode && isMapPoint(event.nativeEvent.coordinate)) onSelect(event.nativeEvent.coordinate); }} />}
