@@ -4,6 +4,8 @@ import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatFare,VehicleOptions,type JourneyDraft } from '../booking/booking-model';
 import { formatRouteDistance,formatRouteDuration } from '../routes/route-model';
+import { TripSupportButton } from '../support/trip-support-button';
+import { CancellationDetails } from '../trips/cancellation-details';
 import { TripReceiptCard } from '../trips/trip-receipt-card';
 import { historyDate,historyRebookDraft,type HistoryDetail,type HistoryStatus } from './history-model';
 import { HistoryStatusBadge,HistoryStops } from './history-trip-card';
@@ -24,9 +26,11 @@ export function HistoryTripDetail({detail,onRebook}:{detail:HistoryDetail;onRebo
         <ThemedText style={{fontSize:24,fontWeight:'700',color:theme.primary}}>{formatFare(trip.amount)}</ThemedText>
         <ThemedText type="small">Tiền mặt · {trip.paymentStatus==='paid'?'Đã thanh toán':trip.paymentStatus==='cancelled'?'Đã hủy thanh toán':trip.paymentStatus==='failed'?'Thanh toán chưa thành công':'Chưa xác nhận thu tiền'}</ThemedText>
       </>}
+      <CancellationDetails trip={trip}/>
     </View>
     {trip.receipt&&<TripReceiptCard key={trip.id} trip={trip} embedded/>}
     <View style={[styles.card,{borderColor:theme.border,backgroundColor:theme.surface}]}>
+      <TripSupportButton trip={trip}/>
       <ActionButton label="Đặt lại chuyến" icon="forward" disabled={!draft} onPress={()=>{if(draft)onRebook(draft);}}/>
       <ThemedText type="small" themeColor="textSecondary">{draft?'Sử dụng điểm đón, điểm đến và loại xe của chuyến trước. Bạn cần xem giá mới và xác nhận lại.':'Chưa có đủ thông tin điểm đón và điểm đến để đặt lại.'}</ThemedText>
     </View>

@@ -9,6 +9,7 @@ import { AppRoutes } from '@/navigation/routes';
 import { SessionPanel } from '../session/session-panel';
 import { useSession } from '../session/session-provider';
 import { ProfilePanel } from './profile-panel';
+import { SupportPanel } from '../support/support-panel';
 import { PrivacyPanel } from './privacy-panel';
 
 export function AccountScreen(){
@@ -26,6 +27,7 @@ export function AccountScreen(){
       </View>
       {state.status==='active'&&focused&&<View style={card}><ProfilePanel key={JSON.stringify([state.identity,state.expiresAt])}/></View>}
       <View style={card}><PrivacyPanel/></View>
+      {focused&&<View style={card}><SupportPanel/></View>}
       <View style={card}>
         <ThemedText type="subtitle" accessibilityRole="header" aria-level={2}>Chuyến đi</ThemedText>
         <Link href={AppRoutes.history.href} style={[styles.link,{color:theme.primary}]}>Lịch sử chuyến đi</Link>

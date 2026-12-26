@@ -1,4 +1,5 @@
 import { decodeRating, type TripRating, type RatingInput } from './rating-model.ts';
+import { decodeCancellation,type TripCancellation } from './trip-cancellation.ts';
 import { decodeTracking, type CustomerTripTracking } from './trip-tracking.ts';
 import type { ApiClient } from '../../services/api/client.ts';
 import type { VehicleId } from '../booking/booking-model.ts';
@@ -6,7 +7,7 @@ import type { RouteRequest } from '../routes/route-model.ts';
 export type BookingInput={requestId:string;quoteId:string;serviceId:VehicleId;route:RouteRequest;pickupLabel:string;destinationLabel:string;paymentMethod:'cash'};
 export type AssignedDriver={name:string|null;rating:number;vehicleBrand:string|null;vehicleColor:string|null;licensePlate:string|null};
 export type TripReceipt={completedAt:string;paidAt:string|null;driver:AssignedDriver|null;canRate?:boolean;rating?:TripRating|null};
-export type CustomerTrip={id:string;tripCode:string;status:'pending-dispatch'|'cancelled'|'searching'|'assigned'|'in-progress'|'completed'|'unmatched'|'arrived';version:number;serviceId:VehicleId;pickupLabel:string;destinationLabel:string;distanceMeters:number;durationSeconds:number;amount:number;currency:'VND';paymentMethod:'cash';paymentStatus:'pending'|'cancelled'|'paid'|'failed';createdAt:string;updatedAt:string;searchUntil?:string|null;driver?:AssignedDriver|null;tracking?:CustomerTripTracking|null;receipt?:TripReceipt|null};
+export type CustomerTrip={id:string;tripCode:string;status:'pending-dispatch'|'cancelled'|'searching'|'assigned'|'in-progress'|'completed'|'unmatched'|'arrived';version:number;serviceId:VehicleId;pickupLabel:string;destinationLabel:string;distanceMeters:number;durationSeconds:number;amount:number;currency:'VND';paymentMethod:'cash';paymentStatus:'pending'|'cancelled'|'paid'|'failed';createdAt:string;updatedAt:string;searchUntil?:string|null;driver?:AssignedDriver|null;tracking?:CustomerTripTracking|null;receipt?:TripReceipt|null;cancellation?:TripCancellation|null};
 const guid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const invalid=()=>new Error('INVALID_TRIP');
 function decodeDriver(value:unknown):AssignedDriver {
@@ -68,6 +69,7 @@ export function decodeTrip(value:unknown):CustomerTrip{
     if(x.receipt===null)result.receipt=null;
     else{try{result.receipt=decodeReceipt(x.receipt,result);}catch{result.receipt=null;}}
   }
+  if('cancellation' in x)result.cancellation=result.status==='cancelled'?decodeCancellation(x.cancellation,result.createdAt):null;
   return result;
 }
 export function decodeActive(value:unknown):CustomerTrip|null{

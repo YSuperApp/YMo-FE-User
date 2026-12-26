@@ -32,8 +32,8 @@ const benefits: {
     color: '#0065F5',
   },
   {
-    title: 'Hỗ trợ 24/7',
-    detail: 'Luôn sẵn sàng đồng hành cùng bạn',
+    title: 'Trợ giúp',
+    detail: 'Xem hướng dẫn và gửi phản hồi tại mục Tài khoản',
     icon: 'support',
     color: '#0065F5',
   },

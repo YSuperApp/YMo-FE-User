@@ -6,6 +6,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatFare, VehicleOptions } from '../booking/booking-model';
 import type { CustomerTrip } from './trip-client';
 import { canCancelTrip, canStartNewTrip } from './trip-state';
+import { TripSupportButton } from '../support/trip-support-button';
+import { CancellationDetails } from './cancellation-details';
 import { TripTrackingCard } from './trip-tracking-card';
 import { TripReceiptCard } from './trip-receipt-card';
 
@@ -46,12 +48,14 @@ export function ActiveTripCard({trip,busy,error,onCancel,onRefresh,onRetry}:{tri
       <ThemedText style={[styles.heading,{color:theme.primary}]}>{formatFare(trip.amount)}</ThemedText>
       <ThemedText>Tiền mặt · {payment}</ThemedText>
     </>}
+    <CancellationDetails trip={trip}/>
+    <TripSupportButton key={trip.id} trip={trip}/>
     {!!error&&<ThemedText accessibilityLiveRegion="polite">{error}</ThemedText>}
     <Pressable accessibilityRole="button" disabled={busy} onPress={onRefresh} style={styles.action}><ThemedText type="linkPrimary">Kiểm tra trạng thái</ThemedText></Pressable>
     {canStartNewTrip(trip)&&<Pressable accessibilityRole="button" disabled={busy} onPress={onRetry} style={[styles.action,{backgroundColor:theme.primary,borderRadius:12}]}><ThemedText style={{color:theme.onPrimary,fontWeight:'700'}}>{trip.status==='unmatched'?'Thử lại hoặc đổi loại xe':'Đặt chuyến mới'}</ThemedText></Pressable>}
     {canCancelTrip(trip)&&<Pressable accessibilityRole="button" disabled={busy} onPress={()=>setConfirm(true)} style={[styles.action,{borderWidth:1,borderRadius:12,borderColor:theme.border}]}><ThemedText style={{fontWeight:'700'}}>Hủy chuyến</ThemedText></Pressable>}
     <DetailModal visible={confirm&&canCancelTrip(trip)} title="Hủy yêu cầu đặt xe?" onClose={()=>setConfirm(false)}>
-      <ThemedText>Yêu cầu đặt xe sẽ bị hủy. Bạn có thể đặt chuyến mới sau đó.</ThemedText>
+      <ThemedText>Bạn chỉ có thể hủy trước khi chuyến bắt đầu. YMo sẽ kiểm tra trạng thái trên máy chủ; yêu cầu hủy không tự động hoàn tiền. Bạn có thể đặt chuyến mới sau khi hủy thành công.</ThemedText>
       <Pressable accessibilityRole="button" disabled={busy} onPress={()=>{setConfirm(false);onCancel();}} style={[styles.action,{backgroundColor:theme.primary,borderRadius:12}]}><ThemedText style={{color:theme.onPrimary,fontWeight:'700'}}>Xác nhận hủy</ThemedText></Pressable>
     </DetailModal>
   </View>;
