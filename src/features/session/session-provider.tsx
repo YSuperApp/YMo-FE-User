@@ -15,5 +15,5 @@ export function useSession() {
   const store = useContext(SessionContext);
   if (!store) throw new Error('SessionProvider is required.');
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
-  return { state, login: store.login, logout: store.logout, request: store.request };
+  return { state, login: store.login, logout: store.logout, request: store.request, startTripFeed: store.startTripFeed };
 }

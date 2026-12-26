@@ -38,3 +38,33 @@ test('Phase 07 uses monotonic trip version and never permits cancellation after 
  assert.equal(canStartNewTrip(unmatched),true);assert.equal(isPollingTrip(unmatched),false);assert.equal(mergeTrip(unmatched,trip),unmatched);
  assert.equal(mergeTrip(unmatched,{...trip,id:'other',version:5}),unmatched);
 });
+test('Phase 08 tracking decodes only assigned fresh GPS, strips internal identifiers and expires using server-relative time',()=>{
+ const {decodeTracking,freshDriverPosition,directDistanceMeters}=require('../src/features/trips/trip-tracking.ts');
+ const snapshotAt='2026-12-26T02:00:00Z',receivedAt=1_000_000;
+ const tracking={pickup:{latitude:10.77,longitude:106.7},destination:{latitude:10.8,longitude:106.72},snapshotAt,
+   driverPosition:{latitude:10.771,longitude:106.701,observedAt:'2026-12-26T01:59:55Z',expiresAt:'2026-12-26T02:00:25Z',driverSessionId:id,driverId:id}};
+ const decoded=decodeTracking(tracking,receivedAt);
+ assert.equal(decoded.driverPosition.expiresAtLocal,receivedAt+25000);
+ assert.equal('driverSessionId' in decoded.driverPosition,false);
+ assert.ok(freshDriverPosition(decoded,receivedAt+24999));
+ assert.equal(freshDriverPosition(decoded,receivedAt+25000),null);
+ assert.ok(directDistanceMeters(decoded.pickup,decoded.driverPosition)>100);
+ assert.equal(decodeTracking({...tracking,snapshotAt:'2026-12-26T02:00:26Z'},receivedAt).driverPosition,null);
+ assert.throws(()=>decodeTracking({...tracking,driverPosition:{...tracking.driverPosition,latitude:91}}));
+ const status={...trip,status:'assigned',version:2,tracking};
+ assert.ok(decodeTrip(status).tracking.driverPosition);
+ assert.throws(()=>decodeTrip({...status,status:'completed'}));
+ assert.equal(decodeTrip({...status,tracking:{...tracking,pickup:{latitude:100,longitude:0}}}).tracking,null);
+});
+test('Phase 08 invalidation is only trip ID/version and tracking snapshots cannot roll back',()=>{
+ const {decodeTripChanged}=require('../src/features/trips/trip-realtime.ts');
+ const {mergeTrip}=require('../src/features/trips/trip-state.ts');
+ assert.deepEqual(decodeTripChanged({tripId:id,version:2,driverSessionId:id}),{tripId:id,version:2});
+ for(const invalid of [null,{tripId:'bad',version:2},{tripId:id,version:0},{tripId:id,version:1.5}])assert.equal(decodeTripChanged(invalid),null);
+ const tracking={pickup:{latitude:10,longitude:106},destination:{latitude:11,longitude:107},snapshotAt:'2026-12-26T02:00:00Z',driverPosition:null};
+ const older={...trip,status:'assigned',version:4,tracking};
+ const newer={...older,tracking:{...tracking,snapshotAt:'2026-12-26T02:00:03Z'}};
+ assert.equal(mergeTrip(newer,older).tracking,newer.tracking);
+ const ended={...older,status:'completed',version:5,tracking:null};
+ assert.equal(mergeTrip(ended,newer),ended);
+});

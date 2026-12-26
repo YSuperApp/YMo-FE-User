@@ -15,6 +15,8 @@ export type MapCanvasProps = {
   /** A point picker always uses the interactive map. */
   selectionMode?: boolean;
   pickupPoint?: MapPoint;
+  /** Only an authorized, fresh assigned-driver location; never a user-selected pin. */
+  driverPoint?: MapPoint;
   destinationPoint?: MapPoint;
   route?: MapRoute;
   /** Backend-authoritative path; do not request a second provider route in SDK mode. */

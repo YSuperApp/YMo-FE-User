@@ -3,8 +3,9 @@ import { InitialMapPoint, isMapPoint, type MapCanvasProps } from './map-model';
 import { loadGoogleMaps, onGoogleMapsFailure, type GoogleMap, type GoogleMapsLibrary } from './google-maps-loader.web';
 import { drawGoogleRoute } from './google-map-route';
 
-export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, route, serverRoute, path, onRouteStatus, onSelect, onStatus }: MapCanvasProps) {
+export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, driverPoint, route, serverRoute, path, onRouteStatus, onSelect, onStatus }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
+  const driverFitted=useRef(false);
   const [loaded, setLoaded] = useState<{ map: GoogleMap; maps: GoogleMapsLibrary } | null>(null);
   useEffect(() => {
     let active = true;
@@ -57,6 +58,19 @@ export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, route, s
     else if (points[0]) { loaded.map.panTo({ lat: points[0].latitude, lng: points[0].longitude }); loaded.map.setZoom(16); }
     return () => markers.forEach(marker => marker.setMap(null));
   }, [loaded, pickupPoint, destinationPoint]);
+  useEffect(() => {
+    if (!driverPoint){driverFitted.current=false;return;}
+    if(!loaded)return;
+    const marker=new loaded.maps.Circle({map:loaded.map,center:{lat:driverPoint.latitude,lng:driverPoint.longitude},
+      radius:20,strokeColor:'#FFFFFF',strokeWeight:3,fillColor:'#16805D',fillOpacity:1,clickable:false});
+    if(!driverFitted.current){
+      const stops=[driverPoint,pickupPoint,destinationPoint].filter(isMapPoint);
+      if(stops.length>=2)loaded.map.fitBounds({north:Math.max(...stops.map(p=>p.latitude)),south:Math.min(...stops.map(p=>p.latitude)),
+        east:Math.max(...stops.map(p=>p.longitude)),west:Math.min(...stops.map(p=>p.longitude))},48);
+      driverFitted.current=true;
+    }
+    return ()=>marker.setMap(null);
+  },[loaded,driverPoint,pickupPoint,destinationPoint]);
   useEffect(() => {
     if (!loaded || !route || serverRoute) return;
     return drawGoogleRoute(loaded.maps, loaded.map, route, onRouteStatus);

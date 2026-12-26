@@ -10,7 +10,7 @@ import { routeRequest } from '../routes/route-model';
 import { createTripClient, type BookingInput, type CustomerTrip } from './trip-client';
 
 export function useCustomerBooking(focused:boolean) {
-  const {request}=useSession();
+  const {request,startTripFeed}=useSession();
   const client=useMemo(()=>createTripClient(request),[request]);
   const [trip,setTrip]=useState<CustomerTrip|null>(null);
   const [ready,setReady]=useState(false);
@@ -50,12 +50,20 @@ export function useCustomerBooking(focused:boolean) {
   },[client,apply]);
   useEffect(()=>{if(!focused)return;const timer=setTimeout(()=>void refresh(),0);return()=>clearTimeout(timer);},[focused,refresh]);
   const polling=!!trip&&isPollingTrip(trip);
+  const tripId=trip?.id;
   useEffect(()=>{
-    if(!focused||!polling)return;
+    if(!focused||!polling||!tripId)return;
+    // SignalR accelerates state changes; polling also recovers missed events and fetches fresh GPS.
+    let stopFeed:(()=>void)|undefined;
+    const connect=()=>{if(!stopFeed)stopFeed=startTripFeed(tripId,()=>void refresh(true));};
+    const disconnect=()=>{stopFeed?.();stopFeed=undefined;};
+    if(AppState.currentState==='active')connect();
     const timer=setInterval(()=>{if(AppState.currentState==='active')void refresh(true);},3000);
-    const listener=AppState.addEventListener('change',state=>{if(state==='active')void refresh(true);});
-    return()=>{clearInterval(timer);listener.remove();};
-  },[focused,polling,refresh]);
+    const listener=AppState.addEventListener('change',state=>{
+      if(state==='active'){connect();void refresh(true);}else disconnect();
+    });
+    return()=>{clearInterval(timer);listener.remove();disconnect();};
+  },[focused,polling,tripId,refresh,startTripFeed]);
   async function submit(journey:JourneyDraft,quote:FareQuote|null){
     if(lock.current||!ready||trip)return;
     const route=routeRequest(journey);

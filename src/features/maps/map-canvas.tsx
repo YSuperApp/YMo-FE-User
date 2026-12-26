@@ -5,9 +5,10 @@ import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { InitialMapPoint, isMapPoint, type MapCanvasProps } from './map-model';
 
 export const MapSupportsPointSelection = true;
-export function MapCanvas({ point, pickupPoint, destinationPoint, path, selectionMode, onSelect, onStatus }: MapCanvasProps) {
+export function MapCanvas({ point, pickupPoint, destinationPoint, driverPoint, path, selectionMode, onSelect, onStatus }: MapCanvasProps) {
   const map = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
+  const driverFitted = useRef(false);
   const watchdog = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const requiresDevelopmentBuild = Platform.OS === 'ios' && Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
   useEffect(() => {
@@ -24,6 +25,13 @@ export function MapCanvas({ point, pickupPoint, destinationPoint, path, selectio
     if (stops.length >= 2) map.current?.fitToCoordinates(stops, { edgePadding: { top: 48, right: 48, bottom: 48, left: 48 }, animated: true });
     else if (stops[0]) map.current?.animateToRegion({ ...stops[0], latitudeDelta: 0.008, longitudeDelta: 0.008 }, 300);
   }, [ready, pickupPoint, destinationPoint, path]);
+  useEffect(() => {
+    if (!driverPoint) {driverFitted.current=false;return;}
+    if (!ready||driverFitted.current)return;
+    const stops=[driverPoint,pickupPoint,destinationPoint].filter(isMapPoint);
+    if(stops.length>=2)map.current?.fitToCoordinates(stops,{edgePadding:{top:48,right:48,bottom:48,left:48},animated:true});
+    driverFitted.current=true;
+  },[ready,driverPoint,pickupPoint,destinationPoint]);
   if (requiresDevelopmentBuild) return <View style={StyleSheet.absoluteFill} />;
   return <MapView ref={map} provider={PROVIDER_GOOGLE} style={StyleSheet.absoluteFill}
     initialRegion={{ ...InitialMapPoint, latitudeDelta: 0.06, longitudeDelta: 0.06 }}
@@ -37,6 +45,7 @@ export function MapCanvas({ point, pickupPoint, destinationPoint, path, selectio
     {path && path.length >= 2 && <Polyline coordinates={path} strokeColor="#0077F5" strokeWidth={5} />}
     {!pickupPoint && path && path[0] && <Marker coordinate={path[0]} title="Đầu tuyến đường" pinColor="#0077F5" />}
     {!destinationPoint && path && path[path.length-1] && <Marker coordinate={path[path.length-1]} title="Cuối tuyến đường" pinColor="#FF9400" />}
+    {driverPoint && <Marker coordinate={driverPoint} title="Tài xế" pinColor="#16805D" />}
     {pickupPoint && <Marker coordinate={pickupPoint} title="Điểm đón" pinColor="#0077F5" />}
     {destinationPoint && <Marker coordinate={destinationPoint} title="Điểm đến" pinColor="#FF9400" />}
   </MapView>;

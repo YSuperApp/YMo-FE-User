@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatFare, VehicleOptions } from '../booking/booking-model';
 import type { CustomerTrip } from './trip-client';
 import { canCancelTrip, canStartNewTrip } from './trip-state';
+import { TripTrackingCard } from './trip-tracking-card';
 
 const statusText:Record<CustomerTrip['status'],[string,string]>={
   'pending-dispatch':['Chờ ghép tài xế','Đã lưu yêu cầu đặt xe DEV. Chưa gửi yêu cầu đến tài xế và chưa thu tiền.'],
@@ -36,6 +37,7 @@ export function ActiveTripCard({trip,busy,error,onCancel,onRefresh,onRetry}:{tri
       {!!(driver.vehicleBrand||driver.vehicleColor)&&<ThemedText>{[driver.vehicleBrand,driver.vehicleColor].filter(Boolean).join(' · ')}</ThemedText>}
       {!!driver.licensePlate&&<ThemedText style={styles.heading}>{driver.licensePlate}</ThemedText>}
     </View>}
+    {trip.tracking&&['assigned','arrived','in-progress'].includes(trip.status)&&<TripTrackingCard key={trip.id} trip={trip}/>}
     <ThemedText style={styles.label}>Điểm đón</ThemedText><ThemedText>{trip.pickupLabel}</ThemedText>
     <ThemedText style={styles.label}>Điểm đến</ThemedText><ThemedText>{trip.destinationLabel}</ThemedText>
     <ThemedText>{VehicleOptions.find(v=>v.id===trip.serviceId)?.name} · {(trip.distanceMeters/1000).toFixed(1)} km</ThemedText>

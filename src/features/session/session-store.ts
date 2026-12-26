@@ -1,3 +1,5 @@
+import { apiOrigin } from '../../services/api/config.ts';
+import { connectTripFeed } from '../trips/trip-realtime.ts';
 import { unavailableSuperAppAdapter, type SuperAppSessionAdapter, type CustomerSessionLease } from '../../integrations/superapp/session-adapter.ts';
 import { withDeadline } from '../../services/api/deadline.ts';
 import { createApiClient, type ApiClientOptions, type ApiClient, type ApiRequest } from '../../services/api/client.ts';
@@ -137,8 +139,17 @@ export function createSessionStore(options: Omit<ApiClientOptions, 'getAccessTok
       throw error;
     } finally { sessionSignal.removeEventListener('abort', abort); input.signal?.removeEventListener('abort', abort); }
   }
+  function startTripFeed(tripId:string,onInvalidate:()=>void):()=>void {
+    if(!live())return ()=>{};
+    const attempt=epoch, signal=scope.signal;
+    try {
+      const origin=apiOrigin(options.baseUrl,options.allowLocalHttp);
+      return connectTripFeed(origin,tripId,()=>attempt===epoch&&!signal.aborted&&live()?token!:'',
+        signal,()=>{if(attempt===epoch&&!signal.aborted&&live())onInvalidate();});
+    } catch { return ()=>{}; }
+  }
   return { getSnapshot: () => snapshot, getServerSnapshot: () => guest,
     subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    login, logout, restore, connectSuperApp, request, dispose: () => { reset(); listeners.clear(); } };
+    login, logout, restore, connectSuperApp, request, startTripFeed, dispose: () => { reset(); listeners.clear(); } };
 }
 export type SessionStore = ReturnType<typeof createSessionStore>;
