@@ -47,11 +47,11 @@ await context.route('**/api/customer/places/**',async route=>{const request=rout
   assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),0);
  }else{
   const params=new URL(await page.locator('#ymo-booking-map iframe').getAttribute('src')).searchParams;
-  assert.equal(params.get('origin'),'place_id:pickup');
-  assert.equal(params.get('destination'),'place_id:destination');
+  assert.equal(params.get('origin'),'10.8,106.7');
+  assert.equal(params.get('destination'),'10.82,106.72');
  }
- await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();await page.getByRole('combobox',{name:'Điểm đón mới',exact:true}).fill('Địa chỉ nhập tay');await page.getByRole('heading',{name:'Chỉnh sửa hành trình',exact:true}).click(); await page.getByRole('listbox').waitFor({state:'hidden'});await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();assert.match(await page.locator('#ymo-booking-addresses').innerText(),/Địa chỉ nhập tay/);
- await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();await page.getByRole('button',{name:'Dùng vị trí hiện tại cho điểm đón',exact:true}).click();await page.waitForFunction(()=>document.querySelector('input[aria-label="Điểm đón mới"]').value==='Vị trí hiện tại');assert.equal(await page.getByRole('button',{name:'Dùng tọa độ vị trí đã chọn',exact:true}).count(),0);assert.equal(gpsReverseCalls,0,'GPS selection itself must not depend on reverse geocoding');await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();await page.locator('#ymo-booking-addresses').getByText('Địa chỉ tham chiếu GPS thử nghiệm',{exact:true}).waitFor();assert.equal(gpsReverseCalls,1,'Confirmed GPS gets one display-only address lookup');
+ await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();await page.getByRole('combobox',{name:'Điểm đón mới',exact:true}).fill('Địa chỉ nhập tay');await page.getByRole('heading',{name:'Chỉnh sửa hành trình',exact:true}).click(); await page.getByRole('listbox').waitFor({state:'hidden'});await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();await page.getByText(/Vui lòng chọn điểm đón chính xác/).waitFor();
+ await page.getByRole('button',{name:'Dùng vị trí hiện tại cho điểm đón',exact:true}).click();await page.waitForFunction(()=>document.querySelector('input[aria-label="Điểm đón mới"]').value==='Vị trí hiện tại');assert.equal(await page.getByRole('button',{name:'Dùng tọa độ vị trí đã chọn',exact:true}).count(),0);assert.equal(gpsReverseCalls,0,'GPS selection itself must not depend on reverse geocoding');await page.getByRole('button',{name:'Lưu hành trình',exact:true}).click();await page.locator('#ymo-booking-addresses').getByText('Địa chỉ tham chiếu GPS thử nghiệm',{exact:true}).waitFor();assert.equal(gpsReverseCalls,1,'Confirmed GPS gets one display-only address lookup');
  {
   // Picker and authoritative route preview use the same SDK, with separate map instances.
   await page.getByRole('button',{name:'Chỉnh sửa điểm đón và điểm đến',exact:true}).click();

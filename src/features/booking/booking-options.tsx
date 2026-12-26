@@ -43,7 +43,7 @@ export function BookingOptions({ selected, onSelect, compact, guidance, fares, r
       </View>
       <ThemedText type="small" themeColor="textSecondary" style={styles.note}>{quote?(guidance.kind==='ready'&&guidance.minimumBillableDistanceMeters===2000?'Giá dự kiến theo loại xe và quãng đường (tối thiểu 2 km), chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 5 phút.':'Giá dự kiến theo quãng đường và loại xe, chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 5 phút.'):expired?'Báo giá đã hết hạn. Vui lòng tính lại.':loading?'Đang lấy báo giá từ hệ thống.':guidance.kind==='ready'?'Chưa có báo giá cho loại xe này. Vui lòng thử lại.':routeFailureMessage(guidance)}</ThemedText>
       {!!error&&<ThemedText accessibilityLiveRegion="polite" themeColor="textSecondary">{error}</ThemedText>}
-      {hasMissingFare&&<Pressable accessibilityRole="button" disabled={busy||uncertain} onPress={retryFares} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><ThemedText type="linkPrimary">Tính lại giá</ThemedText></Pressable>}
+      {hasMissingFare&&guidance.kind!=='unconfirmed'&&<Pressable accessibilityRole="button" disabled={busy||uncertain} onPress={retryFares} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><ThemedText type="linkPrimary">Tính lại giá</ThemedText></Pressable>}
       <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{disabled}} onPress={() => uncertain ? onConfirm(null) : setDialog('booking')}
         style={({ pressed }) => [styles.book, { opacity: disabled ? 0.5 : pressed ? 0.8 : 1, minHeight: compact ? 52 : 64 }]}>
         <AppIcon name="car" color="#FFFFFF" size={30} /><ThemedText style={styles.bookText}>{busy?'Đang xử lý…':uncertain?'Thử lại yêu cầu':'Đặt xe'}</ThemedText>
@@ -68,7 +68,7 @@ export function BookingOptions({ selected, onSelect, compact, guidance, fares, r
         <ThemedText themeColor="textSecondary">{authenticated?'Yêu cầu sẽ được lưu ở trạng thái chờ ghép tài xế. DEV chưa gửi chuyến đến tài xế, chưa thu tiền.':'Bạn cần đăng nhập để xác thực báo giá và đặt xe.'}</ThemedText>
         {authenticated&&quote&&<ThemedText style={styles.total}>{formatFare(quote.amount)} · Tiền mặt</ThemedText>}
       </>}
-      <Pressable accessibilityRole="button" disabled={dialog==='booking'&&authenticated&&disabled} onPress={() => {const confirm=dialog==='booking';setDialog(null);if(confirm){if(authenticated)onConfirm(quote??null);else onLogin();}}} style={[styles.done, { backgroundColor: theme.primary }]}>
+      <Pressable accessibilityRole="button" disabled={dialog==='booking'&&disabled} onPress={() => {const confirm=dialog==='booking';setDialog(null);if(confirm){if(authenticated)onConfirm(quote??null);else onLogin();}}} style={[styles.done, { backgroundColor: theme.primary }]}>
         <ThemedText style={{ color: theme.onPrimary, fontWeight: '700' }}>{dialog==='booking'?(authenticated?'Xác nhận đặt xe':'Đăng nhập'):'Đã hiểu'}</ThemedText>
       </Pressable>
     </DetailModal>

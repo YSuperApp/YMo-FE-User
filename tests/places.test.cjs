@@ -27,9 +27,9 @@ test('manual edits invalidate old points and example labels never create coordin
 test('selected GPS coordinates survive absent reverse address without an invented place ID',()=>{
   const gps=currentLocationSelection(point);
   assert.deepEqual(gps,{latitude:10,longitude:106,placeId:null,address:null,label:'Vị trí hiện tại',source:'gps'});
-  const draft={pickup:gps.label,destination:'Other',vehicleId:'motorbike',isExample:false,pickupPlace:gps};
-  assert.equal(journeyMapRoute(draft).origin,gps);
-  assert.equal(journeyMapRoute({...draft,pickup:'Changed'}).origin,'Changed');
+  const draft={pickup:gps.label,destination:'Other',vehicleId:'motorbike',isExample:false,pickupPlace:gps,destinationPlace:{...point,label:'Other',latitude:10.01}};
+  assert.deepEqual(journeyMapRoute(draft).origin,{latitude:10,longitude:106});
+  assert.equal(journeyMapRoute({...draft,pickup:'Changed'}),undefined);
   assert.equal(selectionMatches(gps.label,gps),true);
   assert.equal(selectionMatches('Changed',gps),false);
 });

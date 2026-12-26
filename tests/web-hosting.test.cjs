@@ -1,14 +1,26 @@
 const assert = require('node:assert/strict');
-const { existsSync } = require('node:fs');
+const { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } = require('node:fs');
+const ts = require('typescript');
 const { createServer } = require('node:http');
 const path = require('node:path');
 const { before, after, test } = require('node:test');
 
-const handler = require('../api/index.ts').default;
+let stage;
 let server;
 let baseUrl;
 
 before(async () => {
+  // Exercise the emitted Node function with no TypeScript source-tree loader.
+  const root = process.cwd();
+  mkdirSync(path.join(root, '.expo'), {recursive: true});
+  stage = mkdtempSync(path.join(root, '.expo/vercel-runtime-'));
+  mkdirSync(path.join(stage, 'api'));
+  const output = ts.transpileModule(readFileSync(path.join(root, 'api/index.ts'), 'utf8'), {
+    compilerOptions: {module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2022}
+  }).outputText;
+  assert.doesNotMatch(output, /require\(["'][^"']+\.ts["']\)/);
+  writeFileSync(path.join(stage, 'api/index.js'), output);
+  const handler = require(path.join(stage, 'api/index.js')).default;
   server = createServer((req, res) => {
     handler(req, res).catch(() => {
       res.statusCode = 500;
@@ -24,6 +36,7 @@ after(async () => {
     server.closeAllConnections();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   }
+  if (stage) rmSync(stage, {recursive: true, force: true});
 });
 
 for (const route of ['/', '/explore', '/booking', '/?source=deep-link', '/explore?source=deep-link', '/booking?source=deep-link']) {

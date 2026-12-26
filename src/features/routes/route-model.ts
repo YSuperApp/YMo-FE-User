@@ -1,4 +1,4 @@
-import { journeyMapRoute, validateJourney, type JourneyDraft } from '../booking/booking-model.ts';
+import { journeyMapRoute, type JourneyDraft } from '../booking/booking-model.ts';
 import { isMapPoint, type MapPoint } from '../maps/map-model.ts';
 
 export type RouteMode = 'DRIVE' | 'TWO_WHEELER';
@@ -7,12 +7,9 @@ export type RouteRequest = { origin: RouteWaypoint; destination: RouteWaypoint; 
 export type JourneyRoute = { travelMode: RouteMode; distanceMeters: number; durationSeconds: number; path: MapPoint[] };
 
 export function routeRequest(draft: JourneyDraft | null): RouteRequest | null {
-  if (!draft || validateJourney(draft.pickup, draft.destination, draft.pickupPlace, draft.destinationPlace)) return null;
   const route = journeyMapRoute(draft);
-  if (!route) return null;
-  const waypoint = (item: string | MapPoint): RouteWaypoint => typeof item === 'string' ? {address:item} :
-    {latitude:item.latitude, longitude:item.longitude};
-  return {origin:waypoint(route.origin), destination:waypoint(route.destination), travelMode:draft.vehicleId === 'motorbike' ? 'TWO_WHEELER' : 'DRIVE'};
+  if (!draft || !route) return null;
+  return {origin:route.origin, destination:route.destination, travelMode:draft.vehicleId === 'motorbike' ? 'TWO_WHEELER' : 'DRIVE'};
 }
 
 /** Decode the provider's bounded precision-5 geometry, never synthesize a straight-line road route. */
@@ -55,3 +52,23 @@ export const formatRouteDuration = (seconds: number) => {
   const minutes = Math.ceil(seconds/60);
   return minutes < 60 ? minutes + ' phút' : Math.floor(minutes/60) + ' giờ' + (minutes%60 ? ' ' + minutes%60 + ' phút' : '');
 };
+
+/** The route geometry must begin/end near the exact confirmed coordinates.
+ * Allow road snapping up to 1 km (large campuses etc.) but reject cross-city
+ * mismatches. A generous distance/geometry sanity check catches unit errors
+ * without imposing a maximum trip length or estimating a fare. */
+function pointDistanceMeters(a: MapPoint, b: MapPoint): number {
+  const rad = Math.PI / 180;
+  const dLat = (b.latitude-a.latitude)*rad, dLng = (b.longitude-a.longitude)*rad;
+  const h = Math.sin(dLat/2)**2 + Math.cos(a.latitude*rad)*Math.cos(b.latitude*rad)*Math.sin(dLng/2)**2;
+  return 6371000*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))));
+}
+export function routeMatchesConfirmedStops(route: JourneyRoute, request: RouteRequest): boolean {
+  if (!isMapPoint(request.origin) || !isMapPoint(request.destination) || route.path.length < 2) return false;
+  const first=route.path[0],last=route.path[route.path.length-1];
+  if (pointDistanceMeters(request.origin,first)>1000 || pointDistanceMeters(request.destination,last)>1000) return false;
+  let pathLength=0;
+  for(let i=1;i<route.path.length;i++)pathLength+=pointDistanceMeters(route.path[i-1],route.path[i]);
+  return route.distanceMeters <= Math.max(5000,pathLength*4+3000)
+    && route.distanceMeters+1000 >= pointDistanceMeters(first,last);
+}

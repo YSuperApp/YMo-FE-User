@@ -1,3 +1,4 @@
+const {choose,fulfillPlace,pointFor,reset,attachRoute}=require('./fixtures/confirmed-places.cjs');
 // Synthetic API only; run against local exported DEV-session-enabled web build.
 const assert=require('node:assert/strict');
 const {chromium}=require(process.env.YMO_PLAYWRIGHT_MODULE||'playwright');
@@ -28,8 +29,8 @@ const headers={'access-control-allow-origin':'*','access-control-allow-methods':
    const respond=(status,body)=>r.fulfill({status,headers,body:body===undefined?'':JSON.stringify(body)});
    if(path.endsWith('/dev-session')&&method==='POST')return respond(200,{accessToken:bearer,tokenType:'Bearer',expiresAt:new Date(Date.now()+600000).toISOString(),identity});
    if(path.endsWith('/identity'))return respond(auth?200:401,identity);
-   if(path.endsWith('/quotes/preview')){if(auth)ownerQuotes++;return respond(200,preview(request.postDataJSON().travelMode));}
-   if(path.includes('/places/'))return respond(200,{suggestions:[]});
+   if(path.endsWith('/quotes/preview')){if(auth)ownerQuotes++;const input=request.postDataJSON();return respond(200,attachRoute(preview(input.travelMode),input,input.travelMode));}
+   if(path.includes('/places/'))return fulfillPlace(r);
    if(path.endsWith('/trips/active'))return respond(auth?200:401,{trip:active&&['searching','assigned','arrived','in-progress'].includes(active.status)?active:null});
    if(path.endsWith('/trips')&&method==='POST'){
     assert(auth);creates++;const body=request.postDataJSON();
@@ -46,8 +47,8 @@ const headers={'access-control-allow-origin':'*','access-control-allow-methods':
   await page.getByLabel('Tài khoản thử nghiệm',{exact:true}).fill('fixture');await page.getByLabel('Mật khẩu thử nghiệm',{exact:true}).fill('synthetic-test');
   await page.getByRole('button',{name:'Kết nối phiên thử nghiệm',exact:true}).click();await page.getByText('Phiên thử nghiệm đang hoạt động',{exact:true}).waitFor();
   await page.getByRole('link',{name:'Về trang chủ',exact:true}).click();
-  await page.getByRole('combobox',{name:'Điểm đón',exact:true}).fill('Public fixture pickup');
-  await page.getByRole('combobox',{name:'Điểm đến',exact:true}).fill('Public fixture destination');
+  await choose(page,'Điểm đón','Public fixture pickup');
+  await choose(page,'Điểm đến','Public fixture destination');
   await page.getByRole('button',{name:'Đặt xe ngay',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='35.500 đ');
   await page.getByRole('button',{name:'Đặt xe',exact:true}).click();

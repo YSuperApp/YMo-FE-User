@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { validateJourney, formatFare } = require('../src/features/booking/booking-model.ts');
+const { validateJourney, validateConfirmedJourney, formatFare } = require('../src/features/booking/booking-model.ts');
 const { createBookingStore, readBookingDraft, writeBookingDraft } = require('../src/features/booking/booking-draft-storage.ts');
 
 function tabStorage() {
@@ -88,4 +88,14 @@ test('selected coordinates distinguish identical labels and reject identical poi
   writeBookingDraft(tab,{pickup:first.label,destination:second.label,pickupPlace:first,destinationPlace:second,vehicleId:'car4',isExample:false},1000);
   const restored=readBookingDraft(tab,1001);
   assert.deepEqual(restored.pickupPlace,first); assert.deepEqual(restored.destinationPlace,second);
+});
+
+test('booking submission requires both explicitly confirmed stops and rejects stale details', () => {
+  const pickup='Đại học FPT',destination='Đại học Tôn Đức Thắng';
+  const a={...realDraft.pickupPlace,label:pickup};
+  const b={...a,label:destination,placeId:'tdt-hcm',latitude:10.73,longitude:106.7};
+  assert.equal(validateConfirmedJourney(pickup,destination).field,'pickup');
+  assert.equal(validateConfirmedJourney(pickup,destination,a).field,'destination');
+  assert.equal(validateConfirmedJourney(pickup,destination,a,b),null);
+  assert.equal(validateConfirmedJourney(pickup,'Changed',a,b).field,'destination');
 });

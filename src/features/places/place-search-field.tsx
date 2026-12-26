@@ -35,7 +35,7 @@ export function PlaceSearchField({ onPlaceSelected, selectedPlace, mapPickerRef,
   const generation = useRef(0), mounted = useRef(false), request = useRef<AbortController | null>(null);
   const choosing = useRef(false);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const search = usePlaceSearch(client, value, sessionToken, focused && !busy && !mapOpen);
+  const search = usePlaceSearch(client, value, sessionToken, focused && !busy && !mapOpen && !selectionMatches(value, selectedPlace));
   const listId = 'place-options-' + useId().replace(/:/g, '');
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; request.current?.abort(); clearTimeout(blurTimer.current); }; }, []);
   function change(text: string) {
@@ -60,7 +60,7 @@ export function PlaceSearchField({ onPlaceSelected, selectedPlace, mapPickerRef,
     try {
       const place = await client.details(item.placeId, sessionToken, controller.signal);
       if (mounted.current && epoch === generation.current) accept({ ...place, label: item.label, source: 'search' });
-    } catch { if (mounted.current && epoch === generation.current) setError('Chưa lấy được vị trí địa điểm. Vui lòng thử lại hoặc nhập địa chỉ.'); }
+    } catch { if (mounted.current && epoch === generation.current) setError('Chưa lấy được vị trí địa điểm. Vui lòng chọn lại gợi ý hoặc dùng GPS / bản đồ.'); }
     finally { if (mounted.current && epoch === generation.current) { choosing.current = false; setBusy(false); } }
   }
   async function chooseMapCoordinate(point: MapPoint) {
@@ -80,6 +80,9 @@ export function PlaceSearchField({ onPlaceSelected, selectedPlace, mapPickerRef,
       accept(currentLocationSelection(point));
     }
   }, '');
+  // Ignore a prior GPS warning after any text/selection change, including swapping stops.
+  const clearGpsMessage = gps.clearMessage;
+  useEffect(() => { clearGpsMessage(); },[value,selectedPlace,clearGpsMessage]);
   const suggestions = search.suggestions;
   const safeIndex = Math.max(0, Math.min(activeIndex, suggestions.length - 1));
   const popupStatus = mapOpen ? 'idle' : busy || gps.locating ? 'loading' : focused ? search.status : 'idle';
@@ -109,7 +112,7 @@ export function PlaceSearchField({ onPlaceSelected, selectedPlace, mapPickerRef,
         onPress={() => { overlay.claim(listId); gpsGeneration.current = ++generation.current; request.current?.abort(); setFocused(false); setError(''); setCoordinateFallback(null); void gps.locate(); }}
         style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><AppIcon name="target" size={22} /></Pressable>} /></View>
     {!!error && <ThemedText type="small" accessibilityLiveRegion="polite" style={{ color: theme.danger }}>{error}</ThemedText>}
-    {!busy && !error && !!gps.message && <ThemedText type="small" accessibilityLiveRegion="polite">{gps.message}</ThemedText>}
+    {!busy && !error && !mapOpen && !!gps.message && <ThemedText type="small" accessibilityLiveRegion="polite">{gps.message}</ThemedText>}
     {coordinateFallback && <Pressable accessibilityRole="button" onPress={() => accept({ ...coordinateFallback,
       placeId: null, address: null, label: label + ' trên bản đồ', source: 'map' })}
       style={{ padding: 10, minHeight: 44, justifyContent: 'center' }}><ThemedText type="linkPrimary">Dùng tọa độ vị trí đã chọn</ThemedText></Pressable>}
