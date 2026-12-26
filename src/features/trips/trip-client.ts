@@ -4,9 +4,26 @@ import type { VehicleId } from '../booking/booking-model.ts';
 import type { RouteRequest } from '../routes/route-model.ts';
 export type BookingInput={requestId:string;quoteId:string;serviceId:VehicleId;route:RouteRequest;pickupLabel:string;destinationLabel:string;paymentMethod:'cash'};
 export type AssignedDriver={name:string|null;rating:number;vehicleBrand:string|null;vehicleColor:string|null;licensePlate:string|null};
-export type CustomerTrip={id:string;tripCode:string;status:'pending-dispatch'|'cancelled'|'searching'|'assigned'|'in-progress'|'completed'|'unmatched'|'arrived';version:number;serviceId:VehicleId;pickupLabel:string;destinationLabel:string;distanceMeters:number;durationSeconds:number;amount:number;currency:'VND';paymentMethod:'cash';paymentStatus:'pending'|'cancelled'|'paid'|'failed';createdAt:string;updatedAt:string;searchUntil?:string|null;driver?:AssignedDriver|null;tracking?:CustomerTripTracking|null};
+export type TripReceipt={completedAt:string;paidAt:string|null;driver:AssignedDriver|null};
+export type CustomerTrip={id:string;tripCode:string;status:'pending-dispatch'|'cancelled'|'searching'|'assigned'|'in-progress'|'completed'|'unmatched'|'arrived';version:number;serviceId:VehicleId;pickupLabel:string;destinationLabel:string;distanceMeters:number;durationSeconds:number;amount:number;currency:'VND';paymentMethod:'cash';paymentStatus:'pending'|'cancelled'|'paid'|'failed';createdAt:string;updatedAt:string;searchUntil?:string|null;driver?:AssignedDriver|null;tracking?:CustomerTripTracking|null;receipt?:TripReceipt|null};
 const guid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const invalid=()=>new Error('INVALID_TRIP');
+function decodeDriver(value:unknown):AssignedDriver {
+  if(!value||typeof value!=='object'||Array.isArray(value))throw invalid();
+  const d=value as Record<string,unknown>;
+  for(const k of ['name','vehicleBrand','vehicleColor','licensePlate'])if(d[k]!==null&&(typeof d[k]!=='string'||(d[k] as string).length>200))throw invalid();
+  if(typeof d.rating!=='number'||!Number.isFinite(d.rating)||d.rating<0||d.rating>5)throw invalid();
+  return {name:d.name,vehicleBrand:d.vehicleBrand,vehicleColor:d.vehicleColor,licensePlate:d.licensePlate,rating:d.rating} as AssignedDriver;
+}
+function decodeReceipt(value:unknown,trip:CustomerTrip):TripReceipt {
+  if(trip.status!=='completed'||!value||typeof value!=='object'||Array.isArray(value))throw invalid();
+  const r=value as Record<string,unknown>;
+  if(typeof r.completedAt!=='string'||!Number.isFinite(Date.parse(r.completedAt))||
+    Date.parse(r.completedAt)<Date.parse(trip.createdAt)||
+    (r.paidAt!==null&&(typeof r.paidAt!=='string'||!Number.isFinite(Date.parse(r.paidAt))||Date.parse(r.paidAt)<Date.parse(trip.createdAt)||Date.parse(r.paidAt)>Date.parse(r.completedAt)))||
+    (trip.paymentStatus==='paid')!==(r.paidAt!==null))throw invalid();
+  return {completedAt:r.completedAt,paidAt:r.paidAt as string|null,driver:r.driver===null?null:decodeDriver(r.driver)};
+}
 export function decodeTrip(value:unknown):CustomerTrip{
   if(!value||typeof value!=='object'||Array.isArray(value))throw invalid();
   const x=value as Record<string,unknown>;
@@ -24,11 +41,8 @@ export function decodeTrip(value:unknown):CustomerTrip{
   if('driver' in x){
     if(x.driver===null)result.driver=null;
     else{
-      if(!['assigned','arrived','in-progress'].includes(String(x.status))||!x.driver||typeof x.driver!=='object'||Array.isArray(x.driver))throw invalid();
-      const d=x.driver as Record<string,unknown>;
-      for(const k of ['name','vehicleBrand','vehicleColor','licensePlate'])if(d[k]!==null&&(typeof d[k]!=='string'||(d[k] as string).length>200))throw invalid();
-      if(typeof d.rating!=='number'||!Number.isFinite(d.rating)||d.rating<0||d.rating>5)throw invalid();
-      result.driver={name:d.name,vehicleBrand:d.vehicleBrand,vehicleColor:d.vehicleColor,licensePlate:d.licensePlate,rating:d.rating} as AssignedDriver;
+      if(!['assigned','arrived','in-progress'].includes(String(x.status)))throw invalid();
+      result.driver=decodeDriver(x.driver);
     }
   }
   if('tracking' in x){
@@ -39,6 +53,10 @@ export function decodeTrip(value:unknown):CustomerTrip{
       try{result.tracking=decodeTracking(x.tracking);}catch{result.tracking=null;}
     }
   }
+  if('receipt' in x){
+    if(x.receipt===null)result.receipt=null;
+    else{try{result.receipt=decodeReceipt(x.receipt,result);}catch{result.receipt=null;}}
+  }
   return result;
 }
 export function decodeActive(value:unknown):CustomerTrip|null{
@@ -48,8 +66,16 @@ export function decodeActive(value:unknown):CustomerTrip|null{
   if(!['pending-dispatch','searching','assigned','arrived','in-progress'].includes(trip.status))throw invalid();
   return trip;
 }
+export function decodeLatestCompleted(value:unknown):CustomerTrip|null{
+  if(!value||typeof value!=='object'||!('trip' in value))throw invalid();
+  if(value.trip===null)return null;
+  const trip=decodeTrip(value.trip);
+  if(trip.status!=='completed')throw invalid();
+  return trip;
+}
 export function createTripClient(request:ApiClient['request']){
   return {
+    latestCompleted:(signal?:AbortSignal)=>request('/api/customer/trips/latest-completed',{signal,decode:decodeLatestCompleted}),
     active:(signal?:AbortSignal)=>request('/api/customer/trips/active',{signal,decode:decodeActive}),
     create:(input:BookingInput,signal?:AbortSignal)=>request('/api/customer/trips',{method:'POST',body:input,signal,decode:decodeTrip}),
     cancel:(id:string,signal?:AbortSignal)=>request('/api/customer/trips/'+id+'/cancel',{method:'POST',signal,decode:decodeTrip}),

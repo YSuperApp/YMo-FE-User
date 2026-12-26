@@ -7,6 +7,7 @@ import { formatFare, VehicleOptions } from '../booking/booking-model';
 import type { CustomerTrip } from './trip-client';
 import { canCancelTrip, canStartNewTrip } from './trip-state';
 import { TripTrackingCard } from './trip-tracking-card';
+import { TripReceiptCard } from './trip-receipt-card';
 
 const statusText:Record<CustomerTrip['status'],[string,string]>={
   'pending-dispatch':['Chờ ghép tài xế','Đã lưu yêu cầu đặt xe DEV. Chưa gửi yêu cầu đến tài xế và chưa thu tiền.'],
@@ -23,7 +24,7 @@ export function ActiveTripCard({trip,busy,error,onCancel,onRefresh,onRetry}:{tri
   const [confirm,setConfirm]=useState(false);
   const [heading,description]=statusText[trip.status];
   const driver=trip.driver;
-  const payment={pending:'Chưa thanh toán',paid:'Đã thanh toán',failed:'Thanh toán chưa thành công',cancelled:'Đã hủy thanh toán'}[trip.paymentStatus];
+  const payment={pending:trip.status==='completed'?'Chưa xác nhận thu tiền':'Thanh toán sau chuyến',paid:'Đã thanh toán',failed:'Thanh toán chưa thành công',cancelled:'Đã hủy thanh toán'}[trip.paymentStatus];
   return <View style={[styles.card,{backgroundColor:theme.surface,borderColor:theme.border}]}>
     <ThemedText type="small" themeColor="primary">Mã chuyến: {trip.tripCode}</ThemedText>
     <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
@@ -41,8 +42,10 @@ export function ActiveTripCard({trip,busy,error,onCancel,onRefresh,onRetry}:{tri
     <ThemedText style={styles.label}>Điểm đón</ThemedText><ThemedText>{trip.pickupLabel}</ThemedText>
     <ThemedText style={styles.label}>Điểm đến</ThemedText><ThemedText>{trip.destinationLabel}</ThemedText>
     <ThemedText>{VehicleOptions.find(v=>v.id===trip.serviceId)?.name} · {(trip.distanceMeters/1000).toFixed(1)} km</ThemedText>
-    <ThemedText style={[styles.heading,{color:theme.primary}]}>{formatFare(trip.amount)}</ThemedText>
-    <ThemedText>Tiền mặt · {payment}</ThemedText>
+    {trip.status==='completed'&&trip.receipt?<TripReceiptCard trip={trip} embedded/>:<>
+      <ThemedText style={[styles.heading,{color:theme.primary}]}>{formatFare(trip.amount)}</ThemedText>
+      <ThemedText>Tiền mặt · {payment}</ThemedText>
+    </>}
     {!!error&&<ThemedText accessibilityLiveRegion="polite">{error}</ThemedText>}
     <Pressable accessibilityRole="button" disabled={busy} onPress={onRefresh} style={styles.action}><ThemedText type="linkPrimary">Kiểm tra trạng thái</ThemedText></Pressable>
     {canStartNewTrip(trip)&&<Pressable accessibilityRole="button" disabled={busy} onPress={onRetry} style={[styles.action,{backgroundColor:theme.primary,borderRadius:12}]}><ThemedText style={{color:theme.onPrimary,fontWeight:'700'}}>{trip.status==='unmatched'?'Thử lại hoặc đổi loại xe':'Đặt chuyến mới'}</ThemedText></Pressable>}

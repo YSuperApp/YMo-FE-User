@@ -13,6 +13,7 @@ export function useCustomerBooking(focused:boolean) {
   const {request,startTripFeed}=useSession();
   const client=useMemo(()=>createTripClient(request),[request]);
   const [trip,setTrip]=useState<CustomerTrip|null>(null);
+  const [recentTrip,setRecentTrip]=useState<CustomerTrip|null>(null);
   const [ready,setReady]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -29,6 +30,7 @@ export function useCustomerBooking(focused:boolean) {
     const next=incoming?mergeTrip(current.current,incoming):null;
     current.current=next?.status==='cancelled'?null:next;
     setTrip(current.current);
+    if(next?.status==='completed')setRecentTrip(next);
     setCancelled(next?.status==='cancelled');
   },[]);
   const refresh=useCallback(async(quiet=false)=>{
@@ -45,6 +47,13 @@ export function useCustomerBooking(focused:boolean) {
       if(superseded())return;
       apply(active);setReady(true);setError('');
       if(active){pending.current=null;setUncertain(false);}
+      else if(!quiet){
+        // Receipt recovery is independent of the active booking check. Older servers may not expose it.
+        try{
+          const latest=await client.latestCompleted(signal);
+          if(!superseded())setRecentTrip(latest);
+        }catch{} // no receipt is preferable to blocking a new booking
+      }
     }catch{if(!superseded()){if(!current.current)setReady(false);setError('Không thể cập nhật trạng thái chuyến. Vui lòng thử lại.');}}
     finally{if(quiet)pollLock.current=false;else{lock.current=false;if(!signal?.aborted)setBusy(false);}}
   },[client,apply]);
@@ -113,5 +122,5 @@ export function useCustomerBooking(focused:boolean) {
     if(lock.current||!current.current||!canStartNewTrip(current.current))return;
     revision.current++;apply(null);pending.current=null;setUncertain(false);setError('');
   }
-  return {trip,ready,busy,error,uncertain,cancelled,refresh,submit,cancel,retry};
+  return {trip,recentTrip,ready,busy,error,uncertain,cancelled,refresh,submit,cancel,retry};
 }

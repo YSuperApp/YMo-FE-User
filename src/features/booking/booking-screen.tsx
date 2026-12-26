@@ -16,6 +16,7 @@ import { JourneyCard } from './journey-card';
 import { useSession } from '@/features/session/session-provider';
 import { useCustomerBooking } from '@/features/trips/use-customer-booking';
 import { ActiveTripCard } from '@/features/trips/active-trip-card';
+import { TripReceiptCard } from '@/features/trips/trip-receipt-card';
 import { useJourneyRoute } from '@/features/routes/use-journey-route';
 import { journeyMapPoints } from './booking-model';
 import { useGpsAddress } from './use-gps-address';
@@ -69,6 +70,7 @@ function BookingContent({authenticated}:{authenticated:boolean}) {
         </View>
         <BookingOptions authenticated={authenticated} busy={booking.busy} blocked={authenticated&&!booking.ready} uncertain={booking.uncertain} error={booking.error|| (booking.cancelled?'Đã hủy chuyến thành công.':'')} onConfirm={quote=>void booking.submit(journey,quote)} onLogin={()=>router.push(AppRoutes.account.href)} guidance={guidance.state} fares={guidance.fares} retryFares={guidance.retryFares} selected={journey.vehicleId} compact={!wide} onSelect={vehicleId => setDraft({ ...journey, vehicleId })} />
       </View>}
+      {authenticated&&booking.ready&&!booking.trip&&booking.recentTrip?.receipt&&<TripReceiptCard trip={booking.recentTrip}/>}
     </ScrollView>
     {editing && journey && !booking.trip && !booking.busy && !booking.uncertain && <EditJourneyModal visible journey={journey} onSave={setDraft} onClose={() => setEditing(false)} />}
   </SafeAreaView>;

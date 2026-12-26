@@ -68,3 +68,26 @@ test('Phase 08 invalidation is only trip ID/version and tracking snapshots canno
  const ended={...older,status:'completed',version:5,tracking:null};
  assert.equal(mergeTrip(ended,newer),ended);
 });
+test('Phase 09 receipts preserve trusted amount, recorded payment time and completed driver without private fields',()=>{
+ const {decodeLatestCompleted}=require('../src/features/trips/trip-client.ts');
+ const driver={name:'Fixture driver',rating:4.8,vehicleBrand:'Fixture brand',vehicleColor:'Blue',licensePlate:'FIXTURE'};
+ const completedAt='2026-12-24T01:15:00Z';
+ const receipt={completedAt,paidAt:completedAt,driver};
+ const end={...trip,status:'completed',paymentStatus:'paid',updatedAt:completedAt,version:5,driver:null,receipt};
+ assert.deepEqual(decodeTrip({...end,receipt:{...receipt,driver:{...driver,driverSessionId:id},amount:1}}),end);
+ assert.deepEqual(decodeLatestCompleted({trip:end}),end);assert.equal(decodeLatestCompleted({trip:null}),null);
+ assert.throws(()=>decodeLatestCompleted({trip}));
+ for(const bad of [{...receipt,paidAt:null},{...receipt,paidAt:'not a date'},{...receipt,paidAt:'2026-12-24T01:16:00Z'},{...receipt,completedAt:'2026-12-23T01:00:00Z'}])
+   assert.equal(decodeTrip({...end,receipt:bad}).receipt,null);
+ assert.equal(decodeTrip({...trip,receipt}).receipt,null);
+ assert.equal(decodeTrip({...end,paymentStatus:'pending'}).receipt,null);
+ assert.equal(decodeTrip({...end,paymentStatus:'pending',receipt:{...receipt,paidAt:null}}).receipt.paidAt,null);
+});
+test('recent completed receipt lookup is owner-authenticated and GET-only',async()=>{
+ const client=createTripClient(createApiClient({baseUrl:'https://api.example.invalid',getAccessToken:()=> 'fixture-bearer',fetch:async(url,opts)=>{
+  assert.equal(new URL(url).pathname,'/api/customer/trips/latest-completed');
+  assert.equal(opts.method,'GET');assert.equal(new Headers(opts.headers).get('authorization'),'Bearer fixture-bearer');
+  return new Response(JSON.stringify({trip:null}),{status:200});
+ }}).request);
+ assert.equal(await client.latestCompleted(),null);
+});
