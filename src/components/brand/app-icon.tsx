@@ -11,7 +11,7 @@ const names = {
   cash: 'cash-multiple', bell: 'bell-outline', person: 'account-circle-outline',
   calendar: 'calendar-month-outline', wallet: 'wallet-outline', history: 'map-marker-outline',
   bolt: 'lightning-bolt', coins: 'database', support: 'headset',
-  percent: 'percent', ticket: 'ticket-percent-outline', check: 'check-circle',
+  percent: 'percent', ticket: 'ticket-percent-outline', check: 'check-circle', star: 'star', starOutline: 'star-outline',
 } satisfies Record<string, ComponentProps<typeof MaterialDesignIcons>['name']>;
 
 export type AppIconName = keyof typeof names;

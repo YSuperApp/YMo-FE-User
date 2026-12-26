@@ -1,10 +1,11 @@
+import { decodeRating, type TripRating, type RatingInput } from './rating-model.ts';
 import { decodeTracking, type CustomerTripTracking } from './trip-tracking.ts';
 import type { ApiClient } from '../../services/api/client.ts';
 import type { VehicleId } from '../booking/booking-model.ts';
 import type { RouteRequest } from '../routes/route-model.ts';
 export type BookingInput={requestId:string;quoteId:string;serviceId:VehicleId;route:RouteRequest;pickupLabel:string;destinationLabel:string;paymentMethod:'cash'};
 export type AssignedDriver={name:string|null;rating:number;vehicleBrand:string|null;vehicleColor:string|null;licensePlate:string|null};
-export type TripReceipt={completedAt:string;paidAt:string|null;driver:AssignedDriver|null};
+export type TripReceipt={completedAt:string;paidAt:string|null;driver:AssignedDriver|null;canRate?:boolean;rating?:TripRating|null};
 export type CustomerTrip={id:string;tripCode:string;status:'pending-dispatch'|'cancelled'|'searching'|'assigned'|'in-progress'|'completed'|'unmatched'|'arrived';version:number;serviceId:VehicleId;pickupLabel:string;destinationLabel:string;distanceMeters:number;durationSeconds:number;amount:number;currency:'VND';paymentMethod:'cash';paymentStatus:'pending'|'cancelled'|'paid'|'failed';createdAt:string;updatedAt:string;searchUntil?:string|null;driver?:AssignedDriver|null;tracking?:CustomerTripTracking|null;receipt?:TripReceipt|null};
 const guid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const invalid=()=>new Error('INVALID_TRIP');
@@ -22,7 +23,17 @@ function decodeReceipt(value:unknown,trip:CustomerTrip):TripReceipt {
     Date.parse(r.completedAt)<Date.parse(trip.createdAt)||
     (r.paidAt!==null&&(typeof r.paidAt!=='string'||!Number.isFinite(Date.parse(r.paidAt))||Date.parse(r.paidAt)<Date.parse(trip.createdAt)||Date.parse(r.paidAt)>Date.parse(r.completedAt)))||
     (trip.paymentStatus==='paid')!==(r.paidAt!==null))throw invalid();
-  return {completedAt:r.completedAt,paidAt:r.paidAt as string|null,driver:r.driver===null?null:decodeDriver(r.driver)};
+  const receipt:TripReceipt={completedAt:r.completedAt,paidAt:r.paidAt as string|null,driver:r.driver===null?null:decodeDriver(r.driver)};
+  // Optional rating data must never invalidate an otherwise authoritative cash receipt.
+  if('canRate' in r||'rating' in r) {
+    try {
+      if(typeof r.canRate!=='boolean')throw invalid();
+      const rating=r.rating==null?null:decodeRating(r.rating);
+      if((rating||r.canRate)&&trip.paymentStatus!=='paid'||rating&&(r.canRate||Date.parse(rating.createdAt)<Date.parse(receipt.completedAt)))throw invalid();
+      receipt.canRate=r.canRate;receipt.rating=rating;
+    }catch{receipt.canRate=false;receipt.rating=null;}
+  }
+  return receipt;
 }
 export function decodeTrip(value:unknown):CustomerTrip{
   if(!value||typeof value!=='object'||Array.isArray(value))throw invalid();
@@ -80,5 +91,6 @@ export function createTripClient(request:ApiClient['request']){
     create:(input:BookingInput,signal?:AbortSignal)=>request('/api/customer/trips',{method:'POST',body:input,signal,decode:decodeTrip}),
     cancel:(id:string,signal?:AbortSignal)=>request('/api/customer/trips/'+id+'/cancel',{method:'POST',signal,decode:decodeTrip}),
     detail:(id:string,signal?:AbortSignal)=>request('/api/customer/trips/'+id,{signal,decode:decodeTrip}),
+    rate:(id:string,input:RatingInput,signal?:AbortSignal)=>request('/api/customer/trips/'+id+'/rating',{method:'POST',body:input,signal,decode:decodeRating}),
   };
 }

@@ -119,3 +119,35 @@ test('OSM GPS-only tracking is restricted to known DEV host and API, never SDK o
  assert.equal(rawDriverMapAllowed(dev,'ymo-fe-user.vercel.app','off','embed'),false);
  assert.equal(rawDriverMapAllowed(dev,'ymo-fe-user.vercel.app',undefined,'sdk'),false);
 });
+
+test('driver rating payload validates stars, optional 500 character comment, no caller driver id',()=>{
+ const {ratingInput,decodeRating}=require('../src/features/trips/rating-model.ts');
+ const date='2026-12-24T01:16:00Z';
+ for(const n of [0,6,1.5,NaN])assert.equal(ratingInput(n,'x'),null);
+ assert.equal(ratingInput(5,'x'.repeat(501)),null);
+ assert.deepEqual(ratingInput(3,'  '),{stars:3,comment:null});
+ assert.deepEqual(ratingInput(4,'  tốt  '),{stars:4,comment:'tốt'});
+ assert.deepEqual(decodeRating({stars:5,comment:null,createdAt:date,driverId:id}),{stars:5,comment:null,createdAt:date});
+ for(const v of [{stars:0,comment:null,createdAt:date},{stars:3,comment:'x'.repeat(501),createdAt:date},{stars:4,comment:null,createdAt:'bad'}])assert.throws(()=>decodeRating(v));
+});
+test('only verified completed paid receipt can expose rating; malformed rating never removes receipt',()=>{
+ const completedAt='2026-12-24T01:15:00Z';
+ const base={...trip,status:'completed',paymentStatus:'paid',updatedAt:completedAt,version:5,receipt:{completedAt,paidAt:completedAt,driver:null}};
+ assert.equal(decodeTrip({...base,receipt:{...base.receipt,canRate:true,rating:null}}).receipt.canRate,true);
+ const rating={stars:4,comment:'Tốt',createdAt:'2026-12-24T01:16:00Z'};
+ const reviewed=decodeTrip({...base,receipt:{...base.receipt,canRate:false,rating}}).receipt;
+ assert.deepEqual(reviewed.rating,rating);assert.equal(reviewed.canRate,false);
+ for(const invalid of [{canRate:true,rating},{canRate:false,rating:{...rating,stars:7}},{canRate:false,rating:{...rating,createdAt:'2026-12-24T01:00:00Z'}}]){
+  const receipt=decodeTrip({...base,receipt:{...base.receipt,...invalid}}).receipt;
+  assert.equal(receipt.paidAt,completedAt);assert.equal(receipt.canRate,false);assert.equal(receipt.rating,null);
+ }
+ const unpaid=decodeTrip({...base,paymentStatus:'pending',receipt:{...base.receipt,paidAt:null,canRate:true,rating:null}}).receipt;
+ assert.equal(unpaid.canRate,false);assert.equal(unpaid.paidAt,null);
+});
+test('rating client submits the owned trip id, 1-5 stars and comment only',async()=>{
+ const {createTripClient}=require('../src/features/trips/trip-client.ts');
+ const input={stars:5,comment:null};let submitted;
+ const client=createTripClient(async(path,options)=>{submitted={path,method:options.method,body:options.body};return options.decode({stars:5,comment:null,createdAt:'2026-12-24T01:16:00Z'});});
+ const result=await client.rate(id,input);
+ assert.deepEqual(submitted,{path:'/api/customer/trips/'+id+'/rating',method:'POST',body:input});assert.equal(result.stars,5);
+});
