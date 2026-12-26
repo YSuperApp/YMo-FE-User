@@ -46,7 +46,7 @@ export function writeBookingDraft(storage: DraftStorage | undefined, draft: Jour
 }
 
 export function createBookingStore(storage = browserBookingStorage, now = Date.now) {
-  let state: {draft:JourneyDraft | null; hydrated:boolean} = {draft:null, hydrated:false};
+  let state: {draft:JourneyDraft | null; hydrated:boolean; privateOwner?:string} = {draft:null, hydrated:false};
   const serverState = state;
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach(listener => listener());
@@ -56,12 +56,21 @@ export function createBookingStore(storage = browserBookingStorage, now = Date.n
     getServerSnapshot:() => serverState,
     restore() {
       if (state.hydrated) return;
-      state = {draft:state.draft ?? readBookingDraft(storage(), now()), hydrated:true}; notify();
+      state = {...state,draft:state.draft ?? readBookingDraft(storage(), now()), hydrated:true}; notify();
     },
     setDraft(update:JourneyDraft | null | ((current:JourneyDraft | null) => JourneyDraft | null)) {
       const draft = typeof update === 'function' ? update(state.draft) : update;
-      state = {...state, draft};
-      writeBookingDraft(storage(), draft, now()); notify();
+      state = draft ? {...state, draft} : {draft:null,hydrated:state.hydrated};
+      writeBookingDraft(storage(), state.privateOwner ? null : draft, now()); notify();
+    },
+    setPrivateDraft(draft:JourneyDraft, owner:string) {
+      state={draft,hydrated:true,privateOwner:owner};
+      writeBookingDraft(storage(),null,now());notify();
+    },
+    clearPrivateDraft(owner:string|null) {
+      if(state.privateOwner&&state.privateOwner!==owner){
+        state={draft:null,hydrated:true};notify();
+      }
     },
   };
 }
