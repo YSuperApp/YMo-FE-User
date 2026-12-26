@@ -109,3 +109,13 @@ test('tracking presentation focuses on the correct leg and hides stale GPS with 
  assert.equal(expired.signal,'expired');assert.equal(expired.distance,null);assert.equal(expired.position,null);assert.equal(expired.ageSeconds,null);
  assert.equal(trackingPresentation('assigned',{...tracking,driverPosition:null},now).signal,'unavailable');
 });
+
+test('OSM GPS-only tracking is restricted to known DEV host and API, never SDK or other production hosts',()=>{
+ const {rawDriverMapAllowed}=require('../src/features/trips/raw-driver-map-policy.ts');
+ const dev='https://ymo-be-devt.onrender.com';
+ for(const host of ['ymo-fe-user.vercel.app','localhost','127.0.0.1'])assert.equal(rawDriverMapAllowed(dev,host,undefined,'embed'),true);
+ for(const api of [undefined,'https://api.example.com','https://ymo-be-devt.onrender.com.evil.example','https://ymo-be-devt.onrender.com@evil.example','http://ymo-be-devt.onrender.com'])assert.equal(rawDriverMapAllowed(api,'ymo-fe-user.vercel.app',undefined,'embed'),false);
+ for(const host of ['ymo.example.com','ymo-fe-user.vercel.app.evil.example','foo.vercel.app'])assert.equal(rawDriverMapAllowed(dev,host,undefined,'embed'),false);
+ assert.equal(rawDriverMapAllowed(dev,'ymo-fe-user.vercel.app','off','embed'),false);
+ assert.equal(rawDriverMapAllowed(dev,'ymo-fe-user.vercel.app',undefined,'sdk'),false);
+});

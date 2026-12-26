@@ -7,6 +7,7 @@ import { MapCanvas, MapSupportsPointSelection } from '../maps/map-canvas';
 import type { MapStatus } from '../maps/map-model';
 import type { CustomerTrip } from './trip-client';
 import { isTrackingStage, trackingPresentation } from './tracking-presentation';
+import { RawDriverMap, useRawDriverMapAvailable } from './raw-driver-map';
 
 const ignoreSelection=()=>{};
 export function TripTrackingCard({trip}:{trip:CustomerTrip}) {
@@ -14,6 +15,7 @@ export function TripTrackingCard({trip}:{trip:CustomerTrip}) {
   const [now,setNow]=useState(()=>Date.now());
   const [mapStatus,setMapStatus]=useState<MapStatus>('loading');
   const [follow,setFollow]=useState(true);
+  const rawMapAvailable=useRawDriverMapAvailable();
   const stopFollowing=useCallback(()=>setFollow(false),[]);
   useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(id);},[]);
   const summary=tracking&&isTrackingStage(trip.status)?trackingPresentation(trip.status,tracking,now):null;
@@ -61,7 +63,8 @@ export function TripTrackingCard({trip}:{trip:CustomerTrip}) {
       <View style={styles.legendItem}><View style={[styles.dot,{backgroundColor:'#16805D'}]}/><ThemedText type="small" themeColor="textSecondary">Tài xế</ThemedText></View>
       <View style={styles.legendItem}><View style={[styles.dot,{backgroundColor:travelling?'#FF9400':'#0077F5'}]}/><ThemedText type="small" themeColor="textSecondary">{travelling?'Điểm đến':'Điểm đón'}</ThemedText></View>
     </View>}
-    {!MapSupportsPointSelection&&<View style={[styles.fallback,{backgroundColor:theme.background}]}>
+    {!MapSupportsPointSelection&&rawMapAvailable&&<RawDriverMap driver={driver}/>}
+    {!MapSupportsPointSelection&&!rawMapAvailable&&<View style={[styles.fallback,{backgroundColor:theme.background}]}>
       <AppIcon name="map" size={26} color={theme.primary}/>
       <ThemedText themeColor="textSecondary" type="small" style={{flex:1}}>Bản đồ Google nhúng chưa hỗ trợ marker tài xế trực tiếp. Trạng thái và GPS vẫn tự cập nhật.</ThemedText>
     </View>}

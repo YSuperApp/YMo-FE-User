@@ -6,6 +6,7 @@ const {preview}=require('./fixtures/quotes.cjs');
 const sdk=require('./fixtures/google-maps.cjs');
 const api='https://ymo-be-devt.onrender.com';
 const trackingSdk=process.env.YMO_TRACKING_FIXTURE_MODE==='sdk';
+const trackingOsm=process.env.YMO_TRACKING_FIXTURE_MODE==='osm';
 const iso=(n)=>new Date(n).toISOString();
 const pickup={latitude:10.77,longitude:106.70}, destination={latitude:10.82,longitude:106.75};
 const gps=(latitude,longitude,ttl=30000)=>{const n=Date.now();return {pickup,destination,snapshotAt:iso(n),driverPosition:{latitude,longitude,observedAt:iso(n-1000),expiresAt:iso(n+ttl)}};};
@@ -13,10 +14,11 @@ const headers={'access-control-allow-origin':'*','access-control-allow-methods':
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.YMO_BROWSER_EXECUTABLE,headless:true,args:['--no-sandbox']});
  const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(30000);
- let active=null, creates=0,cancels=0,ownerQuotes=0,details=0;
+ let active=null, creates=0,cancels=0,ownerQuotes=0,details=0,osmTiles=0;
  const requestIds=new Set(),quoteIds=new Set();
  const bearer='fixture.header.signature',identity={issuer:'fixture',subject:'dev:fixture'};
  try{
+  await page.route('https://tile.openstreetmap.org/**',r=>{assert.match(r.request().url(),/^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/);osmTiles++;return r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jY18AAAAASUVORK5CYII=','base64')});});
   await page.route('https://maps.googleapis.com/**',r=>r.fulfill({contentType:'application/javascript',body:sdk}));
   await page.route('https://www.google.com/maps/embed**',r=>r.fulfill({contentType:'text/html',body:'<p>Map fixture</p>'}));
   await page.route(api+'/**',async r=>{
@@ -85,7 +87,28 @@ const headers={'access-control-allow-origin':'*','access-control-allow-methods':
     await page.waitForFunction(()=>window.__lastMapBounds.north===10.772);
     await page.getByText('Vị trí cũ đã hết hạn',{exact:true}).waitFor({timeout:15000});
     await page.waitForFunction(()=>!window.__fixtureCircles.some(c=>c.map&&c.options.fillColor==='#16805D'));
+  }else if(trackingOsm){
+    assert.equal(osmTiles,0);
+    await page.getByRole('button',{name:'Xem vị trí tài xế',exact:true}).click();
+    const map=page.locator('[data-ymo-raw-driver-map=osm]');
+    await map.waitFor();
+    await map.locator('.leaflet-tile-loaded').first().waitFor();
+    await map.getByText('OpenStreetMap',{exact:true}).waitFor();
+    const marker=map.locator('.leaflet-overlay-pane path');
+    await marker.waitFor();assert(osmTiles>0);
+    const before=await marker.getAttribute('d');assert(before);
+    await marker.evaluate(el=>el.dataset.fixtureMarker='existing');
+    active={...active,tracking:gps(10.7713,106.7013,8000)};
+    // The normal REST poll must move the same marker without opening a Google map.
+    await page.waitForFunction(prev=>document.querySelector('[data-ymo-raw-driver-map=osm] .leaflet-overlay-pane path')?.getAttribute('d')!==prev,before);
+    assert.equal(await marker.getAttribute('data-fixture-marker'),'existing');
+    await page.getByText('Đang chờ GPS mới từ tài xế.',{exact:true}).waitFor({timeout:20000});
+    assert.equal(await map.count(),0);
+    const tilesAtClose=osmTiles;
+    await page.getByRole('button',{name:'Đóng',exact:true}).click();
+    assert.equal(osmTiles,tilesAtClose);
   }else{
+    assert.equal(osmTiles,0);
     await page.getByText('Bản đồ Google nhúng chưa hỗ trợ marker tài xế trực tiếp. Trạng thái và GPS vẫn tự cập nhật.',{exact:true}).waitFor();
     assert.equal(await page.locator('#ymo-trip-tracking [data-ymo-map-mode=sdk]').count(),0);
   }
@@ -102,6 +125,6 @@ const headers={'access-control-allow-origin':'*','access-control-allow-methods':
   await page.getByRole('button',{name:'Xác nhận hủy',exact:true}).click();
   await page.getByText('Đã hủy chuyến thành công.',{exact:true}).waitFor();
   assert.equal(cancels,1);assert.equal(active,null);
-  console.log('Tracking browser fixture PASS: '+(trackingSdk?'SDK':'Embed')+' polling, unmatched, retry, assigned GPS, arrived, stale snapshot, cancel.');
+  console.log('Tracking browser fixture PASS: '+(trackingSdk?'SDK':trackingOsm?'OSM':'Embed')+' polling, unmatched, retry, assigned GPS, arrived, stale snapshot, cancel.');
  }catch(error){console.error('Fixture page:',await page.locator('body').innerText().catch(()=>''));throw error;}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
