@@ -5,7 +5,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from './session-provider';
-const reasons = { none: '', expired: 'Phiên thử nghiệm đã hết hạn. Vui lòng kết nối lại.',
+const reasons = { none: '', expired: 'Phiên đăng nhập đã hết hạn. Vui lòng kết nối lại.',
   denied: 'Thông tin tài khoản thử nghiệm không hợp lệ.', unavailable: 'Phiên thử nghiệm chưa được bật trên dịch vụ.',
   connection: 'Không thể xác nhận phiên. Bạn đang tiếp tục với tư cách khách.', 'logged-out': 'Bạn đã trở về chế độ khách.' };
 export function SessionPanel() {
@@ -16,11 +16,11 @@ export function SessionPanel() {
   const showDev = __DEV__ || process.env.EXPO_PUBLIC_ENABLE_DEV_SESSION === 'true';
   const inputStyle = [styles.input, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border }];
   return <View style={[styles.panel, { borderColor: theme.border }]}>
-    <ThemedText accessibilityRole="header" aria-level={2} type="smallBold">{state.status === 'active' ? 'Phiên thử nghiệm đang hoạt động' : 'Bạn đang ở chế độ khách'}</ThemedText>
-    <ThemedText type="small" themeColor="textSecondary">{state.status === 'active' ? 'Phiên có thời hạn ngắn và chỉ dùng cho kiểm thử.' : 'Bạn có thể xem thông tin dịch vụ. Đặt chuyến cần phiên được xác thực.'}</ThemedText>
+    <ThemedText accessibilityRole="header" aria-level={2} type="smallBold">{state.status === 'active' ? (state.mode === 'superapp' ? 'Phiên YSuperApp đang hoạt động' : 'Phiên thử nghiệm đang hoạt động') : busy ? 'Đang xác nhận phiên đăng nhập' : 'Bạn đang ở chế độ khách'}</ThemedText>
+    <ThemedText type="small" themeColor="textSecondary">{state.status === 'active' ? (state.mode === 'superapp' ? 'Phiên được quản lý bởi YSuperApp.' : 'Phiên có thời hạn ngắn và chỉ dùng cho kiểm thử.') : 'Bạn có thể xem thông tin dịch vụ. Đặt chuyến cần phiên được xác thực.'}</ThemedText>
     {!!state.reason && state.reason !== 'none' && <ThemedText accessibilityLiveRegion="polite" type="small">{reasons[state.reason]}</ThemedText>}
     {state.status === 'active' || state.status === 'validating' ?
-      <ActionButton variant="secondary" label="Kết thúc phiên thử nghiệm" busy={busy} onPress={() => { void logout(); }} /> :
+      <ActionButton variant="secondary" label={state.mode === 'superapp' ? 'Đăng xuất khỏi YMo' : 'Kết thúc phiên thử nghiệm'} busy={busy} onPress={() => { setAccount(''); setSecret(''); setExpanded(false); void logout(); }} /> :
       showDev && <>
         <ActionButton variant="secondary" label={expanded ? 'Ẩn phiên thử nghiệm' : 'Dùng tài khoản thử nghiệm'} disabled={busy}
           accessibilityState={{ expanded }} onPress={() => { setExpanded(!expanded); setSecret(''); }} />
@@ -30,7 +30,7 @@ export function SessionPanel() {
           <ThemedText type="small">Mật khẩu thử nghiệm</ThemedText>
           <TextInput accessibilityLabel="Mật khẩu thử nghiệm" value={secret} onChangeText={setSecret} secureTextEntry autoCapitalize="none" autoCorrect={false} maxLength={72} editable={!busy} style={inputStyle} />
           <ActionButton label="Kết nối phiên thử nghiệm" busy={busy} disabled={!account || !secret} onPress={() => {
-            const password = secret; setSecret(''); void login(account, password);
+            const password = secret; const alias = account; setSecret(''); setAccount(''); void login(alias, password);
           }} />
         </View>}
       </>}

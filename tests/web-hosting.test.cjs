@@ -26,16 +26,17 @@ after(async () => {
   }
 });
 
-for (const route of ['/', '/explore', '/booking', '/history', '/?source=deep-link', '/explore?source=deep-link', '/booking?source=deep-link', '/history?source=deep-link']) {
+for (const route of ['/', '/explore', '/booking', '/history', '/account', '/?source=deep-link', '/explore?source=deep-link', '/booking?source=deep-link', '/history?source=deep-link', '/account?source=deep-link']) {
   test('Vercel SSR handler renders direct request to ' + route, async () => {
     const response = await fetch(baseUrl + route);
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /text\/html/);
     const html = await response.text();
     assert.match(html, /<html[\s>]/i);
-    const expectedHeading = route.startsWith('/explore') ? 'Mỗi hành trình, một lựa chọn.' : route.startsWith('/booking') ? 'Xác nhận đặt xe' : route.startsWith('/history') ? 'Lịch sử chuyến' : 'Đặt xe nhanh chóng';
+    const expectedHeading = route.startsWith('/explore') ? 'Mỗi hành trình, một lựa chọn.' : route.startsWith('/booking') ? 'Xác nhận đặt xe' : route.startsWith('/history') ? 'Lịch sử chuyến' : route.startsWith('/account') ? 'Quyền riêng tư &amp; vị trí' : 'Đặt xe nhanh chóng';
     assert.ok(html.includes(expectedHeading), 'A direct link must render its destination screen');
     if (route.startsWith('/history')) assert.ok(html.includes('Đăng nhập để xem lịch sử'));
+    if (route.startsWith('/account')) {assert.ok(html.includes('Kiểm tra quyền vị trí'));assert.ok(!html.includes('aria-label="Tên hiển thị"'));}
     assert.match(html, /role="main"/);
     const activePath = new URL(route, baseUrl).pathname;
     const activeLinks = [...html.matchAll(/<a\b[^>]*aria-current="page"[^>]*>/g)].map(match => match[0]);
