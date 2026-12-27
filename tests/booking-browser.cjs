@@ -1,3 +1,4 @@
+const {choose,fulfillPlace,pointFor,reset,attachRoute}=require('./fixtures/confirmed-places.cjs');
 // UI regression uses an intercepted map SDK; real provider smoke is explicitly separate.
 const mapSdkFixture = require('./fixtures/google-maps.cjs');
 const assert = require('node:assert/strict');
@@ -23,16 +24,17 @@ const output = path.resolve('.expo/booking-browser');
       page.on('console', message => { if (['error', 'warning'].includes(message.type())) errors.push(message.text()); });
       page.on('request', request => { if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && !new URL(request.url()).pathname.startsWith('/api/customer/places/') && new URL(request.url()).pathname !== '/api/customer/quotes/preview') mutations.push(request.url()); });
       await page.route('**/api/customer/quotes/preview',route=>require('./fixtures/quotes.cjs').fulfill(route));
-await page.route('**/api/customer/places/**', route => route.fulfill({contentType:'application/json',body:'{"suggestions":[]}'}));
+await page.route('**/api/customer/places/**',fulfillPlace);
       await page.route('https://maps.googleapis.com/**', route => route.fulfill({ contentType: 'application/javascript', body: mapSdkFixture }));
       await page.route('https://www.google.com/maps/embed**', route => route.fulfill({ contentType: 'text/html', body: '<html><body><p>Google embed UI fixture</p></body></html>' }));
+      reset();
       await page.goto(origin + '/booking', { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Xác nhận đặt xe', level: 1, exact: true }).waitFor();
       await page.getByRole('heading', {name:'Chưa có hành trình',exact:true}).waitFor();
       assert.equal(await page.locator('#ymo-booking-map').count(), 0, 'No sample city map without a real journey');
       await page.getByRole('button', {name:'Chọn điểm đón và điểm đến',exact:true}).click();
-      await page.getByRole('combobox', {name:'Điểm đón',exact:true}).fill('Trường Sĩ quan Lục quân 2');
-      await page.getByRole('combobox', {name:'Điểm đến',exact:true}).fill('Ga Biên Hòa');
+      await choose(page,'Điểm đón','Trường Sĩ quan Lục quân 2');
+      await choose(page,'Điểm đến','Ga Biên Hòa');
       await page.getByRole('button', {name:'Đặt xe ngay',exact:true}).click();
       await page.getByText('Trường Sĩ quan Lục quân 2', { exact: true }).waitFor();
       await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='35.500 đ');
@@ -79,8 +81,8 @@ await page.route('**/api/customer/places/**', route => route.fulfill({contentTyp
         await page.getByRole('combobox', { name: 'Điểm đón mới', exact: true }).fill('');
         await page.getByRole('button', { name: 'Lưu hành trình', exact: true }).click();
         await page.getByText('Vui lòng nhập điểm đón.', { exact: true }).waitFor();
-        await page.getByRole('combobox', { name: 'Điểm đón mới', exact: true }).fill('Bến xe Miền Đông');
-        await page.getByRole('combobox', { name: 'Điểm đến mới', exact: true }).fill('Sân bay Tân Sơn Nhất');
+        await choose(page,'Điểm đón mới','Bến xe Miền Đông');
+        await choose(page,'Điểm đến mới','Sân bay Tân Sơn Nhất');
         await page.getByRole('button', { name: 'Lưu hành trình', exact: true }).click();
         await page.getByText('Bến xe Miền Đông', { exact: true }).waitFor();
         assert.equal(page.url(), origin + '/booking', 'Addresses never enter the URL');

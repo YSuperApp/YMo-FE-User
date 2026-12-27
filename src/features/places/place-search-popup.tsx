@@ -33,7 +33,7 @@ export function PlaceSearchPopup({ id, label, status, suggestions, activeIndex, 
         ? <span translate="no" style={{ fontSize: 12, color: theme.textSecondary, fontWeight: 400 }}>Google Maps</span>
         : <ThemedText style={{ fontSize: 12, color: theme.textSecondary, fontWeight: '400' }}>Google Maps</ThemedText>}</View>
     </> : <ThemedText type="small" accessibilityLiveRegion="polite" style={[styles.message, status === 'error' && { color: theme.danger }]}>
-      {status === 'loading' ? loadingLabel : status === 'error' ? 'Chưa kết nối được dịch vụ gợi ý. Bạn vẫn có thể nhập địa chỉ.' : 'Không tìm thấy địa điểm phù hợp. Bạn có thể nhập địa chỉ khác.'}
+      {status === 'loading' ? loadingLabel : status === 'error' ? 'Chưa kết nối được dịch vụ gợi ý. Hãy thử lại, dùng GPS hoặc chọn trên bản đồ.' : 'Không tìm thấy địa điểm phù hợp. Hãy thêm tên đường, tỉnh/thành phố rồi chọn kết quả.'}
     </ThemedText>}
   </View>;
 }

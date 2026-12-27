@@ -1,0 +1,7 @@
+# Restore the previous Google Maps integration (25 Dec 2026)
+
+Owner requested rollback of the Demo Key experiment because Google declined regional eligibility. Restore the exact pre-Demo Maps, Places, reverse lookup, Vercel API and environment configuration from 0d6540a. Keep the confirmed-stops/fare/GPS accuracy fixes. No Demo provider flags, server geocoder or additional keys remain in the active implementation. The compiled CommonJS SSR regression continues to check the deployed Node entry without a TS loader.
+
+Use EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY (existing authorized old Web key), EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=embed (default; read-only driving preview), EXPO_PUBLIC_API_BASE_URL (existing Render DEV endpoint). Places autocomplete/details/reverse continue to use the original backend endpoints. The existing private backend key must have authorized Google Places/Geocoding/Routes API access. Web key and server key are not interchangeable. No new Google billing or shared dispatch/Driver settings should be changed as part of this rollback.
+
+Existing production autocomplete failure was reproduced before this change, on the original website; the Demo integration had never been deployed to Production. The Vercel dashboard showed the existing Web key and base URL scoped to Production only, so a separate protected Preview requires explicit configuration. Restoring code alone cannot resolve provider permission or missing environment configuration. Do not invent coordinates or quotes when Places or routing are unavailable.

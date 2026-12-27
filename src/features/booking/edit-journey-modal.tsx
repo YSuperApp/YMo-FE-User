@@ -5,7 +5,7 @@ import { selectionMatches, type PlaceSelection } from '@/features/places/places-
 import { DetailModal } from '@/components/brand/detail-modal';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
-import { validateJourney, type JourneyDraft } from './booking-model';
+import { validateConfirmedJourney, type JourneyDraft } from './booking-model';
 
 export function EditJourneyModal({ visible, journey, onClose, onSave }: {
   visible: boolean; journey: JourneyDraft; onClose: () => void; onSave: (journey: JourneyDraft) => void;
@@ -17,7 +17,7 @@ export function EditJourneyModal({ visible, journey, onClose, onSave }: {
   const [message, setMessage] = useState('');
   const pickupRef = useRef<ComponentRef<typeof TextInput>>(null), destinationRef = useRef<ComponentRef<typeof TextInput>>(null);
   function save() {
-    const error = validateJourney(pickup, destination, pickupPlace, destinationPlace);
+    const error = validateConfirmedJourney(pickup, destination, pickupPlace, destinationPlace);
     if (error) { setMessage(error.message); (error.field === 'pickup' ? pickupRef : destinationRef).current?.focus(); return; }
     onSave({ pickup: pickup.trim(), destination: destination.trim(), vehicleId: journey.vehicleId, isExample: false,
       pickupPlace: selectionMatches(pickup, pickupPlace) ? pickupPlace : undefined,

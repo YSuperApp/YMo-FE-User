@@ -1,5 +1,5 @@
 import { selectionMatches, type PlaceSelection } from '../places/places-model.ts';
-import type { MapRoute } from '../maps/map-model.ts';
+import type { MapPoint } from '../maps/map-model.ts';
 
 /** Service IDs shared with the customer quote contract. Prices come from the server. */
 export const VehicleOptions = [
@@ -40,20 +40,26 @@ export function journeyMapPoints(journey: JourneyDraft | null) {
   };
 }
 
-/** Selected coordinates take priority; Google can resolve manually entered addresses. */
-export function journeyMapRoute(journey: JourneyDraft | null): MapRoute | undefined {
-  if (!journey || journey.isExample || !journey.pickup.trim() || !journey.destination.trim()) return undefined;
-  const { pickupPoint, destinationPoint } = journeyMapPoints(journey);
-  return { origin: pickupPoint ?? journey.pickup.trim(), destination: destinationPoint ?? journey.destination.trim() };
+/** Free text is a search query, not a confirmed stop. A raw name can resolve
+ * to different campuses/cities in Routes and Maps Embed. Preserve old drafts
+ * for editing, but never request a fare or create a trip from ambiguous text. */
+export function validateConfirmedJourney(pickup: string, destination: string, pickupPlace?: PlaceSelection, destinationPlace?: PlaceSelection) {
+  const invalid = validateJourney(pickup, destination, pickupPlace, destinationPlace);
+  if (invalid) return invalid;
+  if (!selectionMatches(pickup, pickupPlace)) return {field:'pickup', message:'Vui lòng chọn điểm đón chính xác từ gợi ý hoặc dùng GPS / bản đồ.'} as const;
+  if (!selectionMatches(destination, destinationPlace)) return {field:'destination', message:'Vui lòng chọn điểm đến chính xác từ gợi ý hoặc dùng GPS / bản đồ.'} as const;
+  return null;
 }
 
-/** Embed resolves search-selected POIs by exact Google Place ID, not nearby
- * reverse-geocoded street labels. GPS/map selections keep exact coordinates. */
-export function journeyEmbedMapRoute(journey: JourneyDraft | null): MapRoute | undefined {
-  const route = journeyMapRoute(journey);
-  if (!route) return undefined;
-  const { pickupPoint, destinationPoint } = journeyMapPoints(journey);
-  const endpoint = (place: PlaceSelection | undefined, fallback: MapRoute['origin']) =>
-    place?.source === 'search' && place.placeId ? `place_id:${place.placeId}` : fallback;
-  return { origin: endpoint(pickupPoint, route.origin), destination: endpoint(destinationPoint, route.destination) };
+export type ConfirmedMapRoute = { origin: MapPoint; destination: MapPoint };
+export function journeyMapRoute(journey: JourneyDraft | null): ConfirmedMapRoute | undefined {
+  if (!journey || journey.isExample || validateConfirmedJourney(journey.pickup, journey.destination, journey.pickupPlace, journey.destinationPlace)) return undefined;
+  const {pickupPoint,destinationPoint}=journeyMapPoints(journey);
+  if (!pickupPoint || !destinationPoint) return undefined;
+  const point = ({latitude,longitude}: MapPoint) => ({latitude,longitude});
+  return {origin:point(pickupPoint),destination:point(destinationPoint)};
 }
+
+/** Embed and backend use the identical coordinate pair. The canonical address
+ * remains visible in JourneyCard; the provider may choose nearby pin labels. */
+export const journeyEmbedMapRoute = journeyMapRoute;

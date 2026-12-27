@@ -15,6 +15,7 @@ function preview(mode,meters=6000,seconds=800, outcome='success', expiresIn=3000
 }
 function fulfill(route, outcome='success') {
  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
- return route.fulfill({status:200,headers,body:JSON.stringify(preview(route.request().postDataJSON().travelMode,6000,800,outcome))});
+ const input=route.request().postDataJSON();
+ return route.fulfill({status:200,headers,body:JSON.stringify(require('./confirmed-places.cjs').attachRoute(preview(input.travelMode,6000,800,outcome),input,input.travelMode))});
 }
 module.exports={headers,preview,fulfill};

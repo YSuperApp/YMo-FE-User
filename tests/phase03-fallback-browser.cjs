@@ -48,19 +48,9 @@ await context.route('**/api/customer/places/**',route=>{lookupRequests++;return 
       await pickup.fill('Điểm đón nhập tay');
       await page.getByRole('combobox',{name:'Điểm đến',exact:true}).fill('Điểm đến nhập tay');
       await page.getByRole('button',{name:'Đặt xe ngay',exact:true}).click();
-      await page.waitForURL('**/booking');
-      await page.getByText('Điểm đón nhập tay',{exact:true}).waitFor();
-      await page.getByText('Điểm đến nhập tay',{exact:true}).waitFor();
-      if(process.env.YMO_BROWSER_MAP_MODE==='sdk'){
-        assert.equal(await page.locator('iframe[data-ymo-map-mode="embed"]').count(),0);
-        if(scenario==='sdk-denied')await page.getByText('Chưa tải được bản đồ Google Maps.',{exact:true}).waitFor();
-        else await page.locator('#ymo-booking-map [data-map-fixture="true"]').waitFor();
-        assert.equal(sdkRequests,1,'No duplicate SDK request');
-      }else{
-        await page.locator('iframe[data-ymo-map-mode="embed"]').waitFor();
-        await page.getByText('Bản đồ nhúng chỉ xem trước đường ô tô; tuyến đường và báo giá xe máy được tính riêng.',{exact:true}).waitFor();
-        assert.equal(sdkRequests,scenario==='sdk-denied'?1:0,'Booking Embed works independently of denied SDK');
-      }
+      await page.getByText(/Vui lòng chọn điểm đón chính xác/).waitFor();
+      assert.ok(!page.url().endsWith('/booking'),'Unresolved addresses must not produce a fare');
+      assert.equal(await pickup.inputValue(),'Điểm đón nhập tay');
       assert.deepEqual(errors,[]);
       results.push({scenario,status:'PASS',sdkRequests}); await context.close();
     }

@@ -4,7 +4,7 @@ import type { FareQuote, FareStatus } from '../quotes/quote-model.ts';
 import type { JourneyRoute } from './route-model.ts';
 
 export type RouteState =
-  | { kind:'idle'|'loading'|'no-route'|'limited' }
+  | { kind:'idle'|'loading'|'no-route'|'limited'|'unconfirmed'|'mismatch' }
   | { kind:'unavailable'; reason?: RouteFailureReason }
   | { kind:'ready'; route:JourneyRoute; quotes:FareQuote[]; fareStatus:FareStatus; minimumBillableDistanceMeters?:number };
 
@@ -41,6 +41,8 @@ export function routeFailure(error: unknown): RouteState {
 }
 
 export function routeFailureMessage(state: RouteState): string {
+  if(state.kind==='unconfirmed')return 'Cần xác nhận chính xác điểm đón và điểm đến. Hãy chỉnh sửa hành trình và chọn địa điểm từ gợi ý, GPS hoặc bản đồ.';
+  if(state.kind==='mismatch')return 'Tuyến đường trả về không khớp điểm đã chọn. Hãy kiểm tra địa chỉ hoặc thử lại; chưa thể báo giá an toàn.';
   if(state.kind==='limited')return 'Dịch vụ tuyến đường đang tạm giới hạn.';
   if(state.kind==='no-route')return 'Chưa tìm thấy tuyến đường phù hợp. Bạn có thể sửa địa chỉ.';
   if(state.kind!=='unavailable')return 'Chưa tính được khoảng cách và thời gian di chuyển.';
