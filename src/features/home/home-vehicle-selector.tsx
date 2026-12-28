@@ -1,4 +1,5 @@
-import { View, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
+import { Platform, View, useWindowDimensions } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
@@ -12,6 +13,11 @@ import { VehicleOptions } from '@/features/booking/booking-model';
 import { styles } from './home.styles';
 
 const vehicles = VehicleOptions;
+const vehicleArtwork = [
+  require('@/assets/booking/bike.png'),
+  require('@/assets/booking/car4.png'),
+  require('@/assets/booking/car7.png'),
+];
 export function HomeVehicleSelector({
   vehicle,
   setVehicle,
@@ -53,11 +59,13 @@ export function HomeVehicleSelector({
               { flexDirection: vertical ? 'column' : 'row' },
             ]}
           >
-            <AppIcon
+            {Platform.OS === 'web' ? (
+              <Image source={vehicleArtwork[index]} style={{width:76,height:48}} contentFit="contain" accessibilityIgnoresInvertColors />
+            ) : <AppIcon
               name={item.icon}
               color={vehicle === index ? '#FFFFFF' : theme.text}
               size={compact ? 19 : 30}
-            />
+            />}
             <ThemedText
               style={{
                 flexShrink: 1,

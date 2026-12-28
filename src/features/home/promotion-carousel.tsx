@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image } from 'expo-image';
 
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { AppIcon } from '@/components/brand/app-icon';
@@ -31,7 +31,9 @@ const promotions = [
 export function PromotionCarousel({ compact }: { compact: boolean }) {
   const [promotion, setPromotion] = useState(0);
   const [offer, setOffer] = useState(false);
-  const currentPromotion = promotions[promotion];
+  const currentPromotion = Platform.OS === 'web' && promotion === 0
+    ? { ...promotions[0], badge: 'Đang cập nhật', detail: 'Chưa áp dụng trong DEV' }
+    : promotions[promotion];
   return (
     <>
       {' '}

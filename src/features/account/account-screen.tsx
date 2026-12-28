@@ -17,10 +17,10 @@ export function AccountScreen(){
   const card=[styles.card,{backgroundColor:theme.surface,borderColor:theme.border}];
   return <PageShell>
     <ThemedText nativeID="ymo-page-heading" accessibilityRole="header" aria-level={1} style={styles.title}>Tài khoản</ThemedText>
-    <View style={styles.content}>
+    <View nativeID="ymo-account-content" style={styles.content}>
       <View style={card}>
         <View style={styles.header}><AppIcon name="person" size={42} color={theme.primary}/>
-          <View style={styles.grow}><ThemedText type="subtitle">{state.status==='active'?'Tài khoản của bạn':'Chào mừng bạn đến với YMo'}</ThemedText>
+          <View style={styles.grow}><ThemedText testID="ymo-account-panel-title" type="subtitle">{state.status==='active'?'Tài khoản của bạn':'Chào mừng bạn đến với YMo'}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">{state.status==='active'?'Quản lý hồ sơ và phiên đăng nhập.':'Kết nối tài khoản để sử dụng dịch vụ.'}</ThemedText></View>
         </View>
         <SessionPanel/>
@@ -29,7 +29,7 @@ export function AccountScreen(){
       <View style={card}><PrivacyPanel/></View>
       {focused&&<View style={card}><SupportPanel/></View>}
       <View style={card}>
-        <ThemedText type="subtitle" accessibilityRole="header" aria-level={2}>Chuyến đi</ThemedText>
+        <ThemedText testID="ymo-account-panel-title" type="subtitle" accessibilityRole="header" aria-level={2}>Chuyến đi</ThemedText>
         <Link href={AppRoutes.history.href} style={[styles.link,{color:theme.primary}]}>Lịch sử chuyến đi</Link>
         <Link href={AppRoutes.booking.href} style={[styles.link,{color:theme.primary}]}>Kiểm tra chuyến đang chờ</Link>
         <Link href={AppRoutes.home.href} style={[styles.link,{color:theme.primary}]}>Về trang chủ</Link>

@@ -21,13 +21,13 @@ export function HistoryScreen(){
 }
 function HistoryContent(){
   const history=useHistory(),{setPrivateDraft}=useBooking();
-  if(history.selected)return <View style={styles.content}>
+  if(history.selected)return <View nativeID="ymo-history-content" style={styles.content}>
     <ActionButton label="Quay lại lịch sử" icon="back" variant="secondary" onPress={history.close}/>
     {history.detailBusy?<FeedbackState kind="loading" title="Đang tải chi tiết" description="Vui lòng chờ trong giây lát."/>
       :history.detail?<HistoryTripDetail detail={history.detail} onRebook={draft=>{setPrivateDraft(draft);router.push(AppRoutes.booking.href);}}/>
       :<FeedbackState kind="error" title="Không tải được chi tiết" description={history.detailError} actionLabel="Thử lại" onAction={()=>void history.open(history.selected!)}/>}
   </View>;
-  return <View style={styles.content}>
+  return <View nativeID="ymo-history-content" style={styles.content}>
     <View style={styles.actions}>
       <ActionButton label="Chuyến đang hoạt động" variant="secondary" icon="map" onPress={()=>router.push(AppRoutes.booking.href)}/>
       <ActionButton label="Làm mới" variant="secondary" disabled={history.pending} onPress={history.refresh}/>

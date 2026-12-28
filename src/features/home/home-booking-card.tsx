@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
 
 import { router, useFocusEffect } from 'expo-router';
-import { Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
@@ -72,6 +72,7 @@ export function HomeBookingCard({ compact }: { compact: boolean }) {
         { backgroundColor: theme.surface, marginTop: compact ? -38 : -80 },
       ]}
     >
+      {Platform.OS === 'web' && <ThemedText nativeID="ymo-booking-form-heading" accessibilityRole="header" aria-level={2} style={{fontSize: 25, lineHeight: 34, fontWeight:'700'}}>Bạn muốn đi đâu?</ThemedText>}
       <HomeVehicleSelector
         vehicle={vehicle}
         setVehicle={setVehicle}
