@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaxContentWidth } from '@/constants/theme';
 import { AppRoutes, PrimaryNavigation } from '@/navigation/routes';
+import { NavigationChromeProvider, useNavigationChrome } from '@/navigation/navigation-chrome';
 import { useTheme } from '@/hooks/use-theme';
 import { ThemedText } from './themed-text';
 import { AppHeader, HeaderActions } from './brand/app-header';
@@ -20,6 +21,7 @@ function TabButton({ children, isFocused, icon, desktopLabel, account, hidden, .
     nativeID={account ? 'ymo-account-tab' : undefined}
     style={({ pressed }) => [styles.tab, hidden && styles.hidden, { opacity: pressed ? 0.75 : 1 }]}>
     <View testID="nav-icon"><AppIcon name={icon} size={27} filled={isFocused} color={isFocused ? theme.primary : theme.text} /></View>
+    <View testID="desktop-nav-icon"><AppIcon name={icon} size={18} filled={isFocused} color={isFocused ? theme.primary : theme.text} /></View>
     <ThemedText testID="mobile-label" style={[styles.label, { color: isFocused ? theme.primary : theme.text }]}>{children}</ThemedText>
     <ThemedText testID="desktop-label" style={[styles.label, { color: isFocused ? theme.primary : theme.text }]}>{desktopLabel ?? children}</ThemedText>
     {isFocused && <View testID="active-underline" style={[styles.underline, { backgroundColor: theme.primary }]} />}
@@ -38,9 +40,13 @@ function NavigationBar({ children, style, ...props }: ViewProps) {
   </SafeAreaView>;
 }
 export default function AppTabs() {
+  return <NavigationChromeProvider><AppTabsContent /></NavigationChromeProvider>;
+}
+function AppTabsContent() {
   const theme = useTheme();
-  const isBooking = usePathname() === AppRoutes.booking.href;
-  return <Tabs nativeID={isBooking ? 'ymo-booking-shell' : undefined} options={{ backBehavior: 'fullHistory' }} style={{ flex: 1, backgroundColor: theme.background }}>
+  const {detail}=useNavigationChrome();
+  const isBooking = [AppRoutes.booking.href, AppRoutes.pickup.href].includes(usePathname() as '/booking' | '/pickup');
+  return <Tabs nativeID={detail?'ymo-trip-detail-shell':isBooking ? 'ymo-booking-shell' : undefined} options={{ backBehavior: 'fullHistory' }} style={{ flex: 1, backgroundColor: theme.background }}>
     <View nativeID="ymo-mobile-header"><AppHeader /></View>
     <TabList asChild>
       <NavigationBar>
@@ -49,7 +55,7 @@ export default function AppTabs() {
         </TabTrigger>)}
         <TabTrigger name={AppRoutes.account.name} href={AppRoutes.account.href} asChild><TabButton icon="person" account>{AppRoutes.account.label}</TabButton></TabTrigger>
         <TabTrigger name={AppRoutes.booking.name} href={AppRoutes.booking.href} asChild><TabButton icon="car" hidden>{AppRoutes.booking.label}</TabButton></TabTrigger>
-        <TabTrigger name={AppRoutes.services.name} href={AppRoutes.services.href} asChild><TabButton icon="services" hidden>{AppRoutes.services.label}</TabButton></TabTrigger>
+        <TabTrigger name={AppRoutes.pickup.name} href={AppRoutes.pickup.href} asChild><TabButton icon="pin" hidden>{AppRoutes.pickup.label}</TabButton></TabTrigger>
       </NavigationBar>
     </TabList>
     <TabSlot style={{ flex: 1 }} />
@@ -57,7 +63,7 @@ export default function AppTabs() {
 }
 const styles = StyleSheet.create({
   bar: { borderBottomWidth: 1, zIndex: 10 },
-  inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', minHeight: 88,
+  inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', minHeight: 68,
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: 32, gap: 16 },
   brand: { flex: 1 }, actions: { flex: 1, alignItems: 'flex-end' },
   tab: { minHeight: 60, position: 'relative', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 12 },

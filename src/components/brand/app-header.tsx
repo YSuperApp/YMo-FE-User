@@ -16,10 +16,10 @@ export function HeaderActions() {
   const { state } = useSession();
   const [notifications, setNotifications] = useState(false);
   return <View style={styles.actions}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" onPress={() => setNotifications(true)}
-      style={[styles.action, { backgroundColor: theme.background }]}><AppIcon name="bell" size={26} /></Pressable>
-    <Link href={AppRoutes.account.href} asChild><Pressable accessibilityRole="link" accessibilityLabel="Tài khoản" style={styles.action}>
-      <View style={styles.avatar}><AppIcon name="person" filled size={30} color="#FFFFFF" /></View>
+    <Pressable accessibilityRole="button" accessibilityLabel="Thông báo" hitSlop={4} onPress={() => setNotifications(true)}
+      style={[styles.action, { backgroundColor: theme.background }]}><AppIcon name="bell" size={22} /></Pressable>
+    <Link href={AppRoutes.account.href} asChild><Pressable accessibilityRole="link" accessibilityLabel="Tài khoản" hitSlop={4} style={styles.action}>
+      <View style={styles.avatar}><AppIcon name="person" filled size={26} color="#FFFFFF" /></View>
       {state.status === 'active' && <View accessible accessibilityLabel="Phiên thử nghiệm đang hoạt động" style={styles.sessionIndicator} />}
     </Pressable></Link>
     <DetailModal visible={notifications} title="Thông báo" onClose={() => setNotifications(false)}>
@@ -36,11 +36,11 @@ export function AppHeader() {
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  header: { minHeight: 72, paddingHorizontal: 16, paddingVertical: 2, flexDirection: 'row',
+  header: { minHeight: 64, paddingHorizontal: 16, paddingVertical: 2, flexDirection: 'row',
     justifyContent: 'space-between', alignItems: 'center', width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  avatar: { width: 44, height: 44, borderRadius: 24, backgroundColor: '#0876F9', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0 -3px 8px #0038B224' },
-  action: { width: 44, height: 44, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#0876F9', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0 -3px 8px #0038B224' },
+  action: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   sessionIndicator: { position: 'absolute', right: 1, bottom: 1, width: 12, height: 12, borderRadius: 6, backgroundColor: '#FF9400', borderWidth: 2, borderColor: '#FFFFFF' },
   emptyTitle: { fontSize: 22, fontWeight: '700' },
 });

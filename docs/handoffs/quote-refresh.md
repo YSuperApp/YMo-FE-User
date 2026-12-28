@@ -1,0 +1,7 @@
+# Thirty-minute quotes and expired selection refresh
+
+- User confirmed 30 minutes, superseding the earlier 15-minute suggestion. `YMo-BE/Services/Customers/CustomerQuoteService.cs` now issues new quotes with `clock.GetUtcNow().AddMinutes(30)`. Existing verification and prior token expirations stay unchanged.
+- `BookingOptions.selectVehicle` selects the requested vehicle and calls existing `retryFares` only when that fare is expired. Existing hook refresh skips loading/valid results, refreshes missing mode responses, and shares DRIVE for car4/car7. Busy/uncertain actions are ignored. Valid selections request nothing new. UI copy says 30 minutes.
+- Verified failing-before/passing-after component regression, 28 frontend tests, TypeScript/scoped ESLint and 2 backend service tests for motorcycle/car expirations (backend build included). Browser read-only fixture: first pair expired, selecting expired car4 requested one new pair, all prices recovered; switching to valid car7 kept request count at 4. No trip mutations.
+- Runtime note: direct configured API check still returned 300 seconds after source/test build, so the existing backend process needs restart/redeployment. New source issues 1800 seconds; old quotes retain their original expiry. No user-run backend process or environment file was changed. Local fixture/Expo processes are stopped after verification.
+- Test files: `tests/booking-login-modal.test.cjs` includes selection-refresh behavior; backend `tests/YMo.Driver.Tests/CustomerQuoteLifetimeTests.cs` is explicitly included by `.gitignore`.

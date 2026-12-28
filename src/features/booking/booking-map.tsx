@@ -10,7 +10,7 @@ import type { MapPoint, MapStatus } from '@/features/maps/map-model';
 import { useMapLocation } from '@/features/maps/use-map-location';
 import type { RouteState } from '@/features/routes/use-journey-route';
 import type { RouteMode } from '@/features/routes/route-model';
-import { RoutePreview } from '@/features/routes/route-preview';
+import { BookingRouteStats } from './booking-route-stats';
 
 export function BookingMap({ compact, guidance, retry, mode }: { compact:boolean; guidance:RouteState; retry:()=>void; mode?:RouteMode }) {
   const theme = useTheme();
@@ -24,12 +24,12 @@ export function BookingMap({ compact, guidance, retry, mode }: { compact:boolean
   const hint = [statusMessage, message || (point ? 'Điểm trên bản đồ chưa phải điểm đón.' : '')].filter(Boolean).join(' ');
   const path = guidance.kind === 'ready' && guidance.route.travelMode === mode ? guidance.route.path : undefined;
   return <><View nativeID="ymo-booking-map" style={[styles.map,
-    compact ? { aspectRatio: 2.1, minHeight: 220, marginBottom: 12 } : { height: 410 }, { backgroundColor: theme.background }]}>
+    compact ? { height: 280 } : { height: 300 }, { backgroundColor: theme.background }]}>
     <View style={StyleSheet.absoluteFill}><MapCanvas {...stops} route={route} serverRoute path={path} point={point} onSelect={setPoint} onStatus={setStatus} /></View>
     {MapSupportsPointSelection && status === 'ready' && <Pressable accessibilityRole="button" accessibilityLabel="Hiển thị vị trí của tôi" disabled={locating}
       accessibilityState={{ disabled: locating, busy: locating }} onPress={() => { void locate(); }}
       style={[styles.locate, { backgroundColor: theme.surface, opacity: locating ? 0.6 : 1 }]}>
-      <AppIcon name="history" size={20} /><ThemedText type="smallBold">{locating ? 'Đang định vị…' : 'Vị trí của tôi'}</ThemedText>
+      <AppIcon name="target" size={21} color="#0075FF" />
     </Pressable>}
     {status === 'error' && <View style={[StyleSheet.absoluteFill, styles.unavailable, {backgroundColor:theme.surface}]}>
       <AppIcon name="pin" size={32} color={theme.textSecondary} />
@@ -40,14 +40,13 @@ export function BookingMap({ compact, guidance, retry, mode }: { compact:boolean
       <ThemedText type="small" accessibilityLiveRegion="polite">{hint}</ThemedText>
     </View>}
   </View>
-    {!MapSupportsPointSelection && !!route && <ThemedText type="small" themeColor="textSecondary" style={{marginHorizontal:12,marginVertical:8}}>Bản đồ nhúng chỉ xem trước đường ô tô; tuyến đường và báo giá xe máy được tính riêng.{(stops.pickupPoint?.source==='gps' || stops.destinationPoint?.source==='gps') ? ' Google có thể hiển thị tên địa điểm gần tọa độ GPS.' : ''}</ThemedText>}
-    <RoutePreview state={guidance} mode={mode} retry={retry} />
+    <BookingRouteStats state={guidance} retry={retry} />
   </>;
 }
 const styles = StyleSheet.create({
-  map: { overflow: 'hidden', borderRadius: 24 },
-  locate: { position: 'absolute', top: 12, right: 12, paddingHorizontal: 12, minHeight: 44,
-    borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 6, boxShadow: '0 2px 8px #14244125' },
+  map: { overflow: 'hidden', borderRadius: 16 },
+  locate: { position: 'absolute', bottom: 12, right: 12, width: 40, minHeight: 44,
+    borderRadius: 12, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px #14244125' },
   unavailable: {alignItems:'center',justifyContent:'center',gap:8,padding:24},
   message: { position: 'absolute', top: 64, left: 12, right: 12, borderRadius: 8, padding: 10 },
 });

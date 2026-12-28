@@ -20,8 +20,10 @@ type Props = Omit<ComponentProps<typeof TextField>, 'trailing'> & {
   onPlaceSelected: (place: PlaceSelection) => void;
   selectedPlace?: PlaceSelection;
   mapPickerRef?: Ref<PlaceMapPickerHandle>;
+  showLocationAction?: boolean;
+  showMapAction?: boolean;
 };
-export function PlaceSearchField({ onPlaceSelected, selectedPlace, mapPickerRef, onChangeText, value, label, onFocus, onBlur, ...props }: Props) {
+export function PlaceSearchField({ onPlaceSelected, selectedPlace, mapPickerRef, showLocationAction = true, showMapAction = true, onChangeText, value, label, onFocus, onBlur, ...props }: Props) {
   const theme = useTheme();
   const overlay = useAnchoredOverlay();
   const anchor = useRef<ComponentRef<typeof View>>(null);
@@ -31,6 +33,7 @@ export function PlaceSearchField({ onPlaceSelected, selectedPlace, mapPickerRef,
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [coordinateFallback, setCoordinateFallback] = useState<MapPoint | null>(null);
+  const [gpsCandidate, setGpsCandidate] = useState<MapPoint | null>(null);
   const gpsGeneration = useRef(-1);
   const generation = useRef(0), mounted = useRef(false), request = useRef<AbortController | null>(null);
   const choosing = useRef(false);
@@ -44,12 +47,12 @@ export function PlaceSearchField({ onPlaceSelected, selectedPlace, mapPickerRef,
     onChangeText(text);
   }
   function accept(place: PlaceSelection) {
-    onChangeText(place.label); onPlaceSelected(place); setFocused(false); setError(''); setCoordinateFallback(null); setSessionToken(randomUUID());
+    onChangeText(place.label); onPlaceSelected(place); setFocused(false); setError(''); setCoordinateFallback(null); setGpsCandidate(null); setSessionToken(randomUUID());
   }
   function openMap() {
     overlay.claim(listId);
     generation.current++; choosing.current = false; request.current?.abort(); clearTimeout(blurTimer.current);
-    setBusy(false); setFocused(false); setError(''); setCoordinateFallback(null); setMapOpen(true);
+    setBusy(false); setFocused(false); setError(''); setCoordinateFallback(null); setGpsCandidate(null); setMapOpen(true);
   }
   useImperativeHandle(mapPickerRef, () => ({ open: openMap }));
   async function choose(item: PlaceSuggestion) {
@@ -79,7 +82,11 @@ export function PlaceSearchField({ onPlaceSelected, selectedPlace, mapPickerRef,
     if (mounted.current && gpsGeneration.current === generation.current) {
       accept(currentLocationSelection(point));
     }
-  }, '');
+  }, '', point => {
+    if (mounted.current && gpsGeneration.current === generation.current) {
+      setGpsCandidate(point); setFocused(false); setMapOpen(true);
+    }
+  });
   const suggestions = search.suggestions;
   const safeIndex = Math.max(0, Math.min(activeIndex, suggestions.length - 1));
   const popupStatus = mapOpen ? 'idle' : busy || gps.locating ? 'loading' : focused ? search.status : 'idle';
@@ -104,16 +111,18 @@ export function PlaceSearchField({ onPlaceSelected, selectedPlace, mapPickerRef,
         if (Platform.OS === 'web' && event.nativeEvent.key === 'Enter' && focused && suggestions[safeIndex]) { event.preventDefault(); void choose(suggestions[safeIndex]); }
       }}
       onSubmitEditing={event => { if (focused && suggestions[safeIndex]) void choose(suggestions[safeIndex]); else props.onSubmitEditing?.(event); }}
-      trailing={<Pressable accessibilityRole="button" accessibilityLabel={'Dùng vị trí hiện tại cho ' + label.toLocaleLowerCase('vi')}
+      trailing={showLocationAction && <Pressable accessibilityRole="button" accessibilityLabel={'Dùng vị trí hiện tại cho ' + label.toLocaleLowerCase('vi')}
         disabled={gps.locating || busy} accessibilityState={{ disabled: gps.locating || busy }}
-        onPress={() => { overlay.claim(listId); gpsGeneration.current = ++generation.current; request.current?.abort(); setFocused(false); setError(''); setCoordinateFallback(null); void gps.locate(); }}
+        onPress={() => { overlay.claim(listId); gpsGeneration.current = ++generation.current; request.current?.abort(); setFocused(false); setError(''); setCoordinateFallback(null); setGpsCandidate(null); void gps.locate(); }}
         style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><AppIcon name="target" size={22} /></Pressable>} /></View>
     {!!error && <ThemedText type="small" accessibilityLiveRegion="polite" style={{ color: theme.danger }}>{error}</ThemedText>}
     {!busy && !error && !!gps.message && <ThemedText type="small" accessibilityLiveRegion="polite">{gps.message}</ThemedText>}
     {coordinateFallback && <Pressable accessibilityRole="button" onPress={() => accept({ ...coordinateFallback,
       placeId: null, address: null, label: label + ' trên bản đồ', source: 'map' })}
       style={{ padding: 10, minHeight: 44, justifyContent: 'center' }}><ThemedText type="linkPrimary">Dùng tọa độ vị trí đã chọn</ThemedText></Pressable>}
-    {!mapPickerRef && <Pressable accessibilityRole="button" onPress={openMap} style={{ minHeight: 44, justifyContent: 'center' }}><ThemedText type="linkPrimary">Chọn {label.toLocaleLowerCase('vi')} trên bản đồ</ThemedText></Pressable>}
-    {mapOpen && <PlaceMapPicker title={'Chọn ' + label.toLocaleLowerCase('vi')} initialPoint={selectionMatches(value, selectedPlace) ? selectedPlace : undefined} onClose={() => setMapOpen(false)} onPick={point => { void chooseMapCoordinate(point); }} />}
+    {showMapAction && !mapPickerRef && <Pressable accessibilityRole="button" onPress={openMap} style={{ minHeight: 44, justifyContent: 'center' }}><ThemedText type="linkPrimary">Chọn {label.toLocaleLowerCase('vi')} trên bản đồ</ThemedText></Pressable>}
+    {mapOpen && <PlaceMapPicker title={gpsCandidate ? 'Xác nhận vị trí hiện tại' : 'Chọn ' + label.toLocaleLowerCase('vi')}
+      initialPoint={gpsCandidate ?? (selectionMatches(value, selectedPlace) ? selectedPlace : undefined)}
+      onClose={() => {setMapOpen(false); setGpsCandidate(null);}} onPick={point => { void chooseMapCoordinate(point); }} />}
   </View>;
 }

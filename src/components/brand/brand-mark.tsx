@@ -8,5 +8,5 @@ export function BrandMark() {
 }
 const styles = StyleSheet.create({
   brand: { alignItems: 'flex-start', justifyContent: 'center' },
-  logo: { width: 172, height: 68 },
+  logo: { width: 144, height: 56 },
 });

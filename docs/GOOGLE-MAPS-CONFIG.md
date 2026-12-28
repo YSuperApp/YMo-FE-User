@@ -1,4 +1,12 @@
-# Current booking map (2026-12-25)
+# Current web maps (2026-12-28)
+
+The user explicitly approved switching to Google Maps JavaScript SDK. Local web map mode and `.env.example` are now `sdk`. Pickup always uses the SDK with a fixed center pin and commits the settled center after a user pan. It never restores an Embed iframe on SDK failure, so the iframe's “Open in Maps” button cannot return. Removed app zoom/GPS/address overlays remain absent. Required Google attribution is preserved.
+
+If authorization/loading fails, pickup shows an explicit SDK error and a full-page reload action. SDK loading failures and reverse-geocoding failures remain separate: changing renderer does not resolve the diagnosed Google Billing rejection. Existing backend-authoritative paths/quotes and native fixed-pin selection are preserved. No API key, Cloud Billing or backend settings were changed. See `docs/handoffs/pickup-sdk-migration.md` for validation.
+
+The sections below are historical setup checkpoints superseded by this explicit SDK request.
+
+# Historical booking map (2026-12-25)
 
 Owner-approved temporary release: retain Web Embed and existing key after the deployed point picker returned Maps JS `Permission Denied.`. `EXPO_PUBLIC_GOOGLE_MAPS_WEB_MODE=embed` uses a driving preview, visibly labeled as such; it does not represent the actual motorcycle route. Booking sends exact Google Place IDs for search selections, exact coordinates for GPS/map selections, and current text for manually entered addresses. Canonical labels inside the Google iframe remain provider-controlled. The app displays its confirmed addresses once in JourneyCard. All quotes and selected-mode distance/time come from the backend, independently of Embed.
 

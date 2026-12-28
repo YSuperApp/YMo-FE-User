@@ -9,6 +9,29 @@ const { journeyMapRoute, journeyEmbedMapRoute } = require('../src/features/booki
 const { drawGoogleRoute } = require('../src/features/maps/google-map-route.ts');
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
+
+test('coarse GPS stays silent and never replaces an address with an inaccurate coordinate', async () => {
+  for (const accuracy of [null, NaN, Infinity, -1, 1800, 8]) {
+    const state=[],refs=[],located=[];let stateIndex=0,refIndex=0;
+    const exports={};
+    const modules={
+      react:{useState(initial){const index=stateIndex++;if(!(index in state))state[index]=initial;
+        return[state[index],value=>{state[index]=value;}];},
+        useRef(initial){return refs[refIndex++]??={current:initial};},useEffect:effect=>effect()},
+      'expo-location':{Accuracy:{High:'high'},requestForegroundPermissionsAsync:async()=>({granted:true}),
+        getCurrentPositionAsync:async()=>({coords:{latitude:10.77,longitude:106.7,accuracy}})},
+      './map-model':{isMapPoint},
+    };
+    const code=ts.transpileModule(fs.readFileSync('src/features/maps/use-map-location.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+    vm.runInNewContext(code,{exports,require:name=>modules[name],setTimeout,clearTimeout});
+    const render=()=>{stateIndex=0;refIndex=0;return exports.useMapLocation(point=>located.push(point),'GPS ready');};
+    await render().locate();
+    const result=render();
+    assert.equal(result.locating,false);
+    assert.equal(located.length,accuracy===8?1:0);
+    assert.equal(result.message,accuracy===8?'GPS ready':'');
+  }
+});
 function routeFixture(computeRoutes) {
   const bounds = [], drawn = [], statuses = [], requests = [];
   const map = {fitBounds(value) {bounds.push(value);}};

@@ -6,15 +6,15 @@ import { useTheme } from '@/hooks/use-theme';
 
 type Props = Omit<TextInputProps, 'style' | 'value' | 'onChangeText'> & {
   label: string; value: string; onChangeText: (value: string) => void;
-  inputRef?: Ref<ComponentRef<typeof TextInput>>; trailing?: ReactNode; floatingLabel?: boolean;
+  inputRef?: Ref<ComponentRef<typeof TextInput>>; trailing?: ReactNode; floatingLabel?: boolean; borderless?: boolean;
 };
-export function TextField({ label, value, onChangeText, inputRef, trailing, floatingLabel = true,
+export function TextField({ label, value, onChangeText, inputRef, trailing, floatingLabel = true, borderless = false,
   placeholder, onFocus, onBlur, ...props }: Props) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const showLabel = floatingLabel || !!value;
   return <View testID="text-field" style={[styles.field, { borderColor: focused ? theme.primary : theme.border,
-    backgroundColor: theme.surface, boxShadow: focused ? '0 0 0 3px #0065F512' : '0 1px 3px #163B7310' }]}>
+    backgroundColor: theme.surface, boxShadow: focused ? '0 0 0 3px #0065F512' : '0 1px 3px #163B7310' }, borderless && {borderWidth:0,backgroundColor:'transparent',boxShadow:'none',paddingHorizontal:0}]}>
     <View style={styles.copy}>
       {showLabel && <ThemedText style={[styles.label, { color: theme.textSecondary }]}>{label}</ThemedText>}
       <TextInput {...props} ref={inputRef} testID="brand-input" accessibilityLabel={props.accessibilityLabel ?? label}
@@ -22,7 +22,7 @@ export function TextField({ label, value, onChangeText, inputRef, trailing, floa
         placeholderTextColor={theme.textSecondary} underlineColorAndroid="transparent"
         onFocus={event => { setFocused(true); onFocus?.(event); }}
         onBlur={event => { setFocused(false); onBlur?.(event); }}
-        style={[styles.input, { color: theme.text, fontSize: floatingLabel ? 16 : 18 }]} />
+        style={[styles.input, { color: theme.text, fontSize: 16 }]} />
     </View>
     {trailing}
   </View>;

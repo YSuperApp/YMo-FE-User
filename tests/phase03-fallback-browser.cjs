@@ -41,7 +41,12 @@ await context.route('**/api/customer/places/**',route=>{lookupRequests++;return 
       } else {
         const gps=page.getByRole('button',{name:'Dùng vị trí hiện tại cho điểm đón',exact:true});
         await gps.click();
-        await page.getByText(scenario==='denied' ? /Chưa có quyền vị trí/ : scenario==='coarse' ? /Vị trí GPS chưa đủ chính xác/ : /Chưa lấy được vị trí/).waitFor();
+        if(scenario==='coarse') {
+          await page.getByRole('heading',{name:'Xác nhận vị trí hiện tại',exact:true}).waitFor();
+          assert.equal(await page.getByText(/Vị trí GPS chưa đủ chính xác/).count(),0);
+          assert.equal(await pickup.inputValue(),'');
+          await page.getByRole('button',{name:'Đóng',exact:true}).click();
+        } else await page.getByText(scenario==='denied' ? /Chưa có quyền vị trí/ : /Chưa lấy được vị trí/).waitFor();
         assert.equal(await pickup.inputValue(),''); assert.equal(await gps.isDisabled(),false);
         assert.equal(lookupRequests,0,'GPS failure must not call place APIs');
       }

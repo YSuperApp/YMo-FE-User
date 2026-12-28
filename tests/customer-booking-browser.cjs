@@ -42,7 +42,7 @@ const headers={'access-control-allow-origin':'*','access-control-allow-methods':
   await page.getByRole('combobox',{name:'Điểm đến',exact:true}).fill('Public fixture destination');
   await page.getByRole('button',{name:'Đặt xe ngay',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent==='35.500 đ');
-  await page.getByRole('button',{name:'Đặt xe',exact:true}).click();
+  await page.getByRole('button',{name:'Đặt xe ngay',exact:true}).click();
   await page.getByRole('button',{name:'Xác nhận đặt xe',exact:true}).click();
   await page.getByText('Chờ ghép tài xế',{exact:true}).waitFor();
   assert.equal(creates,1);assert(ownerQuotes>=1);

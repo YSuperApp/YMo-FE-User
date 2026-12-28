@@ -3,10 +3,11 @@ import { InitialMapPoint, isMapPoint, type MapCanvasProps } from './map-model';
 import { loadGoogleMaps, onGoogleMapsFailure, type GoogleMap, type GoogleMapsLibrary, type GoogleDriverCircle } from './google-maps-loader.web';
 import { drawGoogleRoute } from './google-map-route';
 
-export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, driverPoint, route, serverRoute, path, trackingFollow, onTrackingInteraction, onRouteStatus, onSelect, onStatus }: MapCanvasProps) {
+export function GoogleSdkCanvas({ point, selectionMode, centerPinSelection, pickupPoint, destinationPoint, driverPoint, route, serverRoute, path, trackingFollow, onTrackingInteraction, onRouteStatus, onSelect, onStatus }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const driverFitted=useRef(false);
   const driverMarker=useRef<GoogleDriverCircle|null>(null);
+  const pointCentered=useRef(false);
   const tracking=trackingFollow!==undefined;
   const [loaded, setLoaded] = useState<{ map: GoogleMap; maps: GoogleMapsLibrary } | null>(null);
   useEffect(() => {
@@ -22,30 +23,44 @@ export function GoogleSdkCanvas({ point, pickupPoint, destinationPoint, driverPo
       const map = new maps.Map(container.current, {
         center: { lat: InitialMapPoint.latitude, lng: InitialMapPoint.longitude }, zoom: 13,
         mapTypeControl: false, streetViewControl: false, fullscreenControl: false,
-        gestureHandling: 'cooperative', clickableIcons: false,
+        gestureHandling: centerPinSelection?'greedy':'cooperative', clickableIcons: false,
+        ...(centerPinSelection?{zoomControl:false,cameraControl:false}:{}),
       });
       listeners.push(map.addListener('tilesloaded', () => {
         clearTimeout(timer); if (active && !failed) onStatus('ready');
       }));
       listeners.push(map.addListener('click', event => {
-        if (!active || !event.latLng) return;
+        if (!active || centerPinSelection || !event.latLng) return;
         const next = { latitude: event.latLng.lat(), longitude: event.latLng.lng() };
         if (isMapPoint(next)) onSelect(next);
       }));
+      if(centerPinSelection)listeners.push(map.addListener('dragend',()=>{
+        if(!active)return;const center=map.getCenter?.();if(!center)return;
+        const next={latitude:center.lat(),longitude:center.lng()};if(isMapPoint(next))onSelect(next);
+      }));
+      pointCentered.current=false;
       setLoaded({ map, maps });
     }).catch(fail);
     return () => { active = false; clearTimeout(timer); unsubscribe(); listeners.forEach(l => l.remove()); };
-  }, [onSelect, onStatus]);
+  }, [onSelect, onStatus, centerPinSelection]);
   useEffect(() => {
     if (!loaded || !point) return;
     const center = { lat: point.latitude, lng: point.longitude };
-    loaded.map.panTo(center); loaded.map.setZoom(16);
+    loaded.map.panTo(center);
+    if(!centerPinSelection||!pointCentered.current)loaded.map.setZoom(16);
+    pointCentered.current=true;
+    if(centerPinSelection)return;
     const marker = new loaded.maps.Circle({
       map: loaded.map, center, radius: 16, strokeColor: '#FFFFFF', strokeWeight: 3,
-      fillColor: '#0077F5', fillOpacity: 1, clickable: false,
+      fillColor: '#0077F5', fillOpacity: 1, clickable: !!selectionMode, draggable: !!selectionMode,
     });
-    return () => marker.setMap(null);
-  }, [loaded, point]);
+    const drag = selectionMode ? marker.addListener?.('dragend', event => {
+      if (!event.latLng) return;
+      const next = {latitude:event.latLng.lat(),longitude:event.latLng.lng()};
+      if (isMapPoint(next)) onSelect(next);
+    }) : undefined;
+    return () => {drag?.remove(); marker.setMap(null);};
+  }, [loaded, point, selectionMode, centerPinSelection, onSelect]);
   useEffect(() => {
     if (!loaded) return;
     const points = [pickupPoint, destinationPoint].filter(isMapPoint);

@@ -1,0 +1,11 @@
+# Adjust the pickup pin
+
+User goal (latest follow-up): keep the pin fixed at the map center and correct the GPS pickup by panning the map underneath it before confirmation. Preserve the configured Google workflow and existing exact-coordinate selection/booking validation. No provider switch, new dependencies, cloud changes or real trip submissions.
+
+Implementation: native/explicit-SDK pickup maps use a fixed overlay pin and read the map center when a user pan ends. For embed mode, display Google's documented marker-free `view` map with controlled center/zoom, a stationary application-owned pin and a pan surface. The map follows the pointer; convert the negative CSS-pixel pan offset to the new center using Web Mercator on release. No cross-origin iframe state is read. Map interaction is controlled by the app so displayed center/zoom stay consistent with the projection. Leave the bottom Google attribution/link band outside the input surface. Zoom buttons and keyboard adjustment remain accessible. Blank initial viewing center never becomes a pickup without explicit selection.
+
+Plan: failing projection and picker tests; implement helper and embed picker; wire existing `onSelect` into the pickup state; confirm coordinate transfer under reverse-geocoding failures; run TypeScript, scoped lint, focused tests and desktop/mobile browser checks. Keep error/retry behavior for the separately blocked address service. Minimum embed size is 200px in both dimensions.
+
+Validation commands: `npm run typecheck`; `node --experimental-strip-types --test --experimental-test-isolation=none --test-reporter=dot tests/pickup-pin.test.cjs tests/pickup-map.test.cjs tests/pickup-selection.test.cjs tests/pickup-flow.test.cjs`; `node node_modules/eslint/bin/eslint.js src/features/pickup`.
+
+Acceptance: pin position is unchanged during mouse/touch pan; background taps do not jump the pin; coordinates change only on release and opposite the map's pixel movement. Cancel/resize during a drag cannot commit a stale selection. Keyboard works and zoom alone never changes pickup. Manual selection is not replaced by late GPS/reverse results; confirmation uses the adjusted center even if street lookup fails; no JavaScript SDK requests in embed mode. Other map consumers retain their existing marker/click behavior.

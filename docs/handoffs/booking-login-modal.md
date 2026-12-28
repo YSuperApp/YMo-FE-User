@@ -1,0 +1,6 @@
+# Booking login prompt
+
+- Dedicated `BookingLoginModal` replaces only the guest booking prompt. White rounded panel, generated transparent phone/car/lock illustration, car badge, heading/body, floating close button and gradient login action. Two columns from 768px; stacked layout below that; internal scrolling supports short screens.
+- User explicitly chose **only “Đăng nhập ngay”**, no registration action. Clicking it closes the prompt and calls existing `onLogin` navigation to `/account`; no new authentication or registration flow. Authenticated booking confirmation now uses `BookingConfirmModal`; offers and payment retain `DetailModal`.
+- Assets: `assets/booking/booking-login.png`; styles in component and scoped `ymo-booking-login-*` selectors in `src/global.css`. Illustration is decorative. Native Back/web Escape use `onRequestClose`; close button dismisses without booking/navigation.
+- Verified: TypeScript, scoped ESLint, diff checks, 22 focused tests across login-modal/redesign/booking/vehicle-fares/routes. Browser inspected 1440×900, 390×844, 320×600. Dialog stays inside viewport; short screens scroll internally; Escape dismisses; login closes and reaches `/account`. Read-only local quote fixture only; no trip submitted or real login performed. Temporary servers stopped after verification.

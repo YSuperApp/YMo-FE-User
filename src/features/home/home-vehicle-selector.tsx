@@ -39,7 +39,7 @@ export function HomeVehicleSelector({
           style={({ pressed }) => [
             styles.vehicleTab,
             {
-              minHeight: vertical ? 72 : compact ? 52 : 58,
+              minHeight: vertical ? 64 : 48,
               backgroundColor:
                 vehicle === index ? '#0755D9' : theme.backgroundElement,
               opacity: pressed ? 0.8 : 1,
@@ -56,12 +56,12 @@ export function HomeVehicleSelector({
             <AppIcon
               name={item.icon}
               color={vehicle === index ? '#FFFFFF' : theme.text}
-              size={compact ? 19 : 30}
+              size={compact ? 19 : 24}
             />
             <ThemedText
               style={{
                 flexShrink: 1,
-                fontSize: compact ? 13 : 18,
+                fontSize: compact ? 13 : 16,
                 fontWeight: '700',
                 color: vehicle === index ? '#FFFFFF' : theme.text,
               }}

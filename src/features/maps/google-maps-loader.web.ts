@@ -4,10 +4,11 @@ export type GoogleMap = {
   panTo: (point: GooglePoint) => void;
   fitBounds: (bounds: { north: number; south: number; east: number; west: number }, padding: number) => void;
   setZoom: (zoom: number) => void;
+  getCenter?: () => {lat:()=>number;lng:()=>number} | undefined;
   addListener: (event: string, callback: (event: { latLng?: { lat: () => number; lng: () => number } }) => void) => Listener;
 };
 export type GoogleCircle = { setMap: (map: GoogleMap | null) => void };
-export type GoogleDriverCircle = GoogleCircle & { setCenter: (point: GooglePoint) => void };
+export type GoogleDriverCircle = GoogleCircle & { setCenter: (point: GooglePoint) => void; addListener?: GoogleMap['addListener'] };
 export type GoogleRoute = {
   path?: GooglePoint[];
   createPolylines: (options?: Record<string, unknown>) => GoogleCircle[];

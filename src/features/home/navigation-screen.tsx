@@ -25,7 +25,6 @@ export function NavigationScreen({ section }: { section: keyof typeof content })
       {section === 'account' && <SessionPanel />}
       {(section === 'history'||section==='account') && <Link href={AppRoutes.booking.href} style={[styles.link,{color:theme.primary}]}>Kiểm tra chuyến đang chờ</Link>}
       <Link href={AppRoutes.home.href} style={[styles.link, { color: theme.primary }]}>Về trang chủ</Link>
-      <Link href={AppRoutes.services.href} style={[styles.link, { color: theme.primary }]}>Khám phá dịch vụ</Link>
     </View>
   </PageShell>;
 }

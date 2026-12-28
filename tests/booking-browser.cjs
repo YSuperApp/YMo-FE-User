@@ -12,7 +12,7 @@ const output = path.resolve('.expo/booking-browser');
   const browser = await chromium.launch({ ...(process.env.YMO_BROWSER_EXECUTABLE ? {executablePath:process.env.YMO_BROWSER_EXECUTABLE} : {channel:'chrome'}), headless: true });
   try {
     for (const [name, width, height, colorScheme] of [
-      ['desktop', 1440, 1024, 'light'], ['desktop-small', 1024, 900, 'light'],
+      ['desktop', 1440, 1024, 'light'], ['desktop-small', 1024, 900, 'light'], ['desktop-short', 1366, 600, 'light'],
       ['tablet', 768, 1024, 'light'], ['mobile', 390, 844, 'light'],
       ['narrow', 320, 740, 'light'], ['dark', 390, 844, 'dark'],
     ]) {
@@ -46,12 +46,20 @@ await page.route('**/api/customer/places/**', route => route.fulfill({contentTyp
         panel: document.querySelector('#ymo-booking-options').getBoundingClientRect().toJSON(),
         visibleNav: !!document.querySelector('#ymo-navigation').getClientRects().length,
         panelBackground: getComputedStyle(document.querySelector('#ymo-booking-options')).backgroundColor,
+        pageHeight: document.querySelector('#ymo-booking-page').clientHeight,
+        contentHeight: document.querySelector('#ymo-booking-page').scrollHeight,
+        submitBottom: document.querySelector('#ymo-booking-submit').getBoundingClientRect().bottom,
+        viewportHeight: innerHeight,
         unloadedImages: [...document.images].filter(image => image.getClientRects().length && (!image.complete || !image.naturalWidth)).length,
       }));
       assert.equal(geometry.overflow, false, name + ': overflow');
+      if (width >= 1024) {
+        assert.ok(geometry.contentHeight <= geometry.pageHeight + 1, name + ': fits viewport vertically');
+        assert.ok(geometry.submitBottom <= geometry.viewportHeight, name + ': booking action is fully visible');
+      }
       assert.equal(geometry.panelBackground, 'rgb(255, 255, 255)', name + ': vehicle panel stays light');
       assert.equal(geometry.unloadedImages, 0, name + ': image loading');
-      assert.equal(geometry.visibleNav, width >= 1024, name + ': navigation visibility');
+      assert.equal(geometry.visibleNav, false, name + ': booking uses its own banner');
       if (width >= 1024) assert.ok(geometry.panel.left > geometry.map.right, name + ': two columns');
       else assert.ok(geometry.panel.top > geometry.map.bottom, name + ': stacked layout');
       await page.screenshot({ path: path.join(output, name + '.png') });
@@ -91,7 +99,7 @@ await page.route('**/api/customer/places/**', route => route.fulfill({contentTyp
         await page.getByRole('button', { name: 'Mã giảm giá / ưu đãi, chưa áp dụng', exact: true }).click();
         await page.getByText('Ưu đãi đang được cập nhật', { exact: true }).waitFor();
         await page.getByRole('button', { name: 'Đã hiểu', exact: true }).click();
-        await page.getByRole('button', { name: 'Đặt xe', exact: true }).click();
+        await page.getByRole('button', { name: 'Đặt xe ngay', exact: true }).click();
         await page.getByText('Đăng nhập để đặt xe', { exact: true }).waitFor();
         await page.getByRole('button', { name: 'Đóng', exact: true }).click();
         await page.reload({ waitUntil: 'networkidle' });

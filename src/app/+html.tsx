@@ -10,6 +10,10 @@ export default function RootHtml({ children }: PropsWithChildren) {
       <title>YMo | Di chuyển cùng bạn</title>
       <meta name="description" content="YMo, ứng dụng di chuyển với các lựa chọn xe máy, ô tô 4 chỗ và ô tô 7 chỗ." />
       <ScrollViewStyleReset />
+      <style>{`
+        * { scrollbar-width: none; }
+        *::-webkit-scrollbar { display: none; }
+      `}</style>
       {headNodes}
     </head>
     <body {...bodyAttributes}>{children}{bodyNodes}</body>

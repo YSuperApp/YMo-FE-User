@@ -14,6 +14,8 @@ export type MapCanvasProps = {
   point: MapPoint | null;
   /** A point picker always uses the interactive map. */
   selectionMode?: boolean;
+  /** Pickup-only: select the map center after a user pan, with a fixed overlay pin. */
+  centerPinSelection?: boolean;
   pickupPoint?: MapPoint;
   /** Only an authorized, fresh assigned-driver location; never a user-selected pin. */
   driverPoint?: MapPoint;

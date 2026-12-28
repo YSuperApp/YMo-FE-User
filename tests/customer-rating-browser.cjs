@@ -62,10 +62,10 @@ const start='2026-12-26T01:00:00Z',complete='2026-12-26T01:10:00Z',reviewed='202
       assert.equal(posts,1);assert.equal(await page.getByRole('button',{name:'Gửi đánh giá'}).count(),0);
       await page.getByText('4/5',{exact:true}).waitFor();
       if(scenario==='lost-response')assert(details>0);
-      // Reauthenticate after a full reload, recover latest completed and immutable response.
+      // Booking no longer displays the most recent completed trip after reauthentication.
       await login();
-      await page.getByText('Biên nhận chuyến gần nhất',{exact:true}).waitFor();
-      await page.getByText('Đã ghi nhận đánh giá',{exact:true}).waitFor();
+      await page.getByRole('heading',{name:'Xác nhận đặt xe',exact:true}).waitFor();
+      assert.equal(await page.getByText('Biên nhận chuyến gần nhất',{exact:true}).count(),0);
       assert.equal(await page.getByRole('button',{name:'Gửi đánh giá'}).count(),0);assert.equal(posts,1);
     }
     console.log('Rating Web fixture PASS: '+scenario);

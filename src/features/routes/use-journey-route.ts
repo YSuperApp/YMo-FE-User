@@ -64,6 +64,7 @@ export function useJourneyRoute(draft: JourneyDraft | null, enabled = true) {
   const fares = vehicleFares(bike.state, car.state);
   return {
     state:selected.state, mode, fares, retry:selected.retry,
+    routes: {TWO_WHEELER: bike.state, DRIVE: car.state},
     retryFares: () => {
       if (fares.motorbike.status !== 'available' && fares.motorbike.status !== 'loading') bike.retry();
       if ([fares.car4, fares.car7].some(fare => fare.status !== 'available' && fare.status !== 'loading')) car.retry();

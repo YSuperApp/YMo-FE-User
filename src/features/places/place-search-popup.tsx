@@ -41,7 +41,7 @@ export function PlaceSearchPopup({ id, label, status, suggestions, activeIndex, 
 function PlaceOptions({ id, label, height, children }: PropsWithChildren<{ id: string; label: string; height: number }>) {
   return Platform.OS === 'web'
     ? <div id={id} role="listbox" aria-label={label} style={{ maxHeight: height, overflowY: 'auto' }}>{children}</div>
-    : <ScrollView nativeID={id} accessibilityRole="list" accessibilityLabel={label} keyboardShouldPersistTaps="always" nestedScrollEnabled style={{ maxHeight: height }}>{children}</ScrollView>;
+    : <ScrollView showsVerticalScrollIndicator={false} nativeID={id} accessibilityRole="list" accessibilityLabel={label} keyboardShouldPersistTaps="always" nestedScrollEnabled style={{ maxHeight: height }}>{children}</ScrollView>;
 }
 
 const styles = StyleSheet.create({

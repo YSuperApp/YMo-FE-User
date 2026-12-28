@@ -52,4 +52,4 @@ export const TypeSize = { display: 44, headline: 32, title: 24, body: 16, small:
 export const Breakpoint = { tablet: 768, desktop: 1024 } as const;
 
 export const TypeWeight = { regular: '400', medium: '500', semibold: '600', bold: '700', emphasis: '800' } as const;
-export const HomeLayout = { contentWidth: 1360, bookingWidth: 900, heroDesktop: 380, headerMobile: 72, promotionGap: 20, ctaHeight: 56, ctaRadius: 26, touchTarget: 44 } as const;
+export const HomeLayout = { contentWidth: 1360, bookingWidth: 840, heroDesktop: 380, headerMobile: 72, promotionGap: 20, ctaHeight: 48, ctaRadius: 24, touchTarget: 44 } as const;

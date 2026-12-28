@@ -33,7 +33,6 @@ export function AccountScreen(){
         <Link href={AppRoutes.history.href} style={[styles.link,{color:theme.primary}]}>Lịch sử chuyến đi</Link>
         <Link href={AppRoutes.booking.href} style={[styles.link,{color:theme.primary}]}>Kiểm tra chuyến đang chờ</Link>
         <Link href={AppRoutes.home.href} style={[styles.link,{color:theme.primary}]}>Về trang chủ</Link>
-        <Link href={AppRoutes.services.href} style={[styles.link,{color:theme.primary}]}>Khám phá dịch vụ</Link>
       </View>
     </View>
   </PageShell>;

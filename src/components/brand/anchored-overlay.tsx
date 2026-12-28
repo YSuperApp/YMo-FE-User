@@ -85,7 +85,7 @@ export function AnchoredOverlayHost({ children, style, ...props }: ViewProps) {
 
 export function AnchoredOverlayScrollView({ onScroll, ...props }: ScrollViewProps) {
   const overlay = useAnchoredOverlay();
-  return <ScrollView {...props} onScroll={event => { overlay.refresh(); onScroll?.(event); }} scrollEventThrottle={16} />;
+  return <ScrollView {...props} showsVerticalScrollIndicator={false} onScroll={event => { overlay.refresh(); onScroll?.(event); }} scrollEventThrottle={16} />;
 }
 const styles = StyleSheet.create({
   host: { flex: 1, alignSelf: 'stretch', position: 'relative' },

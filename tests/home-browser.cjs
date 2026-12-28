@@ -62,7 +62,7 @@ const output = path.resolve('.expo/home-browser');
         await page.getByRole('button', { name: 'Thông báo', exact: true }).click();
         await page.getByText('Chưa có thông báo mới', { exact: true }).waitFor();
         await page.getByRole('button', { name: 'Đóng', exact: true }).click();
-        for (const [href, heading] of [['/history', 'Lịch sử chuyến'], ['/schedule', 'Đặt lịch trước'], ['/wallet', 'Ví & Thanh toán'], ['/account', 'Tài khoản']]) {
+        for (const [href, heading] of [['/history', 'Chuyến đi'], ['/schedule', 'Đặt lịch trước'], ['/wallet', 'Ví & Thanh toán'], ['/account', 'Tài khoản']]) {
           await page.goto(origin + href, { waitUntil: 'networkidle' });
           await page.getByRole('heading', { name: heading, level: 1, exact: true }).waitFor();
           assert.equal(await page.locator('a[aria-current="page"]').getAttribute('href'), href);
