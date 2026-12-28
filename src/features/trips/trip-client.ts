@@ -5,7 +5,7 @@ import type { ApiClient } from '../../services/api/client.ts';
 import type { VehicleId } from '../booking/booking-model.ts';
 import type { RouteRequest } from '../routes/route-model.ts';
 export type BookingInput={requestId:string;quoteId:string;serviceId:VehicleId;route:RouteRequest;pickupLabel:string;destinationLabel:string;paymentMethod:'cash'};
-export type AssignedDriver={name:string|null;rating:number;vehicleBrand:string|null;vehicleColor:string|null;licensePlate:string|null};
+export type AssignedDriver={name:string|null;rating:number;vehicleBrand:string|null;vehicleColor:string|null;licensePlate:string|null;hasAvatar?:boolean};
 export type TripReceipt={completedAt:string;paidAt:string|null;driver:AssignedDriver|null;canRate?:boolean;rating?:TripRating|null};
 export type CustomerTrip={id:string;tripCode:string;status:'pending-dispatch'|'cancelled'|'searching'|'assigned'|'in-progress'|'completed'|'unmatched'|'arrived';version:number;serviceId:VehicleId;pickupLabel:string;destinationLabel:string;distanceMeters:number;durationSeconds:number;amount:number;currency:'VND';paymentMethod:'cash';paymentStatus:'pending'|'cancelled'|'paid'|'failed';createdAt:string;updatedAt:string;searchUntil?:string|null;driver?:AssignedDriver|null;tracking?:CustomerTripTracking|null;receipt?:TripReceipt|null;cancellation?:TripCancellation|null};
 const guid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -15,7 +15,8 @@ function decodeDriver(value:unknown):AssignedDriver {
   const d=value as Record<string,unknown>;
   for(const k of ['name','vehicleBrand','vehicleColor','licensePlate'])if(d[k]!==null&&(typeof d[k]!=='string'||(d[k] as string).length>200))throw invalid();
   if(typeof d.rating!=='number'||!Number.isFinite(d.rating)||d.rating<0||d.rating>5)throw invalid();
-  return {name:d.name,vehicleBrand:d.vehicleBrand,vehicleColor:d.vehicleColor,licensePlate:d.licensePlate,rating:d.rating} as AssignedDriver;
+  return {name:d.name,vehicleBrand:d.vehicleBrand,vehicleColor:d.vehicleColor,licensePlate:d.licensePlate,rating:d.rating,
+    ...(typeof d.hasAvatar==='boolean'?{hasAvatar:d.hasAvatar}:{})} as AssignedDriver;
 }
 function decodeReceipt(value:unknown,trip:CustomerTrip):TripReceipt {
   if(trip.status!=='completed'||!value||typeof value!=='object'||Array.isArray(value))throw invalid();

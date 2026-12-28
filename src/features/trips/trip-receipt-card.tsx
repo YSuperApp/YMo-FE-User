@@ -7,7 +7,7 @@ import { TripRatingCard } from './trip-rating-card';
 
 const dateLabel=(iso:string)=>new Date(iso).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
 
-export function TripReceiptCard({trip,embedded=false}:{trip:CustomerTrip;embedded?:boolean}){
+export function TripReceiptCard({trip,embedded=false,showRating=true}:{trip:CustomerTrip;embedded?:boolean;showRating?:boolean}){
   const theme=useTheme();
   const receipt=trip.receipt;
   if(trip.status!=='completed'||!receipt)return null;
@@ -26,7 +26,7 @@ export function TripReceiptCard({trip,embedded=false}:{trip:CustomerTrip;embedde
     <ThemedText style={{fontWeight:'700'}}>Tiền mặt · {paid?'Đã thanh toán':'Chưa xác nhận thu tiền'}</ThemedText>
     {paid&&receipt.paidAt&&<ThemedText type="small" themeColor="textSecondary">Xác nhận thu tiền: {dateLabel(receipt.paidAt)}</ThemedText>}
     <ThemedText type="small" themeColor="textSecondary">Biên nhận thông tin cước chuyến, không phải hóa đơn thuế.</ThemedText>
-    {paid&&(receipt.canRate||receipt.rating)&&<TripRatingCard key={trip.id} tripId={trip.id} canRate={receipt.canRate===true} rating={receipt.rating}/>}
+    {showRating&&paid&&(receipt.canRate||receipt.rating)&&<TripRatingCard key={trip.id} tripId={trip.id} canRate={receipt.canRate===true} rating={receipt.rating}/>}
   </View>;
 }
 

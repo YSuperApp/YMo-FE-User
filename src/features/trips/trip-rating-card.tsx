@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppIcon } from '@/components/brand/app-icon';
 import { ActionButton } from '@/components/brand/action-button';
@@ -8,9 +9,10 @@ import { useTripRating } from './use-trip-rating';
 
 const choices=[1,2,3,4,5] as const;
 const labels=['Rất không hài lòng','Không hài lòng','Bình thường','Hài lòng','Rất hài lòng'];
-export function TripRatingCard({tripId,canRate,rating}:{tripId:string;canRate:boolean;rating?:TripRating|null}) {
+export function TripRatingCard({tripId,canRate,rating,onSaved}:{tripId:string;canRate:boolean;rating?:TripRating|null;onSaved?:(rating:TripRating)=>void}) {
   const theme=useTheme();
   const model=useTripRating(tripId,rating,canRate);
+  useEffect(()=>{if(model.rating)onSaved?.(model.rating);},[model.rating,onSaved]);
   if(!model.rating&&!model.allowed)return null;
   return <View nativeID="ymo-trip-rating" style={[styles.card,{borderColor:theme.border}]}>
     <ThemedText accessibilityRole="header" style={styles.heading}>{model.rating?'Đánh giá của bạn':'Đánh giá tài xế'}</ThemedText>

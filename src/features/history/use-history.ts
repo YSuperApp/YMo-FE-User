@@ -1,15 +1,17 @@
 import { useCallback,useEffect,useMemo,useRef,useState } from 'react';
 import { useSession } from '../session/session-provider';
 import { createHistoryClient } from './history-client';
-import { appendHistory,type HistoryDetail,type HistoryItem } from './history-model';
+import { appendHistory,type HistoryDetail,type HistoryItem,type HistoryFilter } from './history-model';
 
-export function useHistory(){
+export function useHistory({status='all',date=null}:HistoryFilter={status:'all',date:null}){
   const {request}=useSession();
   const client=useMemo(()=>createHistoryClient(request),[request]);
   const [items,setItems]=useState<HistoryItem[]>([]);
   const [cursor,setCursor]=useState<string|null>(null);
   const [pending,setPending]=useState(true);
   const [error,setError]=useState('');
+  const filterKey=status+':'+(date??'all');
+  const [resultFilter,setResultFilter]=useState(filterKey);
   const [selected,setSelected]=useState<string|null>(null);
   const [detail,setDetail]=useState<HistoryDetail|null>(null);
   const [detailError,setDetailError]=useState('');
@@ -20,9 +22,9 @@ export function useHistory(){
     listRequest.current?.abort();
     const scope=new AbortController();listRequest.current=scope;
     setPending(true);setError('');
-    if(!next){setItems([]);setCursor(null);}
+    if(!next){setItems([]);setCursor(null);setResultFilter(filterKey);}
     try{
-      const result=await client.page(next,scope.signal);
+      const result=await client.page(next,scope.signal,{status,date});
       if(scope.signal.aborted)return;
       // A non-advancing cursor must never cause an endless load-more loop.
       if(next&&result.nextCursor===next)throw Error('INVALID_HISTORY_CURSOR');
@@ -30,7 +32,7 @@ export function useHistory(){
       setCursor(result.nextCursor);
     }catch{if(!scope.signal.aborted)setError('Chưa tải được lịch sử chuyến. Vui lòng thử lại.');}
     finally{if(!scope.signal.aborted){listRequest.current=null;setPending(false);}}
-  },[client]);
+  },[client,status,date,filterKey]);
   useEffect(()=>{const timer=setTimeout(()=>void page(null),0);return()=>{clearTimeout(timer);listRequest.current?.abort();listRequest.current=null;detailRequest.current?.abort();};},[page]);
   const open=async(id:string)=>{
     detailRequest.current?.abort();
@@ -41,5 +43,6 @@ export function useHistory(){
     finally{if(!scope.signal.aborted)setDetailBusy(false);}
   };
   const close=()=>{detailRequest.current?.abort();setSelected(null);setDetail(null);setDetailError('');setDetailBusy(false);};
-  return {items,pending,error,cursor,refresh:()=>void page(null),more:()=>{if(cursor)void page(cursor);},selected,detail,detailBusy,detailError,open,close};
+  const current=resultFilter===filterKey;
+  return {items:current?items:[],pending:!current||pending,error:current?error:'',cursor:current?cursor:null,refresh:()=>void page(null),more:()=>{if(cursor)void page(cursor);},selected,detail,detailBusy,detailError,open,close};
 }

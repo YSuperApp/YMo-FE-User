@@ -2,14 +2,14 @@ import { Pressable,StyleSheet,View } from 'react-native';
 import { AppIcon } from '@/components/brand/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
-import { formatFare,VehicleOptions } from '../booking/booking-model';
-import { historyDate,historyStatusLabel,type HistoryItem,type HistoryStatus } from './history-model';
+import { useLayoutMode } from '@/hooks/use-layout-mode';
+import { formatFare } from '../booking/booking-model';
+import { historyTime,historyStatusLabel,type HistoryItem,type HistoryStatus } from './history-model';
+import {historyColors as c} from './history-colors';
+import {HistoryIcon} from './history-icon';
 
 export function HistoryStatusBadge({status}:{status:HistoryStatus}){
-  const theme=useTheme();
-  return <View style={[styles.badge,{backgroundColor:theme.backgroundElement}]}>
-    <ThemedText type="smallBold" style={{color:status==='completed'?theme.primary:theme.textSecondary}}>{historyStatusLabel[status]}</ThemedText>
-  </View>;
+  return <ThemedText style={[styles.status,{color:status==='completed'?c.success:status==='cancelled'?c.cancelled:c.secondary}]}>{historyStatusLabel[status]}</ThemedText>;
 }
 export function HistoryStops({pickup,destination}:{pickup:string;destination:string}){
   const theme=useTheme();
@@ -19,25 +19,42 @@ export function HistoryStops({pickup,destination}:{pickup:string;destination:str
   </View>;
 }
 export function HistoryTripCard({item,onOpen}:{item:HistoryItem;onOpen:()=>void}){
-  const theme=useTheme(),vehicle=VehicleOptions.find(v=>v.id===item.serviceId);
+  const {wide}=useLayoutMode();
+  const vehicle={motorbike:'YMo Bike',car4:'YMo Car 4',car7:'YMo Car 7'}[item.serviceId];
+  const cancelled=item.status==='cancelled';
+  const payment=cancelled?'Chuyến đi đã hủy':item.status==='unmatched'?'Không tìm được tài xế':item.paymentMethod==='cash'?'Thanh toán tiền mặt':null;
+  const distance=item.distanceMeters==null?null:(item.distanceMeters/1000).toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1})+' km';
   return <Pressable accessibilityRole="button" accessibilityLabel={'Xem chi tiết chuyến '+item.tripCode} onPress={onOpen}
-    style={({pressed})=>[styles.card,{backgroundColor:theme.surface,borderColor:theme.border,opacity:pressed?0.82:1}]}>
+    testID={'history-trip-'+item.id}
+    style={({pressed})=>[styles.card,{opacity:pressed?0.82:1}]}>
     <View style={styles.row}>
-      <View style={styles.meta}><AppIcon name={vehicle?.icon??'car'} color={theme.primary} size={23}/><ThemedText type="smallBold">{vehicle?.name}</ThemedText></View>
+      <ThemedText numberOfLines={1} style={styles.time}>{historyTime(item.createdAt)} · {vehicle}</ThemedText>
       <HistoryStatusBadge status={item.status}/>
     </View>
-    <ThemedText themeColor="textSecondary" type="small">{historyDate(item.createdAt)} · {item.tripCode}</ThemedText>
-    <HistoryStops pickup={item.pickupLabel} destination={item.destinationLabel}/>
-    <View style={[styles.bottom,{borderColor:theme.border}]}>
-      <View style={styles.stopText}><ThemedText type="small" themeColor="textSecondary">{item.status==='completed'?'Cước chuyến':'Giá dự kiến khi đặt'}</ThemedText><ThemedText style={[styles.amount,{color:theme.primary}]}>{formatFare(item.amount)}</ThemedText></View>
-      <View style={styles.meta}><ThemedText type="smallBold" style={{color:theme.primary}}>Chi tiết</ThemedText><AppIcon name="chevron" color={theme.primary}/></View>
+    <View style={styles.body}>
+      <View style={styles.route}>
+        <View style={styles.routeRow}><View style={styles.marker}><View style={styles.origin}/><View style={styles.connector}/></View><ThemedText numberOfLines={1} style={styles.routeAddress}>{item.pickupLabel}</ThemedText></View>
+        <View style={styles.routeRow}><View style={styles.marker}><HistoryIcon name="pin" color={c.destination} size={14}/></View><ThemedText numberOfLines={1} style={styles.routeAddress}>{item.destinationLabel}</ThemedText></View>
+        <View style={styles.metadata}>
+          {distance&&<><HistoryIcon name="pin" size={12} color={c.secondary}/><ThemedText style={styles.detail}>{distance}</ThemedText></>}
+          {distance&&payment&&<View style={styles.divider}/>}
+          {payment&&<>{item.status==='completed'?<HistoryIcon name="creditCard" size={13} color={c.secondary}/>:<View style={styles.cancelIcon}><HistoryIcon name="close" size={9} color={c.secondary}/></View>}<ThemedText numberOfLines={1} style={[styles.detail,{flexShrink:1}]}>{payment}</ThemedText></>}
+        </View>
+      </View>
+      <View style={styles.fare}><ThemedText style={styles.fareLabel}>{item.status==='completed'?'Giá chuyến':'Giá dự kiến'}</ThemedText><ThemedText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.amount,wide&&styles.desktopAmount]}>{formatFare(item.amount)}</ThemedText></View>
     </View>
   </Pressable>;
 }
 const styles=StyleSheet.create({
-  card:{borderWidth:1,borderRadius:18,padding:16,gap:12,minWidth:0},
-  row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'},
-  meta:{flexDirection:'row',alignItems:'center',gap:6,flexShrink:1},badge:{paddingHorizontal:10,paddingVertical:5,borderRadius:12,flexShrink:1},
+  card:{marginHorizontal:16,paddingVertical:10,borderBottomWidth:1,borderBottomColor:'#DADFE8',backgroundColor:c.surface,minWidth:0},
+  row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:12,marginBottom:5},time:{flexShrink:1,color:'#626B80',fontSize:12,lineHeight:16},status:{fontSize:11,lineHeight:16,fontWeight:'700',flexShrink:1},
+  body:{flexDirection:'row',gap:8},route:{flex:1,minWidth:0},routeRow:{flexDirection:'row',alignItems:'center',gap:7,minHeight:22},
+  marker:{width:14,height:22,alignItems:'center',justifyContent:'center'},origin:{width:8,height:8,borderRadius:4,borderWidth:2,borderColor:'#075FFF',backgroundColor:c.surface},
+  connector:{position:'absolute',top:16,height:10,borderLeftWidth:1,borderColor:'#CDD5E2',borderStyle:'dotted'},routeAddress:{flex:1,fontSize:12,lineHeight:19,color:'#171C32'},
+  metadata:{flexDirection:'row',alignItems:'center',minHeight:20,gap:4,marginTop:3},detail:{color:'#6C7488',fontSize:10.5,lineHeight:16},divider:{width:1,height:10,marginHorizontal:5,backgroundColor:'#CED4E0'},
+  cancelIcon:{width:12,height:12,borderRadius:6,borderWidth:1,borderColor:c.secondary,alignItems:'center',justifyContent:'center'},
+  fare:{width:100,alignItems:'flex-end',paddingTop:2,gap:2},fareLabel:{fontSize:11,lineHeight:17,color:c.secondary},
   stops:{gap:12},stop:{flexDirection:'row',alignItems:'flex-start',gap:10},stopText:{flex:1,minWidth:0},address:{fontWeight:'600'},
-  bottom:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderTopWidth:1,paddingTop:12,gap:8},amount:{fontSize:21,fontWeight:'700'},
+  amount:{fontSize:18,lineHeight:23,fontWeight:'800',color:'#111630',letterSpacing:-0.4},
+  desktopAmount:{fontSize:16,lineHeight:21},
 });
