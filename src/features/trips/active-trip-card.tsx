@@ -27,7 +27,7 @@ export function ActiveTripCard({trip,busy,error,onCancel,onRefresh,onRetry}:{tri
   const [heading,description]=statusText[trip.status];
   const driver=trip.driver;
   const payment={pending:trip.status==='completed'?'Chưa xác nhận thu tiền':'Thanh toán sau chuyến',paid:'Đã thanh toán',failed:'Thanh toán chưa thành công',cancelled:'Đã hủy thanh toán'}[trip.paymentStatus];
-  return <View style={[styles.card,{backgroundColor:theme.surface,borderColor:theme.border}]}>
+  return <View nativeID="ymo-active-trip" style={[styles.card,{backgroundColor:theme.surface,borderColor:theme.border}]}>
     <ThemedText type="small" themeColor="primary">Mã chuyến: {trip.tripCode}</ThemedText>
     <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
       {trip.status==='searching'&&<ActivityIndicator color={theme.primary}/>}

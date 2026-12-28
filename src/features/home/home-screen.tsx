@@ -31,12 +31,17 @@ export function HomeScreen() {
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
-      <HomeHero compact={compact} />
+      {Platform.OS !== 'web' && <HomeHero compact={compact} />}
       <View
         nativeID="ymo-home-body"
         style={[styles.body, { paddingHorizontal: compact ? 14 : 32 }]}
       >
-        <HomeBookingCard compact={compact} />
+        {Platform.OS === 'web' ? (
+          <View nativeID="ymo-home-intro">
+            <HomeHero compact={compact} />
+            <HomeBookingCard compact={compact} />
+          </View>
+        ) : <HomeBookingCard compact={compact} />}
         <PromotionCarousel compact={compact} />
         <FeatureGrid />
         <Link

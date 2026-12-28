@@ -25,7 +25,7 @@ export function PrivacyPanel() {
     finally {pending.current=false;if(active.current)setBusy(false);}
   }
   return <View style={styles.section}>
-    <ThemedText type="subtitle" accessibilityRole="header" aria-level={2}>Quyền riêng tư &amp; vị trí</ThemedText>
+    <ThemedText testID="ymo-account-panel-title" type="subtitle" accessibilityRole="header" aria-level={2}>Quyền riêng tư &amp; vị trí</ThemedText>
     <View style={styles.status}><AppIcon name="location" color={theme.primary}/><ThemedText type="smallBold">Quyền vị trí</ThemedText></View>
     <ThemedText type="small" accessibilityLiveRegion="polite">{labels[permission]}</ThemedText>
     <ActionButton variant="secondary" label="Kiểm tra quyền vị trí" busy={busy} onPress={()=>void check()}/>

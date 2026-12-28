@@ -72,3 +72,5 @@ See [YMo design system](docs/DESIGN-SYSTEM.md) for brand tokens, shared states a
 See [universal navigation and platform adapters](docs/NAVIGATION.md) for route contracts, linking checks and native verification handoff.
 
 See [API client and environment setup](docs/API-CLIENT.md) for request/error/retry/cache contracts and integration limits.
+
+The proposed YMo Web 2.0 visual refresh and page-by-page acceptance plan are documented in [WEB-REDESIGN-2026-12-28.md](docs/WEB-REDESIGN-2026-12-28.md). The redesigned web layout preserves the original shared business flows and does not imply DEV deployment or production readiness.

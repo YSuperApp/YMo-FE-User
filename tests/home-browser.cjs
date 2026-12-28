@@ -8,7 +8,7 @@ const output = path.resolve('.expo/home-browser');
 
 (async () => {
   fs.mkdirSync(output, { recursive: true });
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = await chromium.launch({ ...(process.env.YMO_CHROME_PATH ? { executablePath: process.env.YMO_CHROME_PATH } : { channel: 'chrome' }), headless: true });
   try {
     for (const [name, width, height, colorScheme] of [
       ['desktop', 1200, 1000, 'light'], ['mobile', 390, 844, 'light'],
@@ -35,7 +35,7 @@ const output = path.resolve('.expo/home-browser');
       assert.equal(geometry.navigationBackground, 'rgb(255, 255, 255)', name + ': navigation stays light');
       assert.equal(geometry.colorScheme, 'light', name + ': browser controls stay light');
       assert.ok(geometry.booking <= width - 28, name + ': booking fits viewport');
-      if (width >= 1024) assert.ok(geometry.booking >= 800, 'Desktop booking remains wide');
+      if (width >= 1024) assert.ok(geometry.booking >= 450, 'Desktop booking has a usable form column');
       const destinations = await page.locator('#ymo-navigation-inner > a:visible').evaluateAll(items => items.map(item => item.getAttribute('href')));
       assert.deepEqual(destinations, width >= 1024 ? ['/', '/schedule', '/wallet', '/history'] : ['/', '/schedule', '/wallet', '/history', '/account']);
       await page.screenshot({ path: path.join(output, name + '.png') });

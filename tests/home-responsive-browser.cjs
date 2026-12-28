@@ -10,7 +10,7 @@ const sizes = [[320,740],[360,800],[375,812],[390,844],[412,915],[430,932],[480,
 
 (async () => {
   fs.mkdirSync(output, { recursive: true });
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = await chromium.launch({ ...(process.env.YMO_CHROME_PATH ? { executablePath: process.env.YMO_CHROME_PATH } : { channel: 'chrome' }), headless: true });
   const report = [];
   try {
     for (const [width,height] of sizes) {
@@ -21,6 +21,7 @@ const sizes = [[320,740],[360,800],[375,812],[390,844],[412,915],[430,932],[480,
       page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
       page.on('requestfailed', r => failures.push(r.url()));
       page.on('response', r => { if(r.status() >= 400) failures.push(r.status() + ' ' + r.url()); });
+      await page.route('**/api/customer/places/**', route=>route.fulfill({status:route.request().method()==='OPTIONS'?204:200,headers:require('./fixtures/quotes.cjs').headers,body:route.request().method()==='OPTIONS'?'':'{"suggestions":[]}'}));
       await page.goto(origin, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForFunction(() => [...document.images].filter(i => i.getBoundingClientRect().width > 0).every(i => i.complete && i.naturalWidth > 0));
@@ -52,18 +53,22 @@ const sizes = [[320,740],[360,800],[375,812],[390,844],[412,915],[430,932],[480,
       assert.equal(geometry.overflow, false, width + ': page fits');
       assert.notEqual(geometry.benefits, 'none', width + ': all benefit cards available');
       assert.notEqual(geometry.heroBenefits, 'none', width + ': hero benefits available');
-      assert.ok(geometry.booking.top < geometry.hero.bottom, width + ': card overlaps hero');
-      assert.ok(geometry.heroBenefitRects.every(a=>a.bottom <= geometry.booking.top), width + ': hero benefits clear of booking card');
+      if(width >= 1024) {
+        assert.ok(geometry.booking.right <= geometry.hero.left, width + ': booking and hero sit side by side without overlap');
+        assert.ok(Math.abs(geometry.booking.top - geometry.hero.top) <= 2, width + ': hero and booking share a top edge');
+      } else {
+        assert.ok(geometry.booking.top >= geometry.hero.bottom, width + ': booking follows hero without overlap');
+      }
+      assert.ok(geometry.heroBenefitRects.every(a=>a.bottom <= geometry.hero.bottom), width + ': hero benefits stay within hero');
       assert.ok(geometry.pills.every(p=>!p.overflow && p.height>=44), width + ': readable touch targets');
       assert.ok(geometry.fonts.some(f=>f.includes('Be Vietnam Pro')), width + ': font actually loaded');
       assert.ok(geometry.controls.every(c=>Math.abs(c.centerX)<=2&&Math.abs(c.centerY)<=2&&c.childrenFit),width+': icon/label truly centered and contained');
       assert.equal(new Set(geometry.controls.map(c=>c.direction)).size,1,width+': all three selectors use the same direction');
-      assert.ok(Math.abs(geometry.promotion.top-geometry.booking.bottom-20)<=1,width+': promotion gap is 20px');
+      assert.ok(geometry.promotion.top >= Math.max(geometry.booking.bottom,geometry.hero.bottom)+20,width+': promotions follow the booking workspace');
       if(width<1024) assert.equal(geometry.mobileHeader.height,72,width+': mobile header height');
       if(width>=1024) {
-        assert.ok(geometry.booking.height>=280&&geometry.booking.height<=300,width+': compact booking card');
-        assert.ok(geometry.hero.height>=360&&geometry.hero.height<=390,width+': compact hero');
-        assert.ok(geometry.booking.width>=850 && geometry.booking.width<=920, width + ': booking proportions');
+        assert.ok(geometry.booking.width >= geometry.hero.width && geometry.booking.width >= 450, width + ': booking gets the larger column');
+        assert.ok(Math.abs(geometry.booking.height - geometry.hero.height)<=2, width + ': two columns align');
         assert.ok(geometry.links.every(a=>Math.abs(a.width-geometry.links[0].width)<1), width + ': equal nav spacing');
         assert.ok(Math.abs(geometry.header.left-(width-geometry.header.width)/2)<1, width + ': centered header');
       }

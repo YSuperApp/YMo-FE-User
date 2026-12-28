@@ -42,6 +42,7 @@ export function HomeHero({ compact }: { compact: boolean }) {
         contentFit="fill"
       />
       <Image
+        nativeID="ymo-hero-wave-bottom"
         source={require('@/assets/home/hero-bottom-wave.svg')}
         style={styles.heroBottomWave}
         contentFit="fill"

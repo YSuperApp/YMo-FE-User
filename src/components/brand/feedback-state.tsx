@@ -10,7 +10,7 @@ type Props = { kind: 'loading' | 'empty' | 'error'; title: string; description: 
 export function FeedbackState({ kind, title, description, icon, actionLabel, onAction, headingLevel = 2 }: Props) {
   const theme = useTheme();
   return (
-    <View style={styles.state} accessibilityLiveRegion={kind === 'error' ? 'assertive' : 'polite'}>
+    <View testID="ymo-feedback-state" style={styles.state} accessibilityLiveRegion={kind === 'error' ? 'assertive' : 'polite'}>
       {kind === 'loading' ? (
         <View style={styles.skeleton} accessibilityRole="progressbar" accessibilityLabel={title} accessibilityState={{ busy: true }}>
           {[100, 72, 88].map((width) => <View key={width} style={[styles.line, { width: width + '%' as `${number}%`, backgroundColor: theme.border }]} />)}

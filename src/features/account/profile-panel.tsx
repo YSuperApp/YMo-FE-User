@@ -48,7 +48,7 @@ export function ProfilePanel() {
     } finally { if (!controller.signal.aborted) setBusy(null); }
   };
   return <View style={styles.section}>
-    <ThemedText accessibilityRole="header" aria-level={2} type="subtitle">Hồ sơ YMo</ThemedText>
+    <ThemedText accessibilityRole="header" aria-level={2} testID="ymo-account-panel-title" type="subtitle">Hồ sơ YMo</ThemedText>
     {busy === 'read' ? <FeedbackState kind="loading" title="Đang tải hồ sơ" description="Vui lòng chờ trong giây lát."/> :
       failed ? <FeedbackState kind="error" title="Chưa tải được hồ sơ" description={message} actionLabel="Thử lại" onAction={() => void load()}/> :
       profile && <>

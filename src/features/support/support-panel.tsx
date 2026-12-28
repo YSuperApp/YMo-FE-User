@@ -11,7 +11,7 @@ import { useSupport } from './use-support';
 export function SupportPanel({trip}: {trip?:{id:string;tripCode:string}}) {
   const {state}=useSession();
   return <View style={styles.section}>
-    <ThemedText accessibilityRole="header" aria-level={2} type="subtitle">Trợ giúp &amp; phản hồi</ThemedText>
+    <ThemedText accessibilityRole="header" aria-level={2} testID="ymo-account-panel-title" type="subtitle">Trợ giúp &amp; phản hồi</ThemedText>
     <ThemedText type="smallBold">Hủy chuyến đi</ThemedText>
     <ThemedText type="small">Bạn có thể yêu cầu hủy từ màn hình chuyến trước khi chuyến bắt đầu. YMo kiểm tra trạng thái thực tế trên máy chủ. Nếu chuyến đã bắt đầu hoặc kết thúc, hãy gửi phản hồi thay vì hủy.</ThemedText>
     <ThemedText type="smallBold">Thanh toán và biên nhận</ThemedText>
