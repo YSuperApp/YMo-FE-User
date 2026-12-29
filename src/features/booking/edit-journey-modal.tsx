@@ -24,10 +24,10 @@ export function EditJourneyModal({ visible, journey, onClose, onSave }: {
       destinationPlace: selectionMatches(destination, destinationPlace) ? destinationPlace : undefined }); onClose();
   }
   return <DetailModal visible={visible} title="Chỉnh sửa hành trình" onClose={onClose}>
-    <PlaceSearchField onPlaceSelected={setPickupPlace} selectedPlace={pickupPlace} inputRef={pickupRef} label="Điểm đón" accessibilityLabel="Điểm đón mới" value={pickup}
+    <PlaceSearchField nativeID="ymo-edit-pickup" onPlaceSelected={setPickupPlace} selectedPlace={pickupPlace} inputRef={pickupRef} label="Điểm đón" accessibilityLabel="Điểm đón mới" value={pickup}
       onChangeText={value => { setPickup(value); setPickupPlace(undefined); setMessage(''); }} maxLength={200} returnKeyType="next"
       onSubmitEditing={() => destinationRef.current?.focus()} />
-    <PlaceSearchField onPlaceSelected={setDestinationPlace} selectedPlace={destinationPlace} inputRef={destinationRef} label="Điểm đến" accessibilityLabel="Điểm đến mới" value={destination}
+    <PlaceSearchField nativeID="ymo-edit-destination" onPlaceSelected={setDestinationPlace} selectedPlace={destinationPlace} inputRef={destinationRef} label="Điểm đến" accessibilityLabel="Điểm đến mới" value={destination}
       onChangeText={value => { setDestination(value); setDestinationPlace(undefined); setMessage(''); }} maxLength={200} returnKeyType="done"
       onSubmitEditing={save} />
     {!!message && <ThemedText accessibilityLiveRegion="polite" style={{ color: theme.danger }}>{message}</ThemedText>}

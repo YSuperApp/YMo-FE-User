@@ -39,7 +39,9 @@ export function PlaceSearchField({ onPlaceSelected, selectedPlace, mapPickerRef,
   const choosing = useRef(false);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const search = usePlaceSearch(client, value, sessionToken, focused && !busy && !mapOpen);
-  const listId = 'place-options-' + useId().replace(/:/g, '');
+  const generatedId = useId();
+  // Explicit input identities keep SSR relationships stable across router trees.
+  const listId = 'place-options-' + (props.nativeID ?? generatedId).replace(/:/g, '');
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; request.current?.abort(); clearTimeout(blurTimer.current); }; }, []);
   function change(text: string) {
     overlay.claim(listId);

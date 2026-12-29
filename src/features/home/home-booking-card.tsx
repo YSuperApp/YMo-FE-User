@@ -20,7 +20,7 @@ export function HomeBookingCard({compact}:{compact:boolean}){
  return <View nativeID="ymo-destination-card" style={s.card}>
   <View style={[s.row,compact&&s.compactRow]}>
    <View style={s.destination}><AppIcon name="pin" size={25} color="#0075FF"/>
-    <View style={{flex:1,minWidth:0}}><PlaceSearchField label="Bạn muốn đi đâu?" floatingLabel={false} borderless value={destination} selectedPlace={place} onPlaceSelected={setPlace}
+    <View style={{flex:1,minWidth:0}}><PlaceSearchField nativeID="ymo-home-destination" label="Bạn muốn đi đâu?" floatingLabel={false} borderless value={destination} selectedPlace={place} onPlaceSelected={setPlace}
      showLocationAction={false} showMapAction={false} inputRef={input} placeholder="Bạn muốn đi đâu?" maxLength={200} returnKeyType="search"
      onChangeText={value=>{setDestination(value);setPlace(undefined);setError('');}} onSubmitEditing={next}/></View>
    </View>
