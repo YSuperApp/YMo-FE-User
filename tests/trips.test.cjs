@@ -4,6 +4,14 @@ const {decodeTrip,decodeActive,createTripClient}=require('../src/features/trips/
 const {createApiClient}=require('../src/services/api/client.ts');
 const id='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const trip={id,tripCode:'YMO-123',status:'pending-dispatch',version:1,serviceId:'car4',pickupLabel:'Fixture A',destinationLabel:'Fixture B',distanceMeters:6000,durationSeconds:800,amount:82000,currency:'VND',paymentMethod:'cash',paymentStatus:'pending',createdAt:'2026-12-24T01:00:00Z',updatedAt:'2026-12-24T01:00:00Z'};
+
+test('scheduled bookings carry a valid pickup timestamp, remain active and can be cancelled',()=>{
+ const scheduled={...trip,status:'scheduled',scheduledPickupAt:'2026-12-24T02:00:00Z'};
+ assert.deepEqual(decodeActive({trip:scheduled}),scheduled);
+ const {canCancelTrip,isPollingTrip}=require('../src/features/trips/trip-state.ts');
+ assert.equal(canCancelTrip(scheduled),true);assert.equal(isPollingTrip(scheduled),true);
+ for(const bad of [undefined,null,'invalid','2026-12-23T02:00:00Z'])assert.throws(()=>decodeTrip({...scheduled,scheduledPickupAt:bad}));
+});
 test('trip contract validates authoritative fare, status, payment and active state',()=>{
  assert.deepEqual(decodeTrip(trip),trip);assert.deepEqual(decodeActive({trip}),trip);assert.equal(decodeActive({trip:null}),null);
  for(const bad of [{amount:-1},{amount:1.25},{currency:'USD'},{paymentMethod:'wallet'},{status:'made-up'},{id:'bad'},{version:0},{serviceId:'car3'}])assert.throws(()=>decodeTrip({...trip,...bad}));

@@ -19,7 +19,8 @@ function decodeDraft(value: unknown): JourneyDraft | null {
   const pickupPlace = place(draft.pickup, draft.pickupPlace), destinationPlace = place(draft.destination, draft.destinationPlace);
   if (validateJourney(draft.pickup, draft.destination, pickupPlace, destinationPlace)) return null;
   return {pickup:draft.pickup, destination:draft.destination, vehicleId:draft.vehicleId!, isExample:false,
-    pickupPlace, destinationPlace};
+    pickupPlace, destinationPlace,
+    ...(typeof draft.scheduledPickupAt==='string'&&Number.isFinite(Date.parse(draft.scheduledPickupAt))?{scheduledPickupAt:draft.scheduledPickupAt}:{})};
 }
 
 /** Tab-scoped only; unavailable storage falls back to the in-memory booking. */

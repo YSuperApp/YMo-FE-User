@@ -7,6 +7,14 @@ function tabStorage() {
   const data = new Map();
   return {data, getItem:key => data.get(key) ?? null, setItem:(key,value) => data.set(key,value), removeItem:key => data.delete(key)};
 }
+
+test('selected pickup time survives draft restoration before login confirmation',()=>{
+  const tab=tabStorage();const pickupTime=new Date(Date.now()+3600000).toISOString();
+  const first=createBookingStore(()=>tab,()=>1000);first.restore();
+  first.setDraft({pickup:'Fixture A',destination:'Fixture B',vehicleId:'car4',isExample:false,scheduledPickupAt:pickupTime});
+  const restored=createBookingStore(()=>tab,()=>1001);restored.restore();
+  assert.equal(restored.getSnapshot().draft.scheduledPickupAt,pickupTime);
+});
 const realDraft = {pickup:'Đại học FPT HCM', destination:'Đại học Tôn Đức Thắng HCM', vehicleId:'car4', isExample:false,
   pickupPlace:{latitude:10.84,longitude:106.81,label:'Đại học FPT HCM',placeId:'fpt',address:'Public landmark',source:'search'}};
 

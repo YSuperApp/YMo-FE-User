@@ -16,10 +16,10 @@ function text(value) {
   return typeof value === 'object' ? text(value.props?.children) : String(value);
 }
 function harness(relative,width=1024) {
-  let dialog=null;
+  const states=[];let cursor=0;
   const filename=path.resolve('src/features/booking',relative), exports={};
   const modules={
-    react:{useState:initial=>[dialog??(typeof initial==='function'?initial():initial),value=>{dialog=value;}],useEffect(){}},
+    react:{useState(initial){const key=cursor++;if(!(key in states))states[key]=typeof initial==='function'?initial():initial;return [states[key],value=>{states[key]=value;}];},useEffect(){}},
     'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'Fragment'},
     'react-native':{Modal:'Modal',View:'View',ScrollView:'ScrollView',Pressable:'Pressable',Platform:{OS:'web'},
       StyleSheet:{create:value=>value},useWindowDimensions:()=>({width,height:800})},
@@ -28,6 +28,7 @@ function harness(relative,width=1024) {
     '@/components/brand/detail-modal':{DetailModal:'DetailModal'},'./vehicle-selector':{VehicleSelector:'VehicleSelector'},
     './booking-login-modal':{BookingLoginModal:'BookingLoginModal'},
     './booking-confirm-modal':{BookingConfirmModal:'BookingConfirmModal'},
+    './booking-schedule-modal':{BookingScheduleModal:'BookingScheduleModal'},
     '@/hooks/use-theme':{useTheme:()=>({surface:'#FFF',primary:'#0055EB',onPrimary:'#FFF'})},
   };
   const code=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
@@ -36,7 +37,7 @@ function harness(relative,width=1024) {
     if(name.endsWith('.png'))return name;
     return require((name.startsWith('@/')?path.resolve('src',name.slice(2)):path.resolve(path.dirname(filename),name))+'.ts');
   }});
-  return exports;
+  return Object.fromEntries(Object.entries(exports).map(([name,fn])=>[name,(...args)=>{cursor=0;return fn(...args);} ]));
 }
 test('login prompt has one login action, decorative illustration and dismiss callbacks at desktop/mobile widths',()=>{
   for(const width of [1024,390,320]) {
@@ -92,7 +93,7 @@ test('confirmation modal shows actual journey, selected vehicle, route and fare 
   assert.equal(confirmed,0);
   nodes(tree).find(node=>node.type==='Pressable'&&text(node)==='Hủy').props.onPress();assert.equal(closes,1);assert.equal(confirmed,0);
   nodes(tree).find(node=>node.props?.nativeID==='ymo-booking-confirm-action').props.onPress();assert.equal(confirmed,1);
-  for(const changed of [{disabled:true},{quote:null},{quote:{...props.quote,expiresAt:new Date(Date.now()-1).toISOString()}}]){
+  for(const changed of [{disabled:true},{quote:null},{quote:{...props.quote,expiresAt:'2000-01-01T00:00:00Z'}}]){
     const button=nodes(BookingConfirmModal({...props,...changed})).find(node=>node.props?.nativeID==='ymo-booking-confirm-action');
     assert.equal(button.props.disabled,true);button.props.onPress();assert.equal(confirmed,1);
   }
@@ -101,7 +102,7 @@ test('confirmation modal shows actual journey, selected vehicle, route and fare 
 test('selecting an expired vehicle refreshes fares, while valid quotes and blocked selections do not',()=>{
   const {BookingOptions}=harness('booking-options.tsx');
   const selections=[];let refreshes=0,bookings=0;
-  const props={selected:'motorbike',onSelect:id=>selections.push(id),compact:false,guidance:{kind:'idle'},
+  const props={journey:{pickup:'Fixture A',destination:'Fixture B'},selected:'motorbike',onSelect:id=>selections.push(id),compact:false,guidance:{kind:'idle'},
     fares:{motorbike:{status:'expired'},car4:{status:'available',quote:{amount:96000}},car7:{status:'expired'}},
     retryFares(){refreshes++;},authenticated:false,busy:false,blocked:false,uncertain:false,error:'',onConfirm(){bookings++;},onLogin(){}};
   const selector=()=>nodes(BookingOptions(props)).find(node=>node.type==='VehicleSelector');

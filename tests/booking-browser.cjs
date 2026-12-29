@@ -27,7 +27,7 @@ await page.route('**/api/customer/places/**', route => route.fulfill({contentTyp
       await page.route('https://maps.googleapis.com/**', route => route.fulfill({ contentType: 'application/javascript', body: mapSdkFixture }));
       await page.route('https://www.google.com/maps/embed**', route => route.fulfill({ contentType: 'text/html', body: '<html><body><p>Google embed UI fixture</p></body></html>' }));
       await page.goto(origin + '/booking', { waitUntil: 'networkidle' });
-      await page.getByRole('heading', { name: 'Xác nhận đặt xe', level: 1, exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Đặt xe', level: 1, exact: true }).waitFor();
       await page.getByRole('heading', {name:'Chưa có hành trình',exact:true}).waitFor();
       assert.equal(await page.locator('#ymo-booking-map').count(), 0, 'No sample city map without a real journey');
       await page.getByRole('button', {name:'Chọn điểm đón và điểm đến',exact:true}).click();
@@ -99,7 +99,7 @@ await page.route('**/api/customer/places/**', route => route.fulfill({contentTyp
         await page.getByRole('button', { name: 'Mã giảm giá / ưu đãi, chưa áp dụng', exact: true }).click();
         await page.getByText('Ưu đãi đang được cập nhật', { exact: true }).waitFor();
         await page.getByRole('button', { name: 'Đã hiểu', exact: true }).click();
-        await page.getByRole('button', { name: 'Đặt xe ngay', exact: true }).click();
+        await page.getByRole('button', { name: 'Đặt xe', exact: true }).click();
         await page.getByText('Đăng nhập để đặt xe', { exact: true }).waitFor();
         await page.getByRole('button', { name: 'Đóng', exact: true }).click();
         await page.reload({ waitUntil: 'networkidle' });

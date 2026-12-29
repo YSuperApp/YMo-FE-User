@@ -9,6 +9,7 @@ export const VehicleOptions = [
 ] as const;
 export type VehicleId = typeof VehicleOptions[number]['id'];
 export type JourneyDraft = {
+  scheduledPickupAt?: string;
   pickup: string; destination: string; vehicleId: VehicleId; isExample: boolean;
   pickupDetail?: string; destinationDetail?: string;
   pickupPlace?: PlaceSelection; destinationPlace?: PlaceSelection;

@@ -73,11 +73,14 @@ export function useCustomerBooking(focused:boolean) {
     });
     return()=>{clearInterval(timer);listener.remove();disconnect();};
   },[focused,polling,tripId,refresh,startTripFeed]);
-  async function submit(journey:JourneyDraft,quote:FareQuote|null){
+  async function submit(journey:JourneyDraft,quote:FareQuote|null,scheduledPickupAt?:string|null){
     if(lock.current||!ready||trip)return;
     const route=routeRequest(journey);
     if(!pending.current&&(!route||!quote||Date.parse(quote.expiresAt)<=Date.now()||quote.serviceId!==journey.vehicleId))return;
-    if(!pending.current&&quote&&route)pending.current={requestId:randomUUID(),quoteId:quote.quoteId,serviceId:quote.serviceId,route,pickupLabel:journey.pickup.trim(),destinationLabel:journey.destination.trim(),paymentMethod:'cash'};
+    if(!pending.current&&scheduledPickupAt&&(Date.parse(scheduledPickupAt)<=Date.now()||!Number.isFinite(Date.parse(scheduledPickupAt)))) {
+      setError('Giờ đón đã qua. Vui lòng chọn lại thời gian.');return;
+    }
+    if(!pending.current&&quote&&route)pending.current={requestId:randomUUID(),quoteId:quote.quoteId,serviceId:quote.serviceId,route,pickupLabel:journey.pickup.trim(),destinationLabel:journey.destination.trim(),paymentMethod:'cash',...(scheduledPickupAt?{scheduledPickupAt}:{})};
     const input=pending.current;if(!input)return;
     lock.current=true;revision.current++;setBusy(true);setError('');setCancelled(false);
     const signal=lifetime.current?.signal;

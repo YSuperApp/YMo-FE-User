@@ -1,0 +1,7 @@
+# Web development route loading
+
+- Expo SDK 58 enables async web routes by default. Previously, navigating to a new tab fetched `src/app/<route>.bundle`, showing Metro's Bundling overlay and a temporarily empty TabSlot. Verified on localhost:8081/wallet: separate wallet route bundle (179ms network/resource timing with a warm server), and a stale Fast Refresh module error triggered a full reload during navigation.
+- `app.json` now configures the existing expo-router plugin with `asyncRoutes: { web: 'production' }`. Development bundles route code on initial load; production retains route splitting. Native defaults are unchanged. Initial local compilation/download can take longer; live source edits still require Metro transforms.
+- Restart Metro with `node node_modules/expo/bin/cli start --web --clear --port 8081` after this config change, then fully reload browser tabs. Do not repeatedly clear cache during normal development.
+- Verify tab navigation requests no new `src/app/*.bundle`, pages render, and browser console has no module errors. This change concerns development bundling; API response time is separate.
+- Verified after restarting port 8081 with a cleared cache: server/client initial compilation approximately 10s, then client navigation Wallet → History → Schedule → Wallet → Home → Account rendered without route bundle requests. Browser console had no errors or warnings; TypeScript and focused navigation/layout ESLint passed. Production/native settings were not changed beyond the explicit web production value.

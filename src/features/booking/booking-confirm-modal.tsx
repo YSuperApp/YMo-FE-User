@@ -8,26 +8,31 @@ import {formatRouteDistance, formatRouteDuration} from '@/features/routes/route-
 import type {RouteState} from '@/features/routes/route-state';
 import type {FareQuote} from '@/features/quotes/quote-model';
 import {formatFare, VehicleOptions, type JourneyDraft, type VehicleId} from './booking-model';
+import {formatPickupTime} from './booking-schedule-model';
 
-export function BookingConfirmModal({visible, journey, selected, guidance, quote, disabled, busy = false, onClose, onConfirm, onPayment}: {
+export function BookingConfirmModal({visible, journey, selected, guidance, quote, disabled, busy = false, scheduledPickupAt, onClose, onConfirm, onPayment}: {
   visible: boolean; journey: Pick<JourneyDraft, 'pickup' | 'destination'>; selected: VehicleId; guidance: RouteState;
   quote: FareQuote | null; disabled: boolean; busy?: boolean; onClose: () => void; onConfirm: () => void; onPayment: () => void;
+  scheduledPickupAt?:string|null;
 }) {
   const {width, height} = useWindowDimensions();
   const [now, setNow] = useState(Date.now);
   const expiry = quote?.expiresAt;
   useEffect(() => {
-    if (!visible || !expiry) return;
-    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, Date.parse(expiry) - Date.now() + 25));
+    if (!visible) return;
+    const deadline=Math.min(...[expiry,scheduledPickupAt].filter((value):value is string=>!!value).map(Date.parse).filter(Number.isFinite));
+    if(!Number.isFinite(deadline))return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, deadline - Date.now() + 25));
     return () => clearTimeout(timer);
-  }, [visible, expiry]);
+  }, [visible, expiry,scheduledPickupAt]);
   const wide = width >= 768;
   const small = width < 480;
   const vehicle = VehicleOptions.find(item => item.id === selected)!;
   const mode = selected === 'motorbike' ? 'TWO_WHEELER' : 'DRIVE';
   const route = guidance.kind === 'ready' && guidance.route.travelMode === mode ? guidance.route : null;
   const quoteValid = !!quote && Date.parse(quote.expiresAt) > now;
-  const canConfirm = !disabled && quoteValid;
+  const scheduleValid=!scheduledPickupAt||Number.isFinite(Date.parse(scheduledPickupAt))&&Date.parse(scheduledPickupAt)>now;
+  const canConfirm = !disabled && quoteValid && scheduleValid;
   return <Modal visible={visible} transparent animationType={Platform.OS === 'web' ? 'none' : 'fade'}
     onRequestClose={onClose} aria-label="Xác nhận đặt xe">
     <SafeAreaView nativeID="ymo-booking-confirm-backdrop" style={styles.backdrop}>
@@ -47,6 +52,11 @@ export function BookingConfirmModal({visible, journey, selected, guidance, quote
           {(wide || height >= 700) && <Image source={require('@/assets/booking/booking-confirm.png')} contentFit="contain" accessible={false}
             style={[styles.illustration, !wide && styles.mobileIllustration]} />}
           <View style={[styles.details, !wide && styles.mobileDetails]}>
+            {scheduledPickupAt&&<View style={styles.stops}>
+              <ThemedText style={styles.address}>Giờ đón: {formatPickupTime(scheduledPickupAt)}</ThemedText>
+              <ThemedText style={styles.label}>Giá được giữ theo xác nhận này. YMo nhắc trước 30 phút, 10 phút và bắt đầu tìm tài xế khi đến giờ; thời gian đón phụ thuộc tài xế nhận chuyến.</ThemedText>
+            </View>}
+            {!scheduleValid&&<ThemedText accessibilityRole="alert" style={styles.expired}>Giờ đón đã qua. Vui lòng chọn lại thời gian.</ThemedText>}
             <View style={styles.stops}>
               {[journey.pickup, journey.destination].map((label, index) => <View key={index} style={styles.stop}>
                 <View style={styles.marker}>{index === 0 ? <View style={styles.origin} /> : <AppIcon name="pin" size={23} color="#FF364D" />}</View>
@@ -91,7 +101,7 @@ export function BookingConfirmModal({visible, journey, selected, guidance, quote
           </Pressable>
           <Pressable nativeID="ymo-booking-confirm-action" accessibilityRole="button" disabled={!canConfirm}
             accessibilityState={{disabled: !canConfirm}} onPress={() => {
-              if (!disabled && quote && Date.parse(quote.expiresAt) > Date.now()) onConfirm();
+              if (!disabled && quote && Date.parse(quote.expiresAt) > Date.now()&&(!scheduledPickupAt||Date.parse(scheduledPickupAt)>Date.now())) onConfirm();
             }} style={({pressed}) => [styles.confirm, !wide && styles.mobileButton, {opacity: !canConfirm ? 0.5 : pressed ? 0.85 : 1}]}>
             <AppIcon name="check" size={25} color="#FFFFFF" />
             <ThemedText style={styles.confirmText}>{busy ? 'Đang xử lý…' : 'Xác nhận đặt xe'}</ThemedText>

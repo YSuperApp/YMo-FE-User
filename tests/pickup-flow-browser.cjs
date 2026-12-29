@@ -61,7 +61,7 @@ const output=path.resolve('.expo/pickup-sdk-browser');
    for(const name of ['Lấy vị trí hiện tại làm điểm đón','Phóng to bản đồ điểm đón','Thu nhỏ bản đồ điểm đón'])assert.equal(await page.getByRole('button',{name,exact:true}).count(),0);
    assert.equal(await page.getByText('Điểm đón đã chọn',{exact:true}).count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await page.screenshot({path:path.join(output,scenario+'.png')});
-   await confirm.click();await page.getByRole('heading',{name:'Xác nhận đặt xe',level:1,exact:true}).waitFor();await page.getByText('Nhà thờ Đức Bà, TP.HCM',{exact:true}).waitFor();
+   await confirm.click();await page.getByRole('heading',{name:'Đặt xe',level:1,exact:true}).waitFor();await page.getByText('Nhà thờ Đức Bà, TP.HCM',{exact:true}).waitFor();
    await page.waitForFunction(()=>document.querySelector('[data-testid=booking-total]')?.textContent?.includes('35.500'));
    if(scenario!=='sdk-denied')assert.deepEqual(origins.at(-1),points.at(-1),'quote receives the adjusted center after address lookup failure');
    await page.goBack();await page.getByRole('heading',{name:'Xác nhận điểm đón',exact:true}).waitFor();await page.reload({waitUntil:'networkidle'});

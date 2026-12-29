@@ -59,7 +59,7 @@ function BookingContent({authenticated}:{authenticated:boolean}) {
             <JourneyCard journey={journey} pickupGps={pickupGps} destinationGps={destinationGps} compact={!wide} onEdit={editJourney} disabled={editingDisabled} />
           </View>
         </View>
-        <BookingOptions journey={journey} authenticated={authenticated} busy={booking.busy} blocked={authenticated&&!booking.ready} uncertain={booking.uncertain} error={booking.error|| (booking.cancelled?'Đã hủy chuyến thành công.':'')} onConfirm={quote=>void booking.submit(journey,quote)} onLogin={()=>router.push(AppRoutes.account.href)} guidance={guidance.state} fares={guidance.fares} routes={guidance.routes} retryFares={guidance.retryFares} selected={journey.vehicleId} compact={!wide} onSelect={vehicleId => setDraft({ ...journey, vehicleId })} />
+        <BookingOptions journey={journey} authenticated={authenticated} busy={booking.busy} blocked={authenticated&&!booking.ready} uncertain={booking.uncertain} error={booking.error|| (booking.cancelled?'Đã hủy chuyến thành công.':'')} onConfirm={(quote,pickup)=>void booking.submit(journey,quote,pickup)} onScheduleChange={value=>setDraft({...journey,scheduledPickupAt:value??undefined})} onLogin={()=>router.push(AppRoutes.account.href)} guidance={guidance.state} fares={guidance.fares} routes={guidance.routes} retryFares={guidance.retryFares} selected={journey.vehicleId} compact={!wide} onSelect={vehicleId => setDraft({ ...journey, vehicleId })} />
       </View>}
     </ScrollView>
     {editing && journey && !booking.trip && !booking.busy && !booking.uncertain && <EditJourneyModal visible journey={journey} onSave={setDraft} onClose={() => setEditing(false)} />}

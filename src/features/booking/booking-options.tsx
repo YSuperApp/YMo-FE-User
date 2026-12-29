@@ -11,10 +11,15 @@ import { routeFailureMessage, type RouteState, type VehicleFares } from '@/featu
 import type {RouteMode} from '@/features/routes/route-model';
 import {BookingLoginModal} from './booking-login-modal';
 import {BookingConfirmModal} from './booking-confirm-modal';
+import {BookingScheduleModal} from './booking-schedule-modal';
+import {formatPickupTime} from './booking-schedule-model';
 
-export function BookingOptions({ journey, selected, onSelect, compact, guidance, fares, routes, retryFares, authenticated, busy, blocked, uncertain, error, onConfirm, onLogin }: { journey:JourneyDraft; selected:VehicleId; onSelect:(id:VehicleId)=>void; compact:boolean; guidance:RouteState; fares:VehicleFares; routes?: Partial<Record<RouteMode,RouteState>>; retryFares:()=>void; authenticated:boolean;busy:boolean;blocked:boolean;uncertain:boolean;error:string;onConfirm:(quote:FareQuote|null)=>void;onLogin:()=>void }) {
+export function BookingOptions({ journey, selected, onSelect, compact, guidance, fares, routes, retryFares, authenticated, busy, blocked, uncertain, error, onConfirm, onLogin, onScheduleChange }: { journey:JourneyDraft; selected:VehicleId; onSelect:(id:VehicleId)=>void; compact:boolean; guidance:RouteState; fares:VehicleFares; routes?: Partial<Record<RouteMode,RouteState>>; retryFares:()=>void; authenticated:boolean;busy:boolean;blocked:boolean;uncertain:boolean;error:string;onConfirm:(quote:FareQuote|null,scheduledPickupAt?:string|null)=>void;onLogin:()=>void;onScheduleChange?:(value:string|null)=>void }) {
   const theme = useTheme();
   const [dialog, setDialog] = useState<'offers' | 'payment' | 'booking' | null>(null);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [pickupTime, setLocalPickupTime] = useState<string | null>(journey.scheduledPickupAt??null);
+  function setPickupTime(value:string|null){setLocalPickupTime(value);onScheduleChange?.(value);}
   const fare = fares[selected];
   const quote = fare.status === 'available' ? fare.quote : undefined;
   const expired = fare.status === 'expired';
@@ -53,16 +58,44 @@ export function BookingOptions({ journey, selected, onSelect, compact, guidance,
       <ThemedText type="small" themeColor="textSecondary" style={styles.note}>{quote?(guidance.kind==='ready'&&guidance.minimumBillableDistanceMeters===2000?'Giá dự kiến theo loại xe và quãng đường (tối thiểu 2 km), chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 30 phút.':'Giá dự kiến theo quãng đường và loại xe, chưa gồm ưu đãi. Báo giá có hiệu lực tối đa 30 phút.'):expired?'Báo giá đã hết hạn. Vui lòng tính lại.':loading?'Đang lấy báo giá từ hệ thống.':guidance.kind==='ready'?'Chưa có báo giá cho loại xe này. Vui lòng thử lại.':routeFailureMessage(guidance)}</ThemedText>
       {!!error&&<ThemedText accessibilityLiveRegion="polite" themeColor="textSecondary">{error}</ThemedText>}
       {hasMissingFare&&<Pressable accessibilityRole="button" disabled={busy||uncertain} onPress={retryFares} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><ThemedText type="linkPrimary">Tính lại giá</ThemedText></Pressable>}
-      <Pressable nativeID="ymo-booking-submit" accessibilityRole="button" disabled={disabled} accessibilityState={{disabled}} onPress={() => uncertain ? onConfirm(null) : setDialog('booking')}
-        style={({ pressed }) => [styles.book, { opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }]}>
-        <AppIcon name="car" color="#FFFFFF" size={24} /><ThemedText style={styles.bookText}>{busy?'Đang xử lý…':uncertain?'Thử lại yêu cầu':'Đặt xe ngay'}</ThemedText><AppIcon name="forward" color="#FFFFFF" size={23} />
+      {pickupTime && <View style={styles.scheduleSummary}>
+        <View nativeID="ymo-booking-schedule-card" style={styles.scheduleCard}>
+          <View style={styles.scheduleHeader}>
+            <View style={styles.scheduleTitleRow}><AppIcon name="calendar" size={16} color="#0075FF" />
+              <ThemedText accessibilityRole="header" aria-level={3} style={styles.scheduleTitle}>Lịch đặt xe</ThemedText></View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Hủy lịch" hitSlop={8} disabled={busy||uncertain} onPress={() => setPickupTime(null)}
+              style={({pressed}) => [styles.cancelSchedule, {opacity:pressed ? 0.75 : 1}]}>
+              <AppIcon name="trash" size={12} color="#E92135" /><ThemedText style={styles.cancelScheduleText}>Hủy lịch</ThemedText>
+            </Pressable>
+          </View>
+          <View style={styles.scheduleDetails}>
+            <AppIcon name="calendar" size={18} color="#0075FF" />
+            <View style={styles.scheduleCopy}><ThemedText style={styles.scheduleLabel}>Thời gian đón</ThemedText>
+              <ThemedText accessibilityLiveRegion="polite" style={styles.scheduleTime}>{formatPickupTime(pickupTime)}</ThemedText></View>
+          </View>
+        </View>
+        <ThemedText style={styles.scheduleNotice}>Xác nhận đặt xe để lưu lịch. YMo sẽ nhắc trước 30 phút, 10 phút và tự động tìm tài xế khi đến giờ.</ThemedText>
+      </View>}
+      <View style={styles.actions}>
+      <Pressable nativeID="ymo-booking-schedule" accessibilityRole="button" accessibilityLabel={pickupTime ? 'Thay đổi thời gian đón' : 'Đặt lịch'}
+        disabled={busy || blocked || uncertain} accessibilityState={{disabled: busy || blocked || uncertain}}
+        onPress={() => setScheduleOpen(true)} style={({pressed}) => [styles.schedule, {borderColor: theme.primary, backgroundColor: theme.backgroundSelected,
+          opacity: busy || blocked || uncertain ? 0.5 : pressed ? 0.8 : 1}]}>
+        <AppIcon name="calendar" color={theme.primary} size={26} />
       </Pressable>
+      <Pressable nativeID="ymo-booking-submit" accessibilityRole="button" disabled={disabled} accessibilityState={{disabled}} onPress={() => {if (!disabled) {if (uncertain) onConfirm(null); else setDialog('booking');}}}
+        style={({ pressed }) => [styles.book, { opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }]}>
+        <AppIcon name="car" color="#FFFFFF" size={24} /><ThemedText style={styles.bookText}>{busy?'Đang xử lý…':uncertain?'Thử lại yêu cầu':'Đặt xe'}</ThemedText><AppIcon name="forward" color="#FFFFFF" size={23} />
+      </Pressable>
+      </View>
     </View>
+    {scheduleOpen && <BookingScheduleModal value={pickupTime} onClose={() => setScheduleOpen(false)}
+      onSelect={value => {setPickupTime(value); setScheduleOpen(false);}} />}
     <BookingLoginModal visible={dialog === 'booking' && !authenticated} onClose={() => setDialog(null)}
       onLogin={() => {setDialog(null); onLogin();}} />
     <BookingConfirmModal visible={dialog === 'booking' && authenticated} journey={journey} selected={selected} guidance={guidance}
-      quote={quote ?? null} disabled={disabled} busy={busy} onClose={() => setDialog(null)} onPayment={() => setDialog('payment')}
-      onConfirm={() => {if (disabled || !quote || Date.parse(quote.expiresAt) <= Date.now()) return; setDialog(null); onConfirm(quote);}} />
+      quote={quote ?? null} scheduledPickupAt={pickupTime} disabled={disabled} busy={busy} onClose={() => setDialog(null)} onPayment={() => setDialog('payment')}
+      onConfirm={() => {if (disabled || !quote || Date.parse(quote.expiresAt) <= Date.now()) return; setDialog(null); onConfirm(quote,pickupTime);}} />
     <DetailModal visible={dialog === 'offers' || dialog === 'payment'} title={dialogTitle} onClose={() => setDialog(null)}>
       {dialog === 'offers' ? <>
         <AppIcon name="ticket" size={44} color="#E88700" />
@@ -94,7 +127,18 @@ const styles = StyleSheet.create({
   totalRow: {flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:12,padding:14,backgroundColor:'#E4F1FF',borderRadius:14},
   totalCaption:{flexDirection:'row',alignItems:'center',gap:7},totalLabel:{fontSize:14,fontWeight:'600'},
   total: {fontSize:25,lineHeight:32,fontWeight:'800'},note:{fontSize:10,lineHeight:16,color:'#62768E'},
-  book: {minHeight:52,backgroundColor:'#0065F5',borderRadius:14,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:12,marginTop:2},
+  actions: {flexDirection:'row',alignItems:'stretch',gap:10,marginTop:2},
+  schedule: {width:52,minHeight:52,borderWidth:1,borderRadius:14,alignItems:'center',justifyContent:'center'},
+  scheduleSummary: {gap:5},
+  scheduleCard: {borderWidth:1,borderColor:'#ACD6FF',borderRadius:10,overflow:'hidden',backgroundColor:'#F3F9FF'},
+  scheduleHeader: {flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:4,paddingHorizontal:8,paddingVertical:2,backgroundColor:'#E4F2FF'},
+  scheduleTitleRow: {flexDirection:'row',alignItems:'center',gap:5},scheduleTitle: {fontSize:12,lineHeight:18,fontWeight:'700',color:'#142849'},
+  cancelSchedule: {minHeight:28,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3,paddingHorizontal:7,borderRadius:14,backgroundColor:'#FFE1E6'},
+  cancelScheduleText: {fontSize:11,lineHeight:16,fontWeight:'700',color:'#E92135'},
+  scheduleDetails: {flexDirection:'row',alignItems:'center',gap:7,paddingHorizontal:9,paddingVertical:5},scheduleCopy: {flex:1,minWidth:0,gap:0},
+  scheduleLabel: {fontSize:10,lineHeight:14,fontWeight:'600',color:'#3B4861'},scheduleTime: {fontWeight:'800',fontSize:14,lineHeight:20,color:'#0065F5'},
+  scheduleNotice: {fontSize:11,lineHeight:17,color:'#62768E'},
+  book: {flex:1,minWidth:0,minHeight:52,backgroundColor:'#0065F5',borderRadius:14,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},
   bookText: {color:'#FFFFFF',fontSize:18,fontWeight:'700'},dialogHeading:{fontSize:23,fontWeight:'700',lineHeight:32},
   payment: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 14, borderWidth: 1, borderRadius: 16 }, paymentName: { flex: 1, fontWeight: '600' },
   done: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

@@ -64,7 +64,7 @@ const start='2026-12-26T01:00:00Z',complete='2026-12-26T01:10:00Z',reviewed='202
       if(scenario==='lost-response')assert(details>0);
       // Booking no longer displays the most recent completed trip after reauthentication.
       await login();
-      await page.getByRole('heading',{name:'Xác nhận đặt xe',exact:true}).waitFor();
+      await page.getByRole('heading',{name:'Đặt xe',exact:true}).waitFor();
       assert.equal(await page.getByText('Biên nhận chuyến gần nhất',{exact:true}).count(),0);
       assert.equal(await page.getByRole('button',{name:'Gửi đánh giá'}).count(),0);assert.equal(posts,1);
     }

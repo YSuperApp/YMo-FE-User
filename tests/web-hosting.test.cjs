@@ -33,7 +33,7 @@ for (const route of ['/', '/booking', '/history', '/account', '/?source=deep-lin
     assert.match(response.headers.get('content-type'), /text\/html/);
     const html = await response.text();
     assert.match(html, /<html[\s>]/i);
-    const expectedHeading = route.startsWith('/booking') ? 'Xác nhận đặt xe' : route.startsWith('/history') ? 'Chuyến đi' : route.startsWith('/account') ? 'Quyền riêng tư &amp; vị trí' : 'Đặt xe nhanh chóng';
+    const expectedHeading = route.startsWith('/booking') ? 'Đặt xe' : route.startsWith('/history') ? 'Chuyến đi' : route.startsWith('/account') ? 'Quyền riêng tư &amp; vị trí' : 'Đặt xe nhanh chóng';
     assert.ok(html.includes(expectedHeading), 'A direct link must render its destination screen');
     if (route.startsWith('/history')) assert.ok(html.includes('Đăng nhập để xem lịch sử'));
     if (route.startsWith('/account')) {assert.ok(html.includes('Kiểm tra quyền vị trí'));assert.ok(!html.includes('aria-label="Tên hiển thị"'));}

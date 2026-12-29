@@ -1,6 +1,7 @@
 import { SessionProvider } from '@/features/session/session-provider';
 import { BookingProvider } from '@/features/booking/booking-provider';
 import { PickupFlowProvider } from '@/features/pickup/pickup-flow-provider';
+import {CustomerNotificationsProvider} from '@/features/notifications/customer-notifications';
 import { DefaultTheme, ThemeProvider } from 'expo-router';
 import { holdSplashScreen, dismissSplashScreen } from '@/platform/splash';
 import { Suspense } from 'react';
@@ -23,7 +24,7 @@ export default function RootLayout() {
       <View style={{ flex: 1, backgroundColor: theme.background }} onLayout={() => {
         void dismissSplashScreen();
       }}>
-        <Suspense fallback={<FeedbackState kind="loading" title="Đang tải YMo" description="Vui lòng chờ trong giây lát." />}><SessionProvider><BookingProvider><PickupFlowProvider><AppTabs /></PickupFlowProvider></BookingProvider></SessionProvider></Suspense>
+        <Suspense fallback={<FeedbackState kind="loading" title="Đang tải YMo" description="Vui lòng chờ trong giây lát." />}><SessionProvider><CustomerNotificationsProvider><BookingProvider><PickupFlowProvider><AppTabs /></PickupFlowProvider></BookingProvider></CustomerNotificationsProvider></SessionProvider></Suspense>
       </View>
     </ThemeProvider>
   </SafeAreaProvider>;

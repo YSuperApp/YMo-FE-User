@@ -12,7 +12,7 @@ export function BookingBanner({onBack}: {onBack: () => void}) {
           <AppIcon name="back" size={25} color="#FFFFFF" />
         </Pressable>
         <View style={styles.copy}>
-          <ThemedText nativeID="ymo-booking-heading" accessibilityRole="header" aria-level={1} style={styles.heading}>Xác nhận đặt xe</ThemedText>
+          <ThemedText nativeID="ymo-booking-heading" accessibilityRole="header" aria-level={1} style={styles.heading}>Đặt xe</ThemedText>
           <ThemedText style={styles.subtitle}>Kiểm tra thông tin chuyến đi và chọn loại xe phù hợp</ThemedText>
         </View>
       </View>

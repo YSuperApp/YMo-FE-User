@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
     } });
     page.on('pageerror', e => result.errors.push(e.message.replace(/AIza[A-Za-z0-9_-]+/g, '[REDACTED]')));
     await page.goto(result.origin + '/booking', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { name: 'Xác nhận đặt xe', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Đặt xe', exact: true }).waitFor();
     const iframe = page.frameLocator('iframe[title="Bản đồ Google Maps"]');
     await iframe.locator('.gm-style').waitFor({ state: 'visible' });
     result.checks.push('actual-google-map-frame-rendered');
