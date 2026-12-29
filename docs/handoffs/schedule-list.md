@@ -1,0 +1,18 @@
+# Schedule list
+
+- `/schedule` now renders `features/schedule/schedule-screen.tsx` using the Trips page's 600px content width, typography and blue page background. The page title and top refresh button were removed at user request; tabs start the list with 16px top spacing. Pull-to-refresh and automatic refresh remain.
+- Counted Sắp tới / Đã hủy tabs. White cards span the content width with square corners, no outer border or shadow, and 16px inner padding. They show time/service, status pill, stops, distance, pickup date/time and fare. Cards open owned trip details, retaining cancellation and notification opt-in.
+- `GET /api/customer/trips/schedules?status=upcoming|cancelled&limit=20&cursor=...` is required from the updated YMo-BE. It filters quote-bound scheduled trips only, counts before paging and uses pickup-time/ID cursor ordering. No schema migration for this list endpoint.
+- Existing one-active-booking constraint remains. Upcoming includes saved schedules and their active dispatched trips until completion; cancelled includes cancelled scheduled trips. Completed/unmatched trips remain in Trips history.
+- Requests abort on filter change/unmount, list state is keyed by filter, and screen state by account. Upcoming polls every 30s, detail every 15s while foreground; returning from detail/cancelling reloads counts and items. Pagination errors stop automatic retry loops.
+- Test fixture `tests/fixtures/schedule-api-server.cjs` serves synthetic data only on 127.0.0.1:18089. For manual browser tests, start a separate Expo instance with EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:18089 and EXPO_PUBLIC_ENABLE_DEV_SESSION=true; fixture credentials may be arbitrary nonempty strings. Do not use this API configuration for a real build.
+- Verification: backend owner/status/count/pagination test passed (including identical pickup-time ties); Node tests cover response validation, paging request and card content/status; typecheck and focused ESLint passed.
+- Browser test with explicitly authorized synthetic session: both tabs, card detail and cancellation work. Counts changed from 2/1 to 1/2 after cancellation; checked mobile/desktop layouts without horizontal overflow. No real account/trip was changed.
+
+## Schedule detail redesign
+- `schedule-trip-detail.tsx` replaces ActiveTripCard only within the schedule page. Compact white card with status banner, trip code, stops, vehicle/distance/fare summary, contextual schedule/cancellation section, support and refresh actions. Decorative car/calendar artwork was removed at user request; status copy fills the banner width.
+- `schedule-detail-model.ts` derives status/payment copy and cancellation actor/time from CustomerTrip. Cancellation reason is unavailable in the API and displayed as such. Paid cancellations never claim payment was cancelled or refunded.
+- Existing reminder opt-in, tracking, driver data, receipt, support panel and server-confirmed cancellation remain. Shared booking/active-trip screens are unchanged.
+- At widths below 390px, summary icons stack to keep the entire fare visible. Browser verified at 320px CSS width and desktop, with no horizontal overflow, support modal, refresh, scheduled detail and cancellation into the new cancelled detail using only authorized synthetic data.
+- Verification: four focused model/component tests, TypeScript and scoped ESLint. Run `node --experimental-strip-types tests/schedule-detail.test.cjs`.
+- On compact layouts, detail scroll and outer card have no horizontal inset; outer card, banner, summary, information sections and support tile have square corners. Keep text padding inside each section and retain the desktop layout.

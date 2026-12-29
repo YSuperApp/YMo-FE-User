@@ -10,7 +10,6 @@ import { useTheme } from '@/hooks/use-theme';
 const content = {
   history: { title: 'Lịch sử chuyến', icon: 'history', heading: 'Hành trình của bạn bắt đầu từ đây', detail: 'Bạn có thể kiểm tra yêu cầu đặt xe đang chờ. Lịch sử đầy đủ sẽ được bổ sung ở giai đoạn sau.' },
   schedule: { title: 'Đặt lịch trước', icon: 'calendar', heading: 'Chủ động cho mọi hành trình', detail: 'Tính năng đặt lịch trước sẽ khả dụng khi dịch vụ đặt xe ra mắt.' },
-  wallet: { title: 'Ví & Thanh toán', icon: 'wallet', heading: 'Ví YMo', detail: 'Ví và các phương thức thanh toán hiện chưa khả dụng.' },
   account: { title: 'Tài khoản', icon: 'person', heading: 'Chào mừng bạn đến với YMo', detail: 'Quản lý tài khoản và phiên đăng nhập của bạn.' },
 } satisfies Record<string, { title: string; icon: AppIconName; heading: string; detail: string }>;
 export function NavigationScreen({ section }: { section: keyof typeof content }) {

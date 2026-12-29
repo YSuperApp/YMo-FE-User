@@ -13,7 +13,7 @@ const Box=({children})=>React.createElement('div',null,children);
 function Probe(){const {detail}=chrome.useNavigationChrome();return React.createElement('span',null,'chrome-ready:'+detail);}
 function Tabs({children}){return React.createElement(Box,null,children);}
 Tabs.Screen=Box;
-const routes={booking:{href:'/booking',name:'booking',label:'Booking'},pickup:{href:'/pickup',name:'pickup',label:'Pickup'},account:{href:'/account',name:'account',label:'Account'}};
+const routes={booking:{href:'/booking',name:'booking',label:'Booking'},pickup:{href:'/pickup',name:'pickup',label:'Pickup'},account:{href:'/account',name:'account',label:'Account'},notifications:{href:'/notifications',name:'notifications',label:'Notifications'}};
 const dependencies={
  'expo-router':{Tabs,usePathname:()=>'/history'},
  'expo-router/ui':{Tabs,TabList:Box,TabTrigger:Box,TabSlot:Probe},

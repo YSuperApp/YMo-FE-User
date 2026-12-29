@@ -37,7 +37,7 @@ const output = path.resolve('.expo/home-browser');
       assert.ok(geometry.booking <= width - 28, name + ': booking fits viewport');
       if (width >= 1024) assert.ok(geometry.booking >= 800, 'Desktop booking remains wide');
       const destinations = await page.locator('#ymo-navigation-inner > a:visible').evaluateAll(items => items.map(item => item.getAttribute('href')));
-      assert.deepEqual(destinations, width >= 1024 ? ['/', '/schedule', '/wallet', '/history'] : ['/', '/schedule', '/wallet', '/history', '/account']);
+      assert.deepEqual(destinations, width >= 1024 ? ['/', '/schedule', '/history'] : ['/', '/schedule', '/history', '/account']);
       await page.screenshot({ path: path.join(output, name + '.png') });
 
       if (name === 'mobile') {
@@ -60,11 +60,13 @@ const output = path.resolve('.expo/home-browser');
         await page.getByRole('radio', { name: 'Di chuyển an tâm mỗi ngày', exact: true }).click();
         assert.equal(await page.getByRole('radio', { name: 'Di chuyển an tâm mỗi ngày', exact: true }).getAttribute('aria-checked'), 'true');
         await page.getByRole('button', { name: 'Thông báo', exact: true }).click();
-        await page.getByText('Chưa có thông báo mới', { exact: true }).waitFor();
-        await page.getByRole('button', { name: 'Đóng', exact: true }).click();
-        for (const [href, heading] of [['/history', 'Chuyến đi'], ['/schedule', 'Đặt lịch trước'], ['/wallet', 'Ví & Thanh toán'], ['/account', 'Tài khoản']]) {
+        await page.locator('#ymo-notifications-page').waitFor();
+        assert.equal(new URL(page.url()).pathname, '/notifications');
+        await page.goBack({ waitUntil: 'networkidle' });
+        for (const [href, heading] of [['/history', 'Chuyến đi'], ['/schedule', null], ['/account', 'Tài khoản']]) {
           await page.goto(origin + href, { waitUntil: 'networkidle' });
-          await page.getByRole('heading', { name: heading, level: 1, exact: true }).waitFor();
+          if (heading) await page.getByRole('heading', { name: heading, level: 1, exact: true }).waitFor();
+          else await page.locator('#ymo-schedule-page').waitFor();
           assert.equal(await page.locator('a[aria-current="page"]').getAttribute('href'), href);
         }
       }
