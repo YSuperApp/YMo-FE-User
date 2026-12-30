@@ -41,7 +41,10 @@ export function createD012Server({env=process.env,fetcher=fetch,clock=Date.now}:
    if(!post(req)||url.search)return response(400,{status:'rejected'});
    if(action==='bootstrap'){
     const clear=cookie(BOOT,'',0),data=object(open(settings.key,BOOT,readCookie(req,BOOT)));
-    if(req.body!==null||!data||typeof data.exp!=='number'||data.exp<=clock()||data.exp>clock()+30000)return response(401,{status:'unavailable'},[clear]);
+    // Server adapters may represent an empty POST as a zero-byte stream, not null.
+    // Read strictly zero bytes, with the existing bounded reader and deadline.
+    try{await boundedText(req,0);}catch{return response(400,{status:'rejected'},[clear]);}
+    if(!data||typeof data.exp!=='number'||data.exp<=clock()||data.exp>clock()+30000)return response(401,{status:'unavailable'},[clear]);
     const g=grant(data.grant,clock());return g?response(200,g,[clear]):response(401,{status:'unavailable'},[clear]);
    }
    const size=req.headers.get('content-length');if(size&&(!/^\d+$/.test(size)||Number(size)>1024))return response(400,{status:'rejected'});

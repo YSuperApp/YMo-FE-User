@@ -7,11 +7,11 @@ on:
       - 'src/features/session/**'
       - 'src/app/api/superapp/**'
       - 'tests/d012-*.cjs'
+      - '.github/workflows/d012-candidate.yml'
 permissions:
   contents: read
 jobs:
   verify-d012:
-    if: github.head_ref == 'phase04/d012-opaque-lease-draft'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
