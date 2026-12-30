@@ -4,7 +4,7 @@ import { unavailableSuperAppAdapter, type SuperAppSessionAdapter, type CustomerS
 import { withDeadline } from '../../services/api/deadline.ts';
 import { createApiClient, type ApiClientOptions, type ApiClient, type ApiRequest } from '../../services/api/client.ts';
 import { ApiError } from '../../services/api/errors.ts';
-import { decodeGrant, decodeIdentity, sameIdentity, type CustomerIdentity } from './contracts.ts';
+import { decodeGrant, decodeSuperAppGrant, decodeIdentity, sameIdentity, YMO_LEASE_MAX_MS, type CustomerIdentity } from './contracts.ts';
 
 type Reason = 'none' | 'expired' | 'denied' | 'unavailable' | 'connection' | 'logged-out';
 export type SessionSnapshot = Readonly<{ status: 'guest' | 'signing-in' | 'validating' | 'active'; reason: Reason; identity?: CustomerIdentity; expiresAt?: number; mode?: 'dev' | 'superapp' }>;
@@ -95,9 +95,9 @@ export function createSessionStore(options: Omit<ApiClientOptions, 'getAccessTok
         if (signal.aborted || attempt !== epoch) { await release(value); throw new ApiError('cancelled'); }
         return value;
       }, timeout, scope.signal);
-      const grant = decodeGrant(lease);
+      const grant = decodeSuperAppGrant(lease, now());
       const end = Date.parse(grant.expiresAt);
-      if (typeof lease.revoke !== 'function' || end <= now() || end - now() > 900000) throw new ApiError('invalid-response');
+      if (typeof lease.revoke !== 'function' || end <= now() || end - now() > YMO_LEASE_MAX_MS) throw new ApiError('invalid-response');
       const identity = await clientFor(grant.accessToken).request('/api/customer/identity', { decode: decodeIdentity, signal: scope.signal });
       if (attempt !== epoch) { await release(lease); return false; }
       if (!sameIdentity(identity, grant.identity) || end <= now()) throw new ApiError('invalid-response');
