@@ -18,6 +18,7 @@ test('disabled/no origin, wrong state, and full isolated callback/bootstrap/revo
  const cb=await server(req('callback?code='+code+'&state='+target.searchParams.get('state'),{headers:{cookie:tx}}),'callback');assert.equal(cb.status,303);assert.equal(cb.headers.get('location'),ORIGIN+'/?superapp=resume');assert(!cb.headers.get('location').includes(lease));assert.equal(calls,1);
  const boot=cookie(cb,'__Host-ymo-d012-bootstrap');assert(!boot.includes(lease));
  assert.equal((await server(req('bootstrap',{method:'POST',headers:{cookie:boot,'X-YMo-Bff':'1',Origin:'https://foreign.example.invalid'}}),'bootstrap')).status,400);
- const res=await server(req('bootstrap',{method:'POST',headers:{...same,cookie:boot}}),'bootstrap');assert.equal(res.status,200);assert.equal((await res.json()).accessToken,lease);assert(res.headers.getSetCookie().some(x=>x.includes('Max-Age=0')));
+ assert.equal((await server(req('bootstrap',{method:'POST',headers:{...same,cookie:boot},body:'x'}),'bootstrap')).status,400);
+ const res=await server(req('bootstrap',{method:'POST',headers:{...same,cookie:boot},body:''}),'bootstrap');assert.equal(res.status,200);assert.equal((await res.json()).accessToken,lease);assert(res.headers.getSetCookie().some(x=>x.includes('Max-Age=0')));
  const revoked=await server(req('revoke',{method:'POST',headers:{...same,'Content-Type':'application/json'},body:JSON.stringify({lease})}),'revoke');assert.equal(revoked.status,200);assert.equal(calls,2);
 });
