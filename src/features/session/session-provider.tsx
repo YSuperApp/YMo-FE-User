@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
-import { AppState } from 'react-native';
+import { webD012Adapter } from '../../integrations/superapp/web-adapter';
+import { AppState, Platform } from 'react-native';
 import { createSessionStore, type SessionStore } from './session-store';
 type LogoutCleanup=()=>Promise<void>;
 const SessionContext = createContext<{store:SessionStore;cleanups:Set<LogoutCleanup>} | null>(null);
@@ -8,6 +9,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     allowLocalHttp: process.env.NODE_ENV !== 'production' }));
   const [cleanups]=useState(()=>new Set<LogoutCleanup>());
   useEffect(() => {
+    if(Platform.OS==='web'){const adapter=webD012Adapter();if(adapter.available)void store.connectSuperApp(adapter);}
     const subscription = AppState.addEventListener('change', state => { if (state === 'active') void store.restore(); });
     return () => { subscription.remove(); store.dispose(); };
   }, [store]);
