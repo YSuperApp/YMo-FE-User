@@ -2,7 +2,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createSessionStore } = require('../src/features/session/session-store.ts');
 const { unavailableSuperAppAdapter } = require('../src/integrations/superapp/session-adapter.ts');
-const identity = { issuer: 'synthetic-ymo-issuer', subject: 'customer:alice' };
+const identity = { issuer: 'https://ysuper-be-dev.onrender.com/', subject: '00000000-0000-4000-8000-000000000001' };
+const opaqueLease = 'A'.repeat(43);
 const json = (data, status=200) => new Response(JSON.stringify(data), {status});
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function setup(t, fetcher, options={}) {
@@ -11,7 +12,7 @@ function setup(t, fetcher, options={}) {
 }
 function host(options={}) {
   let listener, releases=0, detached=0, acquired=0;
-  const lease={accessToken:'synthetic.host.token',tokenType:'Bearer',expiresAt:new Date(Date.now()+60000).toISOString(),identity,
+  const lease={accessToken:opaqueLease,tokenType:'Bearer',expiresAt:new Date(Date.now()+60000).toISOString(),identity,
     revoke:async()=>{releases++;}};
   const adapter={available:true,acquire:async()=>{acquired++;return lease;},onRevoked:fn=>{listener=fn;return()=>{detached++;};},...options};
   return {adapter,lease,trigger:()=>listener?.(),get oldCallback(){return listener;},get releases(){return releases;},get detached(){return detached;},get acquired(){return acquired;}};
@@ -27,8 +28,8 @@ test('unsupported host preserves an existing DEV session',async t=>{
 });
 test('lease becomes active only after YMo REST verifies the exact identity',async t=>{
   const h=host();let headers;const s=setup(t,async(url,input)=>{headers=input.headers;return json(identity);});assert.equal(await s.connectSuperApp(h.adapter),true);
-  assert.equal(headers.get('Authorization'),'Bearer synthetic.host.token');assert.equal(s.getSnapshot().mode,'superapp');assert.deepEqual(s.getSnapshot().identity,identity);
-  assert(!JSON.stringify(s.getSnapshot()).includes('synthetic.host.token'));
+  assert.equal(headers.get('Authorization'),'Bearer '+opaqueLease);assert.equal(s.getSnapshot().mode,'superapp');assert.deepEqual(s.getSnapshot().identity,identity);
+  assert(!JSON.stringify(s.getSnapshot()).includes(opaqueLease));
 });
 test('host logout uses lease revoke and never calls DEV logout endpoint',async t=>{
   const urls=[];const h=host();const s=setup(t,async url=>{urls.push(url);return json(identity);});await s.connectSuperApp(h.adapter);await s.logout();

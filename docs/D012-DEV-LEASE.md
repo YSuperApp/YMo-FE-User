@@ -1,0 +1,4 @@
+# D-012 YMo FE DEV candidate (disabled)
+Owner approved the Web DEV scope only. YSuper host issuer is https://ysuper-be-dev.onrender.com/; the YMo FE project https://ymo-fe-user.vercel.app and YMo BE https://ymo-be-devt.onrender.com are verified dev branches. 
+The existing adapter port expected a JWT-shaped candidate: the approved opaque separate YMo lease requires a distinct decoder. This candidate follows a 32-byte opaque base64url handle, exact canonical YSuper DEV issuer and GUID subject, max 5 minutes, and the existing REST identity ownership gate. The legacy DEV JWT decoder/route is untouched. The transport remains unavailable, default-off. No endpoint, new credentials, DB access or account linking is introduced. 
+Run node --test tests/d012-lease.test.cjs tests/superapp-adapter.test.cjs and existing session regression after dependencies are installed. Never deploy/enable before G3 and verified integrated backend exchange/introspection. 
