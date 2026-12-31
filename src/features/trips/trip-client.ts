@@ -92,13 +92,23 @@ export function decodeLatestCompleted(value:unknown):CustomerTrip|null{
   if(trip.status!=='completed')throw invalid();
   return trip;
 }
+/** Validate path inputs and bind the decoded response to the requested trip. Server ownership is still authoritative. */
+function tripPath(id:string){
+  if(typeof id!=='string'||!guid.test(id))throw invalid();
+  return '/api/customer/trips/'+id;
+}
+function decodeRequestedTrip(value:unknown,id:string){
+  const trip=decodeTrip(value);
+  if(trip.id.toLowerCase()!==id.toLowerCase())throw invalid();
+  return trip;
+}
 export function createTripClient(request:ApiClient['request']){
   return {
     latestCompleted:(signal?:AbortSignal)=>request('/api/customer/trips/latest-completed',{signal,decode:decodeLatestCompleted}),
     active:(signal?:AbortSignal)=>request('/api/customer/trips/active',{signal,decode:decodeActive}),
     create:(input:BookingInput,signal?:AbortSignal)=>request('/api/customer/trips',{method:'POST',body:input,signal,decode:decodeTrip}),
-    cancel:(id:string,signal?:AbortSignal)=>request('/api/customer/trips/'+id+'/cancel',{method:'POST',signal,decode:decodeTrip}),
-    detail:(id:string,signal?:AbortSignal)=>request('/api/customer/trips/'+id,{signal,decode:decodeTrip}),
-    rate:(id:string,input:RatingInput,signal?:AbortSignal)=>request('/api/customer/trips/'+id+'/rating',{method:'POST',body:input,signal,decode:decodeRating}),
+    cancel:(id:string,signal?:AbortSignal)=>request(tripPath(id)+'/cancel',{method:'POST',signal,decode:value=>decodeRequestedTrip(value,id)}),
+    detail:(id:string,signal?:AbortSignal)=>request(tripPath(id),{signal,decode:value=>decodeRequestedTrip(value,id)}),
+    rate:(id:string,input:RatingInput,signal?:AbortSignal)=>request(tripPath(id)+'/rating',{method:'POST',body:input,signal,decode:decodeRating}),
   };
 }

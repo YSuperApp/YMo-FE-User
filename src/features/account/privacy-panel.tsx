@@ -10,7 +10,7 @@ import { useTheme } from '@/hooks/use-theme';
 type Permission = 'unknown' | 'granted' | 'denied' | 'undetermined' | 'unavailable';
 const labels: Record<Permission,string> = {unknown:'Chưa kiểm tra',granted:'Đã cấp quyền',denied:'Chưa được cấp quyền',undetermined:'Chưa chọn quyền',unavailable:'Không đọc được quyền trên thiết bị này'};
 
-export function PrivacyPanel() {
+export function PrivacyPanel({hostManaged=false}:{hostManaged?:boolean}) {
   const theme=useTheme(), [permission,setPermission]=useState<Permission>('unknown'), [busy,setBusy]=useState(false);
   const active=useRef(false), pending=useRef(false);
   useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
@@ -32,7 +32,7 @@ export function PrivacyPanel() {
     <ThemedText type="small" themeColor="textSecondary">
       {Platform.OS==='web'?'Đổi quyền vị trí trong cài đặt trang web của trình duyệt.':'Đổi quyền vị trí trong Cài đặt thiết bị, mục ứng dụng YMo.'} YMo chỉ cần quyền khi bạn chủ động lấy vị trí để đặt xe; bạn vẫn có thể nhập địa chỉ thủ công.
     </ThemedText>
-    <ThemedText type="small" themeColor="textSecondary">Tên hiển thị có thể xóa tại mục Hồ sơ. Đăng xuất sẽ kết thúc phiên hiện tại và xóa dữ liệu phiên trên ứng dụng; lịch sử chuyến đi vẫn thuộc tài khoản của bạn.</ThemedText>
+    <ThemedText type="small" themeColor="textSecondary">{hostManaged?'Quản lý và cập nhật thông tin hồ sơ tại YSuperApp.':'Tên hiển thị có thể xóa tại mục Hồ sơ.'} Đăng xuất sẽ kết thúc phiên hiện tại và xóa dữ liệu phiên trên ứng dụng; lịch sử chuyến đi vẫn thuộc tài khoản của bạn.</ThemedText>
   </View>;
 }
 const styles=StyleSheet.create({section:{gap:Spacing.three},status:{flexDirection:'row',alignItems:'center',gap:Spacing.two}});

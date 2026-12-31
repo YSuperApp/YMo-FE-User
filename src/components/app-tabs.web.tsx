@@ -56,6 +56,7 @@ function AppTabsContent() {
         <TabTrigger name={AppRoutes.account.name} href={AppRoutes.account.href} asChild><TabButton icon="person" account>{AppRoutes.account.label}</TabButton></TabTrigger>
         <TabTrigger name={AppRoutes.booking.name} href={AppRoutes.booking.href} asChild><TabButton icon="car" hidden>{AppRoutes.booking.label}</TabButton></TabTrigger>
         <TabTrigger name={AppRoutes.pickup.name} href={AppRoutes.pickup.href} asChild><TabButton icon="pin" hidden>{AppRoutes.pickup.label}</TabButton></TabTrigger>
+        <TabTrigger name={AppRoutes.legacyWallet.name} href={AppRoutes.legacyWallet.href} asChild><TabButton icon="car" hidden>{AppRoutes.legacyWallet.label}</TabButton></TabTrigger>
         <TabTrigger name={AppRoutes.notifications.name} href={AppRoutes.notifications.href} asChild><TabButton icon="bell" hidden>{AppRoutes.notifications.label}</TabButton></TabTrigger>
       </NavigationBar>
     </TabList>
