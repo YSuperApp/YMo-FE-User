@@ -7,6 +7,7 @@ Scope: YS-05-003 plus regression preparation for YS-05-001/002/004/005. No migra
 - An active D-012 SuperApp session uses host profile at exact DEV YSuperApp /profile; no credential/subject/query is forwarded. Local YMo display-name editor remains only for the existing active DEV fixture. Unknown/non-active modes never get an editable profile.
 - Exact YMo web origin required; native/preview/unknown origins see non-clickable host guidance. Native integration is deferred.
 - One existing History tab (Chuyến đi). Legacy /wallet presents a safe internal history fallback, not a visible extra tab or a payment page. Cash booking and driver/admin unchanged.
+- Customer trip detail/cancel/rating paths reject malformed IDs before transport; detail/cancel reject decoded responses for another GUID. This is defense-in-depth, not a substitute for owner checks on YMo BE. No server/API authorization changes.
 - Candidate CI uses read-only PR jobs with synthetic fixtures, never contacts hosted DEV or consumes recovery quota.
 
 ## G5 acceptance, only after G4 PASS and candidate DEV deployment

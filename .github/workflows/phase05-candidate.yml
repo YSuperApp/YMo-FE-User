@@ -4,6 +4,7 @@ on:
     branches: [dev]
     paths:
       - 'src/features/account/**'
+      - 'src/features/trips/trip-client.ts'
       - 'src/components/app-tabs*.tsx'
       - 'src/navigation/routes.ts'
       - 'src/app/wallet.tsx'
@@ -26,7 +27,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: node --test tests/phase05-account-ownership.test.cjs tests/d012-lease.test.cjs tests/d012-web-server.test.cjs tests/superapp-adapter.test.cjs tests/session.test.cjs
+      - run: node --test tests/phase05-account-ownership.test.cjs tests/phase05-trip-boundary.test.cjs tests/d012-lease.test.cjs tests/d012-web-server.test.cjs tests/superapp-adapter.test.cjs tests/session.test.cjs
       - run: npm run test:booking && npm run test:api && npm run test:design
+      - run: node --test tests/trips.test.cjs tests/history.test.cjs
       - run: npm run build:web
       - run: npm run test:web
