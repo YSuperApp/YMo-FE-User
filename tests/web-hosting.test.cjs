@@ -56,6 +56,18 @@ for (const route of ['/', '/booking', '/history', '/account', '/?source=deep-lin
   });
 }
 
+for (const route of ['/wallet', '/wallet?return=https%3A%2F%2Fexample.invalid']) {
+  test('legacy wallet deep link renders safe history fallback: ' + route, async () => {
+    const response = await fetch(baseUrl + route, {redirect:'manual'});
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes('Xem lịch sử chuyến đi'));
+    assert.ok(html.includes('Mở lịch sử chuyến đi'));
+    assert.doesNotMatch(html, /href="https:\/\/example\.invalid/);
+    assert.doesNotMatch(html, /aria-label="Tên hiển thị"/);
+  });
+}
+
 for (const route of ['/explore', '/explore?source=deep-link', '/__baseline_route_does_not_exist__', '/missing/nested?source=deep-link']) {
   test('Vercel SSR handler preserves an unknown-route 404: ' + route, async () => {
     const response = await fetch(baseUrl + route);

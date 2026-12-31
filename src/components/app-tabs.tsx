@@ -33,6 +33,7 @@ function AppTabsContent() {
         options={{ title: route.label, tabBarIcon: ({ focused }) => <AppIcon name={icon} size={27} filled={focused} color={focused ? colors.primary : colors.text} /> }} />)}
       <Tabs.Screen name={AppRoutes.booking.name} options={{ href: null, tabBarStyle: { display: 'none' } }} />
       <Tabs.Screen name={AppRoutes.pickup.name} options={{ href: null, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name={AppRoutes.legacyWallet.name} options={{ href: null }} />
       <Tabs.Screen name={AppRoutes.notifications.name} options={{ href: null, title: AppRoutes.notifications.label }} />
     </Tabs>
   </View>;

@@ -6,6 +6,7 @@ export const AppRoutes = {
   history: { name: 'history', href: '/history', label: 'Chuyến đi' },
   schedule: { name: 'schedule', href: '/schedule', label: 'Đặt lịch' },
   account: { name: 'account', href: '/account', label: 'Tài khoản' },
+  legacyWallet: { name: 'wallet', href: '/wallet', label: 'Lịch sử chuyến đi' },
   notifications: { name: 'notifications', href: '/notifications', label: 'Thông báo' },
 } as const;
 
