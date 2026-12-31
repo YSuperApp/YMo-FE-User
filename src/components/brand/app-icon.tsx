@@ -14,7 +14,8 @@ const names = {
   percent: 'percent', ticket: 'ticket-percent-outline', check: 'check-circle', star: 'star', starOutline: 'star-outline',
   clock: 'clock-outline', road: 'road-variant', info: 'information-outline', login: 'login', search: 'magnify', refresh: 'refresh',
   cancel: 'close-circle', document: 'file-document-outline', receipt: 'receipt-text-outline',
-  trash: 'trash-can-outline',
+  trash: 'trash-can-outline', bag: 'package-variant-closed', more: 'dots-horizontal',
+  attachment: 'paperclip', upload: 'image-plus', send: 'send', complaint: 'message-alert',
 } satisfies Record<string, ComponentProps<typeof MaterialDesignIcons>['name']>;
 
 export type AppIconName = keyof typeof names;

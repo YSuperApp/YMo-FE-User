@@ -34,7 +34,7 @@ test('schedule detail renders cancellation evidence and preserves refresh, suppo
   '@/components/brand/detail-modal':{DetailModal:'Modal'},'@/components/themed-text':{ThemedText:'Text'},
   '../booking/booking-model':require('../src/features/booking/booking-model.ts'),
   '../booking/booking-schedule-model':require('../src/features/booking/booking-schedule-model.ts'),
-  '../notifications/customer-notifications':{ScheduleReminderOptIn:'Reminder'},'../support/support-panel':{SupportPanel:'Support'},
+  '../notifications/customer-notifications':{ScheduleReminderOptIn:'Reminder'},'../support/trip-complaint':{TripComplaint:'Support'},
   '../trips/trip-state':require('../src/features/trips/trip-state.ts'),
   '../trips/trip-tracking-card':{TripTrackingCard:'Tracking'},'../trips/trip-receipt-card':{TripReceiptCard:'Receipt'},
   './schedule-detail-model':{scheduleDetailPresentation},
@@ -50,6 +50,7 @@ test('schedule detail renders cancellation evidence and preserves refresh, suppo
  assert.equal(button('Hủy lịch'),undefined);
  button('Hỗ trợ chuyến này').props.onPress();nodes=flatten(exports.ScheduleTripDetail(props));
  assert.ok(nodes.some(n=>n?.type==='Support'));
+ const support=nodes.find(n=>n?.type==='Support');assert.equal(support.props.tripId,props.trip.id);assert.equal(support.props.mode,'support');assert.equal(support.props.page,true);assert.equal(support.props.fullscreenModal,true);
  dialog=null;const scheduled={...props,trip:{...props.trip,status:'scheduled',paymentStatus:'pending',scheduledPickupAt:'2026-12-31T03:00:00Z'}};
  nodes=flatten(exports.ScheduleTripDetail(scheduled));assert.ok(nodes.some(n=>n?.type==='Reminder'));
  button('Hủy lịch').props.onPress();nodes=flatten(exports.ScheduleTripDetail(scheduled));

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { ActionButton } from '@/components/brand/action-button';
-import { DetailModal } from '@/components/brand/detail-modal';
+import { useLayoutMode } from '@/hooks/use-layout-mode';
 import type { CustomerTrip } from '../trips/trip-client';
-import { SupportPanel } from './support-panel';
+import { TripComplaint } from './trip-complaint';
 
 export function TripSupportButton({trip}:{trip:Pick<CustomerTrip,'id'|'tripCode'>}){
   const [open,setOpen]=useState(false);
+  const {compact}=useLayoutMode();
   return <>
     <ActionButton label="Hỗ trợ chuyến này" icon="support" variant="secondary" onPress={()=>setOpen(true)}/>
-    {open&&<DetailModal visible title="Hỗ trợ chuyến đi" onClose={()=>setOpen(false)}><SupportPanel trip={trip}/></DetailModal>}
+    {open&&<TripComplaint mode="support" tripId={trip.id} page={compact} fullscreenModal={compact} onClose={()=>setOpen(false)}/>}
   </>;
 }

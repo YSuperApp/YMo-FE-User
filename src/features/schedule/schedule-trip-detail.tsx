@@ -7,7 +7,7 @@ import {useLayoutMode} from '@/hooks/use-layout-mode';
 import {formatFare,VehicleOptions} from '../booking/booking-model';
 import {formatPickupTime} from '../booking/booking-schedule-model';
 import {ScheduleReminderOptIn} from '../notifications/customer-notifications';
-import {SupportPanel} from '../support/support-panel';
+import {TripComplaint} from '../support/trip-complaint';
 import type {CustomerTrip} from '../trips/trip-client';
 import {canCancelTrip,canStartNewTrip} from '../trips/trip-state';
 import {TripTrackingCard} from '../trips/trip-tracking-card';
@@ -81,7 +81,7 @@ export function ScheduleTripDetail({trip,busy,error,onCancel,onRefresh,onRetry}:
   <DetailAction label="Kiểm tra trạng thái" icon="refresh" disabled={busy} onPress={onRefresh}/>
   {canCancelTrip(trip)&&<DetailAction label={trip.status==='scheduled'?'Hủy lịch':'Hủy chuyến'} icon="cancel" danger disabled={busy} onPress={()=>setDialog('cancel')}/>}
   {canStartNewTrip(trip)&&<DetailAction label="Đặt chuyến mới" icon="car" disabled={busy} onPress={onRetry}/>}
-  {dialog==='support'&&<DetailModal visible title="Hỗ trợ chuyến đi" onClose={()=>setDialog(null)}><SupportPanel trip={trip}/></DetailModal>}
+  {dialog==='support'&&<TripComplaint mode="support" tripId={trip.id} page={edgeToEdge} fullscreenModal={edgeToEdge} onClose={()=>setDialog(null)}/>}
   <DetailModal visible={dialog==='cancel'&&canCancelTrip(trip)} title="Hủy yêu cầu đặt xe?" onClose={()=>setDialog(null)}>
    <Text style={s.confirmText}>Bạn chỉ có thể hủy trước khi chuyến bắt đầu. YMo sẽ kiểm tra trạng thái trên máy chủ; yêu cầu hủy không tự động hoàn tiền.</Text>
    <DetailAction label="Xác nhận hủy" icon="cancel" danger disabled={busy} onPress={()=>{setDialog(null);onCancel();}}/>

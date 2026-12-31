@@ -45,8 +45,17 @@ export function createApiClient(options: ApiClientOptions) {
           const token = await options.getAccessToken?.();
           if (token) headers.set('Authorization', 'Bearer ' + token);
         } catch { throw new ApiError('configuration'); }
-        let body: string | undefined;
-        try { if (input.body !== undefined) { body = JSON.stringify(input.body); if (body === undefined) throw new Error(); headers.set('Content-Type', 'application/json'); } }
+        let body: BodyInit | undefined;
+        try {
+          if (input.body !== undefined) {
+            if (typeof FormData !== 'undefined' && input.body instanceof FormData) body = input.body;
+            else {
+              body = JSON.stringify(input.body);
+              if (body === undefined) throw new Error();
+              headers.set('Content-Type', 'application/json');
+            }
+          }
+        }
         catch { throw new ApiError('configuration'); }
         for (let attempt = 0; ; attempt++) {
           if (signal.aborted) throw new ApiError('cancelled');

@@ -23,13 +23,15 @@ export function NotificationsScreen(){
  return <SafeAreaView nativeID="ymo-notifications-page" role="main" accessibilityLabel="Thông báo" edges={['left','right']} style={s.safe}>
   <View style={s.content}>
    {active?<>
-    <View style={s.toolbar}><Pressable accessibilityRole="button" accessibilityLabel="Đọc tất cả" disabled={page.unreadCount===0||markingAll} accessibilityState={{disabled:page.unreadCount===0||markingAll,busy:markingAll}} onPress={()=>void readAll()} style={({pressed})=>[s.readAll,(page.unreadCount===0||markingAll)&&s.disabled,pressed&&{opacity:0.65}]}>
-     <AppIcon name="check" size={20} color="#0065FF"/><Text style={s.readAllText}>{markingAll?'Đang đánh dấu…':'Đọc tất cả'}</Text>
-    </Pressable></View>
+    <View style={s.toolbar}>
     <View accessibilityRole="tablist" style={s.tabs}>
      {[{label:'Tất cả',unread:false},{label:'Chưa đọc',unread:true}].map(tab=><Pressable key={tab.label} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{selected:unreadOnly===tab.unread}} aria-selected={unreadOnly===tab.unread} onPress={()=>setUnreadOnly(tab.unread)} style={s.tab}>
       <Text style={[s.tabText,unreadOnly===tab.unread&&s.selectedText]}>{tab.label}</Text>{unreadOnly===tab.unread&&<View style={s.indicator}/>}
      </Pressable>)}
+    </View>
+    <Pressable accessibilityRole="button" accessibilityLabel="Đọc tất cả" disabled={page.unreadCount===0||markingAll} accessibilityState={{disabled:page.unreadCount===0||markingAll,busy:markingAll}} onPress={()=>void readAll()} style={({pressed})=>[s.readAll,(page.unreadCount===0||markingAll)&&s.disabled,pressed&&{opacity:0.65}]}>
+     <AppIcon name="check" size={20} color="#0065FF"/><Text style={s.readAllText}>{markingAll?'Đang đánh dấu…':'Đọc tất cả'}</Text>
+    </Pressable>
     </View>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.list,compact&&s.mobileList]}>
     {!!error&&<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.error}>{error}</Text>}
@@ -49,8 +51,8 @@ export function NotificationsScreen(){
 }
 const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:'#FFFFFF'},content:{flex:1,width:'100%',maxWidth:600,alignSelf:'center'},
- toolbar:{alignItems:'flex-end',paddingHorizontal:16},readAll:{minHeight:44,flexDirection:'row',alignItems:'center',gap:6},readAllText:{color:'#0065FF',fontSize:13,lineHeight:20,fontWeight:'600'},disabled:{opacity:0.45},
- tabs:{flexDirection:'row',borderBottomWidth:1,borderBottomColor:'#DCE6F8',marginHorizontal:16,paddingTop:8},tab:{minHeight:44,minWidth:106,alignItems:'center',justifyContent:'center',paddingHorizontal:18},tabText:{fontSize:14,lineHeight:21,color:'#53617C'},selectedText:{color:'#0065FF',fontWeight:'700'},indicator:{position:'absolute',left:0,right:0,bottom:-1,height:3,borderRadius:2,backgroundColor:'#0065FF'},
+ toolbar:{flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#DCE6F8',marginHorizontal:16,paddingTop:8},readAll:{minHeight:44,flexDirection:'row',alignItems:'center',gap:6,marginLeft:'auto',paddingLeft:8,flexShrink:1},readAllText:{flexShrink:1,color:'#0065FF',fontSize:13,lineHeight:20,fontWeight:'600'},disabled:{opacity:0.45},
+ tabs:{flexDirection:'row',alignSelf:'stretch'},tab:{minHeight:44,minWidth:80,alignItems:'center',justifyContent:'center',paddingHorizontal:12},tabText:{fontSize:14,lineHeight:21,color:'#53617C'},selectedText:{color:'#0065FF',fontWeight:'700'},indicator:{position:'absolute',left:0,right:0,bottom:-1,height:3,borderRadius:2,backgroundColor:'#0065FF'},
  list:{paddingHorizontal:12,paddingBottom:112},mobileList:{paddingHorizontal:0},mobileCard:{borderRadius:0},dayTitle:{fontSize:18,lineHeight:26,fontWeight:'800',color:'#101432',marginTop:16,marginBottom:10,paddingHorizontal:10},
  notice:{flexDirection:'row',alignItems:'flex-start',gap:10,padding:10,minHeight:76,marginBottom:5},unread:{backgroundColor:'#EAF7FE',borderRadius:11},read:{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:'#DFE9F9'},noticeIcon:{width:43,height:43,borderRadius:12,backgroundColor:'#E0F2FF',alignItems:'center',justifyContent:'center',marginTop:3},noticeCopy:{flex:1,minWidth:0,gap:3},title:{fontSize:14,lineHeight:20,fontWeight:'800',color:'#101432'},body:{fontSize:12,lineHeight:18,color:'#53617C'},date:{fontSize:11,lineHeight:16,color:'#657796'},dot:{width:7,height:7,borderRadius:4,backgroundColor:'#FF8A00',marginTop:10},error:{fontSize:12,lineHeight:19,color:'#C32B41',padding:12},
 });
