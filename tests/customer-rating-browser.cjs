@@ -60,7 +60,7 @@ const start='2026-12-26T01:00:00Z',complete='2026-12-26T01:10:00Z',reviewed='202
       await submit.click();
       await page.getByText('Đã ghi nhận đánh giá',{exact:true}).waitFor();
       assert.equal(posts,1);assert.equal(await page.getByRole('button',{name:'Gửi đánh giá'}).count(),0);
-      await page.getByText('4/5',{exact:true}).waitFor();
+      await page.getByLabel('4 trên 5 sao',{exact:true}).waitFor();
       if(scenario==='lost-response')assert(details>0);
       // Booking no longer displays the most recent completed trip after reauthentication.
       await login();

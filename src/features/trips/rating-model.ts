@@ -1,6 +1,7 @@
 export type TripRating={stars:number;comment:string|null;createdAt:string};
 export type RatingInput={stars:number;comment:string|null};
 export const MAX_RATING_COMMENT=500;
+export const RATING_LABELS=['Rất không hài lòng','Không hài lòng','Bình thường','Hài lòng','Rất hài lòng'] as const;
 export function decodeRating(value:unknown):TripRating {
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('INVALID_RATING');
   const r=value as Record<string,unknown>;

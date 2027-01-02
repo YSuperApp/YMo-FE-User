@@ -82,21 +82,30 @@ async function login(page){
     assert(body.includes('Thông tin hủy chuyến')&&body.includes('Khách hàng')&&body.includes('08:44'));
     assert(!body.includes('Thông tin tài xế')&&!body.includes('Thời gian hoàn thành'));
    }else if(kind==='completed'||kind==='avatar-error'){
-    assert(body.includes('Nguyễn Văn Nam')&&body.includes('Tuyệt vời!'));
+    assert(body.includes('Nguyễn Văn Nam')&&body.includes('Rất hài lòng')&&body.includes('Chuyến đi tốt'));
+    assert.equal(await page.getByRole('button',{name:'Đánh giá chuyến đi',exact:true}).count(),0);
    }else if(kind==='missing'){
     assert(body.includes('Chưa có thông tin tài xế')&&body.includes('Chưa xác nhận thu tiền'));
     assert(await page.getByRole('button',{name:'Đặt lại chuyến',exact:true}).isDisabled());
-    assert(await page.getByRole('button',{name:'Đánh giá chuyến đi',exact:true}).isDisabled());
-   }else if(kind==='rate'){
     await page.getByRole('button',{name:'Đánh giá chuyến đi',exact:true}).click();
     await page.getByRole('radio',{name:'4 sao',exact:true}).click();
+    assert(await page.getByRole('button',{name:'Gửi đánh giá',exact:true}).isDisabled());
+    await page.getByText('Bạn có thể gửi đánh giá sau khi thanh toán chuyến đi được xác nhận.',{exact:true}).waitFor();
+    await page.getByRole('button',{name:width<768?'Quay lại chuyến đi':'Đóng',exact:true}).click();
+   }else if(kind==='rate'){
+    await page.getByRole('button',{name:'Đánh giá chuyến đi',exact:true}).click();
+    const closeRating=page.getByRole('button',{name:width<768?'Quay lại chuyến đi':'Đóng',exact:true});
+    if(width<768){await page.locator('#ymo-trip-rating-page').waitFor();assert.equal(await page.getByRole('dialog',{name:'Đánh giá chuyến đi',exact:true}).count(),0);}
+    else await page.getByRole('dialog',{name:'Đánh giá chuyến đi',exact:true}).waitFor();
+    await page.getByRole('radio',{name:'4 sao',exact:true}).click();
+    await page.getByLabel('Nhận xét tài xế',{exact:true}).fill('Tài xế thân thiện');
     await page.getByRole('button',{name:'Gửi đánh giá',exact:true}).click();
     await page.getByText('Đã ghi nhận đánh giá',{exact:true}).waitFor();
-    await page.getByRole('button',{name:'Đóng',exact:true}).click();
+    await closeRating.click();
     await page.locator('#ymo-history-detail-rating').getByText('Hài lòng',{exact:true}).waitFor();
-    await page.getByRole('button',{name:'Đánh giá chuyến đi',exact:true}).click();
-    await page.getByText('Đã ghi nhận đánh giá',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Gửi đánh giá',exact:true}).count(),0);
-    await page.getByRole('button',{name:'Đóng',exact:true}).click();assert.equal(ratingWrites,1);
+    await page.locator('#ymo-history-detail-rating').getByText('Tài xế thân thiện',{exact:true}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'Đánh giá chuyến đi',exact:true}).count(),0);
+    assert.equal(ratingWrites,1);
    }
    await page.locator('#ymo-history-detail-page').evaluate(e=>e.scrollTop=0);
    await page.screenshot({path:'.expo/history-detail/'+width+'-'+kind+'.png',fullPage:true});

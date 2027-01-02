@@ -59,6 +59,18 @@ async function cardCount(page,count){await page.waitForFunction(n=>document.quer
     await complete.getByText('Hoàn thành',{exact:true}).waitFor();await cancel.getByText('Đã hủy',{exact:true}).waitFor();await complete.getByText('Giá chuyến',{exact:true}).waitFor();await cancel.getByText('Giá dự kiến',{exact:true}).waitFor();
     assert((await complete.boundingBox()).height<130);assert(!(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)));
     await page.screenshot({path:'.expo/history-ui/'+width+'-'+scenario+'.png',fullPage:true});
+    if(scenario==='cards'){
+     assert.equal(await cancel.getByRole('button',{name:/Đánh giá chuyến/}).count(),0);
+     await complete.getByRole('button',{name:'Đánh giá chuyến '+item.tripCode,exact:true}).click();
+     if(width<768){await page.locator('#ymo-trip-rating-page').waitFor();assert.equal(await page.getByRole('dialog',{name:'Đánh giá chuyến đi',exact:true}).count(),0);}
+     else await page.getByRole('dialog',{name:'Đánh giá chuyến đi',exact:true}).waitFor();
+     await page.getByRole('radio',{name:'4 sao',exact:true}).click();
+     await page.getByLabel('Nhận xét tài xế',{exact:true}).fill('Chuyến đi tốt');
+     assert(await page.getByRole('button',{name:'Gửi đánh giá',exact:true}).isDisabled());
+     await page.getByText('Tính năng gửi đánh giá hiện chưa khả dụng. Vui lòng thử lại sau.',{exact:true}).waitFor();
+     await page.getByRole('button',{name:width<768?'Quay lại chuyến đi':'Đóng',exact:true}).click();
+     await complete.waitFor();
+    }
     if(width>=1024){const nav=await page.locator('#ymo-navigation-inner').evaluate(e=>[...e.querySelectorAll(':scope > a')].filter(a=>getComputedStyle(a).display!=='none').map(a=>({font:getComputedStyle(a.querySelector('[data-testid="desktop-label"]')).fontSize,icon:getComputedStyle(a.querySelector('[data-testid="desktop-nav-icon"]')).display})));assert.equal(nav.length,4);for(const link of nav){assert.equal(link.font,'14px');assert.notEqual(link.icon,'none');}}
     if(scenario==='pagination'){
      await chooseStatus(page,'Tất cả','Đã hủy');await chooseDate(page,'27/12/2026');await page.getByRole('button',{name:'Xem chi tiết chuyến YMO-PAGE-0',exact:true}).waitFor();

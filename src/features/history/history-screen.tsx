@@ -11,6 +11,7 @@ import {useDetailChrome} from '@/navigation/navigation-chrome';
 import {useSession} from '../session/session-provider';
 import {useBooking} from '../booking/booking-provider';
 import {HistoryTripCard} from './history-trip-card';
+import {HistoryTripRating} from './history-trip-rating';
 import {HistoryTripDetail} from './history-trip-detail';
 import {HistoryDetailBanner} from './history-detail-banner';
 import {HistoryDatePicker} from './history-date-picker';
@@ -33,8 +34,9 @@ type DaySection={key:string;date:string;count:number;data:HistoryItem[]};
 function HistoryContent(){
   const [status,setStatus]=useState<HistoryFilter['status']>('all'),[date,setDate]=useState<string|null>(null);
   const [calendarOpen,setCalendarOpen]=useState(false),[collapsed,setCollapsed]=useState<Set<string>>(()=>new Set());
-  const history=useHistory({status,date}),{setPrivateDraft}=useBooking(),{wide}=useLayoutMode();
-  useDetailChrome(!!history.selected);
+  const [ratingTripId,setRatingTripId]=useState<string|null>(null);
+  const history=useHistory({status,date}),{setPrivateDraft}=useBooking(),{wide,compact}=useLayoutMode();
+  useDetailChrome(!!history.selected||!!ratingTripId&&compact);
   const today=historyDayKey(new Date().toISOString());
   const groups=useMemo(()=>groupHistoryByDay(history.items),[history.items]);
   const sections=groups.map(group=>({key:group.key,date:group.key,count:group.items.length,data:collapsed.has(group.key)?[]:group.items}));
@@ -43,6 +45,7 @@ function HistoryContent(){
   function selectDate(value:string|null){setDate(value);setCollapsed(new Set());setCalendarOpen(false);}
   function clearFilters(){changeStatus('all');selectDate(null);}
   function toggleDay(key:string){setCollapsed(previous=>{const next=new Set(previous);if(next.has(key))next.delete(key);else next.add(key);return next;});}
+  if(ratingTripId&&compact)return <HistoryTripRating key={ratingTripId} tripId={ratingTripId} onClose={()=>setRatingTripId(null)}/>;
   if(history.selected)return history.detail?<HistoryTripDetail key={history.detail.trip.id} detail={history.detail} onBack={history.close} onRebook={draft=>{setPrivateDraft(draft);router.push(AppRoutes.booking.href);}}/>:<View style={{flex:1,width:'100%'}}><HistoryDetailBanner wide={wide} onBack={history.close}/>{history.detailBusy?<FeedbackState kind="loading" title="Đang tải chi tiết" description="Vui lòng chờ trong giây lát."/>:<FeedbackState kind="error" title="Không tải được chi tiết" description={history.detailError} actionLabel="Thử lại" onAction={()=>void history.open(history.selected!)}/>}</View>;
   return <View style={s.content}>
     <HistoryHeading>
@@ -57,11 +60,12 @@ function HistoryContent(){
       onEndReached={()=>{if(!history.pending&&!history.error)history.more();}} onEndReachedThreshold={0.3}
       onRefresh={history.refresh} refreshing={history.pending&&!history.items.length}
       renderSectionHeader={({section})=><Pressable accessibilityRole="button" accessibilityLabel={`${historyDayLabel(section.date,today)}, ${section.count} chuyến`} aria-expanded={!collapsed.has(section.key)} accessibilityState={{expanded:!collapsed.has(section.key)}} onPress={()=>toggleDay(section.key)} style={s.dayHeader}><View style={s.dayTitleRow}><Text style={s.dayTitle}>{historyDayLabel(section.date,today)}</Text><View style={{transform:[{rotate:collapsed.has(section.key)?'0deg':'90deg'}]}}><HistoryIcon name="arrow" size={13}/></View></View><Text style={s.dayCount}>{section.count} chuyến</Text></Pressable>}
-      renderItem={({item})=><HistoryTripCard item={item} onOpen={()=>void history.open(item.id)}/>}
+      renderItem={({item})=><HistoryTripCard item={item} onOpen={()=>void history.open(item.id)} onRate={()=>setRatingTripId(item.id)}/>}
       ListEmptyComponent={history.pending?<View style={s.feedback}><ActivityIndicator color={c.primary}/><Text style={s.emptyDescription}>Đang tải chuyến đi...</Text></View>:history.error?<View style={s.empty}><Text accessibilityRole="header" style={s.emptyTitle}>Không tải được lịch sử</Text><Text style={s.emptyDescription}>{history.error}</Text><Pressable accessibilityRole="button" onPress={history.refresh} style={s.resetButton}><Text style={s.resetText}>Thử lại</Text></Pressable></View>:<View style={s.empty}><View style={s.emptyIcon}><HistoryIcon name="car" size={36} color={c.primary}/></View><Text style={s.emptyTitle}>Chưa có chuyến đi</Text><Text style={s.emptyDescription}>Không có chuyến đi phù hợp với bộ lọc đã chọn.</Text><Pressable accessibilityRole="button" onPress={clearFilters} style={s.resetButton}><Text style={s.resetText}>Xem tất cả chuyến đi</Text></Pressable></View>}
       ListFooterComponent={history.items.length>0&&history.pending?<View style={s.feedback}><ActivityIndicator color={c.primary}/><Text style={s.emptyDescription}>Đang tải thêm chuyến đi...</Text></View>:history.items.length>0&&history.error?<View style={s.feedback}><Text style={s.emptyDescription}>{history.error}</Text><Pressable accessibilityRole="button" onPress={history.cursor?history.more:history.refresh} style={s.resetButton}><Text style={s.resetText}>Thử lại</Text></Pressable></View>:undefined}
     />
     {calendarOpen&&<HistoryDatePicker selectedDate={date} today={today} onSelect={selectDate} onClose={()=>setCalendarOpen(false)}/>}
+    {ratingTripId&&<HistoryTripRating key={ratingTripId} tripId={ratingTripId} onClose={()=>setRatingTripId(null)}/>}
   </View>;
 }
 const s=StyleSheet.create({

@@ -3,18 +3,17 @@ import {Pressable,ScrollView,StyleSheet,View} from 'react-native';
 import {StatusBar} from 'expo-status-bar';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {AppIcon,type AppIconName} from '@/components/brand/app-icon';
-import {DetailModal} from '@/components/brand/detail-modal';
 import {ThemedText as Text} from '@/components/themed-text';
 import {useLayoutMode} from '@/hooks/use-layout-mode';
 import type {JourneyDraft} from '../booking/booking-model';
 import {TripComplaint} from '../support/trip-complaint';
-import {TripRatingCard} from '../trips/trip-rating-card';
 import type {TripRating} from '../trips/rating-model';
 import {historyRebookDraft,type HistoryDetail} from './history-model';
 import {historyDetailPresentation} from './history-detail-model';
 import {HistoryDetailBanner} from './history-detail-banner';
 import {DetailIdentity,DetailStops,DetailTripInfo,DetailCancellation,DetailPayment,DetailDriver,DetailNotice} from './history-detail-sections';
 import {HistoryDetailRating} from './history-detail-rating';
+import {HistoryTripRating} from './history-trip-rating';
 
 function DetailAction({label,icon,primary=false,danger=false,disabled=false,onPress}:{label:string;icon:AppIconName;primary?:boolean;danger?:boolean;disabled?:boolean;onPress:()=>void}){
   return <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{disabled}} onPress={onPress} style={({pressed})=>[s.action,primary&&s.primaryAction,danger&&s.complaintAction,{opacity:disabled?0.45:pressed?0.8:1}]}><AppIcon name={icon} size={19} color={primary?'#FFFFFF':danger?'#D92D20':'#0065FF'}/><Text style={[s.actionText,primary&&s.primaryActionText,danger&&s.complaintText]}>{label}</Text>{primary&&<AppIcon name="forward" size={18} color="#FFFFFF"/>}</Pressable>;
@@ -26,6 +25,7 @@ export function HistoryTripDetail({detail,onRebook,onBack}:{detail:HistoryDetail
   const [dialog,setDialog]=useState<'rating'|'support'|'complaint'|null>(null),[savedRating,setSavedRating]=useState<TripRating|null>(null);
   const rating=model.rating??savedRating,canRate=model.canRate&&!rating;
   const ratingPanel=<HistoryDetailRating rating={rating} canRate={canRate} onPress={()=>setDialog('rating')}/>;
+  const ratingScreen=<HistoryTripRating tripId={trip.id} detail={{...detail,trip:{...trip,receipt:trip.receipt?{...trip.receipt,rating,canRate}:null}}} onClose={()=>setDialog(null)} onSaved={setSavedRating}/>;
   function actions(){return <View style={s.actions}>
     <DetailAction label="Đặt lại chuyến" icon="car" primary disabled={!draft} onPress={()=>{if(draft)onRebook(draft);}}/>
     <View style={s.supportActions}>
@@ -35,6 +35,7 @@ export function HistoryTripDetail({detail,onRebook,onBack}:{detail:HistoryDetail
     {!draft&&<Text style={s.unavailable}>Chưa đủ thông tin điểm đón và điểm đến để đặt lại.</Text>}
   </View>;}
   if((dialog==='complaint'||dialog==='support')&&compact)return <TripComplaint page mode={dialog} tripId={trip.id} onClose={()=>setDialog(null)}/>;
+  if(dialog==='rating'&&compact)return ratingScreen;
   return <View nativeID="ymo-history-detail-screen" style={s.root}>
     {!wide&&<><StatusBar style="light"/><HistoryDetailBanner wide={false} onBack={onBack}/></>}
     <ScrollView nativeID="ymo-history-detail-page" style={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{paddingBottom:Math.max(wide?28:16,insets.bottom+12)}}>
@@ -62,9 +63,7 @@ export function HistoryTripDetail({detail,onRebook,onBack}:{detail:HistoryDetail
       </View>
     </ScrollView>
     {(dialog==='complaint'||dialog==='support')&&<TripComplaint mode={dialog} tripId={trip.id} onClose={()=>setDialog(null)}/>}
-    {dialog==='rating'&&<DetailModal visible title="Đánh giá chuyến đi" onClose={()=>setDialog(null)}>
-      <TripRatingCard tripId={trip.id} canRate={canRate} rating={rating} onSaved={setSavedRating}/>
-    </DetailModal>}
+    {dialog==='rating'&&ratingScreen}
   </View>;
 }
 const s=StyleSheet.create({
