@@ -2,11 +2,13 @@ import {decodeIdentity,decodeSuperAppGrant,sameIdentity,type DevGrant} from '../
 import {type SuperAppSessionAdapter, unavailableSuperAppAdapter} from './session-adapter.ts';
 const ORIGIN='https://ymo-fe-user.vercel.app',BE='https://ymo-be-devt.onrender.com';
 const headers={'X-YMo-Bff':'1'};
-export function webD012Adapter():SuperAppSessionAdapter{
+export function webD012Adapter(replaceHome:()=>void):SuperAppSessionAdapter{
  if(typeof window==='undefined'||window.location.origin!==ORIGIN||window.location.pathname!=='/'||window.location.search!=='?superapp=resume')return unavailableSuperAppAdapter;
  let lease:DevGrant|null=null,used=false,checking=false;
  return {available:true,async acquire(signal){
-  if(used)throw Error('D012 bootstrap already attempted');used=true;window.history.replaceState(null,'','/');
+  if(used)throw Error('D012 bootstrap already attempted');
+  used=true;
+  replaceHome();
   const result=await fetch('/api/superapp/bootstrap',{method:'POST',headers,credentials:'same-origin',cache:'no-store',redirect:'error',signal});
   if(!result.ok)throw Error('D012 unavailable');const g=decodeSuperAppGrant(await result.json());lease=g;
   return {...g,revoke:async(revokeSignal:AbortSignal)=>{lease=null;const r=await fetch('/api/superapp/revoke',{method:'POST',headers:{...headers,'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',redirect:'error',body:JSON.stringify({lease:g.accessToken}),signal:revokeSignal});if(!r.ok)throw Error('D012 revoke unavailable');}};
