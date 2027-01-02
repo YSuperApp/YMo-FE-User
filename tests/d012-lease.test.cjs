@@ -26,3 +26,32 @@ test('D-012 expiry boundary and maximum 5-minute lease',()=>{
   }
   assert.doesNotThrow(()=>decodeSuperAppGrant({...grant,expiresAt:new Date(now+YMO_LEASE_MAX_MS).toISOString()},now));
 });
+test('D-012 clears the resume hint through routing even when startup rewrites browser history',async t=>{
+  const {webD012Adapter}=require('../src/integrations/superapp/web-adapter.ts');
+  const home='https://ymo-fe-user.vercel.app/';
+  const resume=new URL('?superapp=resume',home);
+  let location=new URL(resume);
+  const originalWindow=globalThis.window;
+  t.after(()=>{
+    if(originalWindow===undefined)delete globalThis.window;
+    else globalThis.window=originalWindow;
+  });
+  globalThis.window={
+    get location(){return location;},
+    history:{replaceState(_state,_unused,path){location=new URL(path,home);}},
+  };
+  const fetchMock=t.mock.method(globalThis,'fetch',async(path,options)=>{
+    assert.equal(path,'/api/superapp/bootstrap');
+    assert.equal(options.method,'POST');
+    return Response.json(grant);
+  });
+  // Expo Router can apply its initial URL after a child effect starts the SSO bootstrap.
+  queueMicrotask(()=>{location=new URL(resume);});
+  const adapter=webD012Adapter(()=>queueMicrotask(()=>{location=new URL(home);}));
+  assert.equal(adapter.available,true);
+  const session=await adapter.acquire(new AbortController().signal);
+  assert.equal(location.href,home);
+  assert.equal(session.accessToken,grant.accessToken);
+  await assert.rejects(adapter.acquire(new AbortController().signal),/already attempted/);
+  assert.equal(fetchMock.mock.callCount(),1);
+});
